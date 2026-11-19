@@ -170,6 +170,7 @@ export default async function proxy(request: NextRequest) {
   // Strip first, re-set after verification.
   request.headers.delete('x-user-id')
   request.headers.delete('x-tenant-id')
+  request.headers.delete('x-user-role')
 
   if (pathname.startsWith('/_next')) {
     return NextResponse.next()
@@ -395,6 +396,7 @@ export default async function proxy(request: NextRequest) {
 
   // --- Public routes: skip auth entirely when no cookies ---
   intlResponse.headers.set('x-tenant-id', tenantId)
+  intlResponse.headers.set('x-middleware-request-x-tenant-id', tenantId)
   const hasAuthCookies = request.cookies.getAll().some(c => c.name.startsWith('sb-'))
 
   if (isPublicRoute && !hasAuthCookies) {
@@ -411,6 +413,7 @@ export default async function proxy(request: NextRequest) {
   if (user) {
     request.headers.set('x-user-id', user.id)
     intlResponse.headers.set('x-user-id', user.id)
+    intlResponse.headers.set('x-middleware-request-x-user-id', user.id)
     supabaseResponse.headers.set('x-user-id', user.id)
   }
 
@@ -515,40 +518,11 @@ export default async function proxy(request: NextRequest) {
       userRole = membership.role as 'student' | 'teacher' | 'admin'
     }
 
-    // Sync app_metadata.tenant_id so RLS get_tenant_id() returns the correct value.
-    // When JWT tenant_id doesn't match the subdomain, we:
-    //   1. Update app_metadata via admin API (so custom_access_token_hook picks it up)
-    //   2. Refresh the session so the CURRENT response gets a new JWT with the right tenant_id
-    // This costs 2 auth API calls but only runs when there's an actual mismatch.
-    //
-    // The claim comes from `cookieClaims` above. Until #672 this block re-parsed
-    // the cookie as plain JSON, which throws on the `base64-` value
-    // @supabase/ssr writes, so the catch below swallowed it and the sync NEVER
-    // ran: a member of two schools carried the first school's tenant_id into
-    // every RLS read on the second school's subdomain and saw nothing.
-    try {
-      const jwtTenantId = (cookieClaims?.tenant_id as string | undefined) ?? null
-
-      if (jwtTenantId !== tenantId) {
-        // Step 1: Update app_metadata so the hook includes the right tenant_id
-        await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${user.id}`, {
-          method: 'PUT',
-          headers: {
-            apikey: SUPABASE_SERVICE_ROLE_KEY,
-            Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ app_metadata: { tenant_id: tenantId } }),
-        })
-
-        // Step 2: Refresh session so the current response cookies get a JWT
-        // with the updated tenant_id. This makes RLS work on the FIRST page load
-        // after a tenant switch (not just the second).
-        await supabase.auth.refreshSession()
-      }
-    } catch {
-      // Admin update or refresh failed — page will work on next reload
-    }
+    // Tenant context is decoupled from global app_metadata (Milestone 1 — Slice 1.1).
+    // User session remains stable across subdomains without session flapping or
+    // redundant GoTrue admin API mutations. RLS context and server components
+    // rely on verified active tenant membership in tenant_users and the proxy-validated
+    // x-tenant-id header.
   }
 
   // Super admin platform guard — /platform/* requires super_admins membership
@@ -564,6 +538,9 @@ export default async function proxy(request: NextRequest) {
       finalPlatformResponse.headers.append('set-cookie', cookie)
     }
     finalPlatformResponse.headers.set('x-tenant-id', tenantId)
+    finalPlatformResponse.headers.set('x-user-id', user.id)
+    finalPlatformResponse.headers.set('x-middleware-request-x-tenant-id', tenantId)
+    finalPlatformResponse.headers.set('x-middleware-request-x-user-id', user.id)
     return finalPlatformResponse
   }
 
@@ -582,10 +559,15 @@ export default async function proxy(request: NextRequest) {
   }
 
   // Allow access — copy ALL Set-Cookie headers (not just the first one)
-  // so refreshed JWT tokens from tenant sync are fully propagated.
   const finalResponse = intlResponse
   for (const cookie of supabaseResponse.headers.getSetCookie()) {
     finalResponse.headers.append('set-cookie', cookie)
+  }
+  finalResponse.headers.set('x-tenant-id', tenantId)
+  finalResponse.headers.set('x-middleware-request-x-tenant-id', tenantId)
+  if (user) {
+    finalResponse.headers.set('x-user-id', user.id)
+    finalResponse.headers.set('x-middleware-request-x-user-id', user.id)
   }
 
   return finalResponse
