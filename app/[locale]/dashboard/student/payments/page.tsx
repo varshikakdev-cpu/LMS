@@ -1,4 +1,4 @@
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { formatCurrency } from '@/lib/currency'
@@ -18,7 +18,7 @@ import {
 } from '@/components/student/post-registration-steps'
 
 export default async function StudentPaymentsPage() {
-  const supabase = createAdminClient()
+  const supabase = await createClient()
   const tenantId = await getCurrentTenantId()
   const t = await getTranslations('dashboard.student.payments')
   // Explicit locale + the school's zone: the server runs in UTC, so

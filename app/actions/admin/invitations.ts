@@ -1,7 +1,8 @@
 'use server'
 
-import { createAdminClient } from '@/lib/supabase/admin'
-import {getCurrentTenantId, getCurrentUserId } from '@/lib/supabase/tenant'
+import { createAdminClient, verifyAdminAccess } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
+import { getCurrentTenantId, getCurrentUserId } from '@/lib/supabase/tenant'
 import { getUserRole } from '@/lib/supabase/get-user-role'
 import { isEmailVerified, EMAIL_NOT_VERIFIED_ERROR } from '@/lib/auth/require-verified-email'
 import { issueInvitation, buildJoinUrl } from '@/lib/tenant/invitations'
@@ -37,8 +38,13 @@ export async function createInvitation({
   role: 'student' | 'teacher'
   sendEmailInvite: boolean
 }): Promise<CreateInvitationResult> {
-  const userRole = await getUserRole()
-  if (userRole !== 'admin') {
+  let userId: string
+  let tenantId: string
+  try {
+    const verified = await verifyAdminAccess()
+    userId = verified.userId
+    tenantId = verified.tenantId
+  } catch {
     return { success: false, error: 'Unauthorized' }
   }
 
@@ -46,12 +52,6 @@ export async function createInvitation({
     return { success: false, error: EMAIL_NOT_VERIFIED_ERROR }
   }
 
-  const userId = await getCurrentUserId()
-  if (!userId) {
-    return { success: false, error: 'Not authenticated' }
-  }
-
-  const tenantId = await getCurrentTenantId()
   const adminClient = await createAdminClient()
 
   const result = await issueInvitation({
@@ -82,10 +82,10 @@ export async function createInvitation({
  * Get the join URL for the current school (for WhatsApp/link sharing).
  */
 export async function getSchoolJoinUrl() {
-  const tenantId = await getCurrentTenantId()
-  const adminClient = await createAdminClient()
+  const { tenantId } = await verifyAdminAccess()
+  const supabase = await createClient()
 
-  const { data: tenant } = await adminClient
+  const { data: tenant } = await supabase
     .from('tenants')
     .select('slug, domain')
     .eq('id', tenantId)

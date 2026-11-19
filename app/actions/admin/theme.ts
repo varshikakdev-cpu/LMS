@@ -51,8 +51,9 @@ async function trackThemeCustomized(
  * `tenant_settings` directly under RLS.
  */
 export async function applyKitTheme(input: { theme: string; brand: string }): Promise<ThemeActionResult> {
+  const userId = await getCurrentUserId()
   const role = await getUserRole()
-  if (role !== 'admin') return { success: false, error: 'Unauthorized' }
+  if (!userId || role !== 'admin') return { success: false, error: 'Unauthorized' }
 
   // Server actions take untrusted input: validate the whole shape, not the types.
   const raw = (input ?? {}) as Partial<Record<'theme' | 'brand', unknown>>
@@ -88,8 +89,9 @@ export async function applyKitTheme(input: { theme: string; brand: string }): Pr
 
 /** Remove the school's theme so it renders the platform palette. Open to every plan. */
 export async function resetSchoolTheme(): Promise<ThemeActionResult> {
+  const userId = await getCurrentUserId()
   const role = await getUserRole()
-  if (role !== 'admin') return { success: false, error: 'Unauthorized' }
+  if (!userId || role !== 'admin') return { success: false, error: 'Unauthorized' }
 
   const tenantId = await getCurrentTenantId()
   const { error } = await createAdminClient()

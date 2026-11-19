@@ -1,4 +1,4 @@
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { MyCoursesExplorer } from '@/components/student/my-courses-explorer'
@@ -43,7 +43,7 @@ type EnrichedEnrollment = {
 
 export default async function MyCoursesPage() {
   const tenantId = await getCurrentTenantId()
-  const supabase = createAdminClient()
+  const supabase = await createClient()
 
   const userId = await getCurrentUserId()
   if (!userId) {

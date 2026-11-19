@@ -1,16 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const state = vi.hoisted(() => ({ failTable: null as string | null, hasEnrollment: false }))
-vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }))
-vi.mock('@/lib/supabase/tenant', () => ({ getCurrentUserId: async () => 'student-1', getCurrentTenantId: async () => 'tenant-1' }))
-vi.mock('@/lib/services/course-access-guard', () => ({ requireCourseAccess: async () => undefined }))
-vi.mock('@/lib/checkpoints/load', () => ({ getCheckpointLinkedExerciseIds: async () => new Set() }))
-vi.mock('@/components/student/exercises-explorer', () => ({ ExercisesExplorer: () => null }))
-vi.mock('@/components/student/exams-explorer', () => ({ ExamsExplorer: () => null }))
-vi.mock('@/components/student/progress-explorer', () => ({ ProgressExplorer: () => null }))
-vi.mock('@/components/student/certificates-explorer', () => ({ CertificatesExplorer: () => null }))
-vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({
+const { state, mockDbClient } = vi.hoisted(() => {
+  const state = { failTable: null as string | null, hasEnrollment: false }
+  const mockDbClient = () => ({
     from: (table: string) => {
       const query = {
         select: () => query, eq: () => query, is: () => query, in: () => query, order: () => query,
@@ -24,7 +16,22 @@ vi.mock('@/lib/supabase/admin', () => ({
       }
       return query
     },
-  }),
+  })
+  return { state, mockDbClient }
+})
+vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }))
+vi.mock('@/lib/supabase/tenant', () => ({ getCurrentUserId: async () => 'student-1', getCurrentTenantId: async () => 'tenant-1' }))
+vi.mock('@/lib/services/course-access-guard', () => ({ requireCourseAccess: async () => undefined }))
+vi.mock('@/lib/checkpoints/load', () => ({ getCheckpointLinkedExerciseIds: async () => new Set() }))
+vi.mock('@/components/student/exercises-explorer', () => ({ ExercisesExplorer: () => null }))
+vi.mock('@/components/student/exams-explorer', () => ({ ExamsExplorer: () => null }))
+vi.mock('@/components/student/progress-explorer', () => ({ ProgressExplorer: () => null }))
+vi.mock('@/components/student/certificates-explorer', () => ({ CertificatesExplorer: () => null }))
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: mockDbClient,
+}))
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: async () => mockDbClient(),
 }))
 
 import CertificatesPage from '@/app/[locale]/dashboard/student/certificates/page'

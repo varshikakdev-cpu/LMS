@@ -1,7 +1,7 @@
 import { withSlug } from '@/lib/slug'
 import type { ComponentProps } from 'react'
 import { redirect } from 'next/navigation'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
 import { getTranslations } from 'next-intl/server'
 import { WelcomeHero } from '@/components/student/welcome-hero'
 import { StatsCards } from '@/components/student/stats-cards'
@@ -35,7 +35,7 @@ interface DashboardEnrollmentRow {
 }
 
 async function getData(userId: string, tenantId: string) {
-  const supabase = createAdminClient()
+  const supabase = await createClient()
 
   const [enrollments, examSubmissions, lessonCompletions, upcomingExams, activeSubscription, accessibleCourseIds] = await Promise.all([
     supabase

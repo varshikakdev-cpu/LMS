@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import {getCurrentTenantId, getCurrentUserId } from '@/lib/supabase/tenant'
@@ -10,7 +10,7 @@ import { PageShell, PageHeader } from '@/components/dashboard/page-shell'
 import { CertificatesExplorer } from '@/components/student/certificates-explorer'
 
 export default async function StudentCertificatesPage() {
-  const supabase = createAdminClient()
+  const supabase = await createClient()
   const tenantId = await getCurrentTenantId()
   const t = await getTranslations('dashboard.student.certificates')
 
