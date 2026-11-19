@@ -37,3 +37,6 @@ AS $$
     'student'
   );
 $$;
+
+GRANT EXECUTE ON FUNCTION public.get_tenant_id() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.get_tenant_role() TO anon, authenticated, service_role;

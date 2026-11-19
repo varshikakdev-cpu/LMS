@@ -29,10 +29,14 @@ BEGIN
   -- Uses proxy-verified x-tenant-id header (for public catalog/landing reads),
   -- falling back to default tenant.
   IF auth.uid() IS NULL THEN
-    RETURN COALESCE(
-      (current_setting('request.headers', true)::json ->> 'x-tenant-id')::uuid,
-      '00000000-0000-0000-0000-000000000001'::uuid
-    );
+    BEGIN
+      RETURN COALESCE(
+        (current_setting('request.headers', true)::json ->> 'x-tenant-id')::uuid,
+        '00000000-0000-0000-0000-000000000001'::uuid
+      );
+    EXCEPTION WHEN OTHERS THEN
+      RETURN '00000000-0000-0000-0000-000000000001'::uuid;
+    END;
   END IF;
 
   -- Branch 2: Authenticated user with x-tenant-id header from proxy
@@ -121,6 +125,10 @@ BEGIN
   RETURN COALESCE(v_role, 'student');
 END;
 $$;
+
+-- Function Privileges
+GRANT EXECUTE ON FUNCTION public.get_tenant_id() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.get_tenant_role() TO anon, authenticated, service_role;
 
 -- Comments
 COMMENT ON FUNCTION public.get_tenant_id() IS 'Returns active tenant ID for current request. Validates header against active tenant_users membership for authenticated callers to prevent spoofing without session flapping.';
