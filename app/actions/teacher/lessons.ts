@@ -21,6 +21,8 @@ export interface LessonFormData {
   /** Structured form (#806). `null`/`undefined` keeps the free-text task above. */
   ai_task_requirements?: StructuredRequirements | null
   is_preview: boolean
+  /** Optional module assignment for hierarchical curriculum (#Milestone 2) */
+  module_id?: string | null
 }
 
 export async function createLesson(courseId: number, data: LessonFormData) {
@@ -45,6 +47,7 @@ export async function createLesson(courseId: number, data: LessonFormData) {
         status: data.publish ? ('published' as const) : ('draft' as const),
         publish_at: isScheduled ? data.publish_at : null,
         is_preview: data.is_preview ?? false,
+        module_id: data.module_id || null,
       })
       .select('id')
       .single()
@@ -104,19 +107,25 @@ export async function updateLesson(
     if (!data.title?.trim()) throw new Error('Title is required')
 
     const isScheduled = !data.publish && data.publish_at
+    const updatePayload: Record<string, unknown> = {
+      title: data.title.trim(),
+      description: data.description || null,
+      content: data.content || null,
+      video_url: data.video_url || null,
+      image: data.image || null,
+      sequence: data.sequence,
+      status: data.publish ? ('published' as const) : ('draft' as const),
+      publish_at: isScheduled ? data.publish_at : null,
+      is_preview: data.is_preview ?? false,
+    }
+
+    if (data.module_id !== undefined) {
+      updatePayload.module_id = data.module_id || null
+    }
+
     const { error } = await ctx.supabase
       .from('lessons')
-      .update({
-        title: data.title.trim(),
-        description: data.description || null,
-        content: data.content || null,
-        video_url: data.video_url || null,
-        image: data.image || null,
-        sequence: data.sequence,
-        status: data.publish ? ('published' as const) : ('draft' as const),
-        publish_at: isScheduled ? data.publish_at : null,
-        is_preview: data.is_preview ?? false,
-      })
+      .update(updatePayload)
       .eq('id', lessonId)
       .eq('tenant_id', ctx.tenantId)
 

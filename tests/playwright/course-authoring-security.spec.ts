@@ -39,7 +39,7 @@ test.describe('M1 Slice 1.4 — Course Authoring & Publishing Security', () => {
     const { data: teacherBob } = await admin
       .from('users')
       .select('id')
-      .eq('email', ACCOUNTS.tenantTeacher.email)
+      .eq('email', ACCOUNTS.teacher.email)
       .maybeSingle()
 
     teacherBobId = teacherBob?.id || 't1000000-0000-0000-0000-000000000001'
@@ -143,8 +143,8 @@ test.describe('M1 Slice 1.4 — Course Authoring & Publishing Security', () => {
       { auth: { autoRefreshToken: false, persistSession: false } }
     )
     await normalClient.auth.signInWithPassword({
-      email: ACCOUNTS.tenantTeacher.email,
-      password: ACCOUNTS.tenantTeacher.password,
+      email: ACCOUNTS.teacher.email,
+      password: ACCOUNTS.teacher.password,
     })
 
     const { error: approveErr } = await normalClient

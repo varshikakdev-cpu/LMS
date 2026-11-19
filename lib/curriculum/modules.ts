@@ -1,0 +1,63 @@
+/**
+ * Hierarchical Curriculum - Module Types & Helper Functions
+ * Milestone 2, Slice 2.1
+ */
+
+export type ModuleUnlockType = 'immediate' | 'sequential' | 'date' | 'score_threshold'
+export type ModuleStatus = 'draft' | 'published' | 'archived'
+
+export interface CourseModule {
+  id: string
+  course_id: number
+  tenant_id: string
+  title: string
+  description: string | null
+  sequence: number
+  status: ModuleStatus
+  unlock_type: ModuleUnlockType
+  unlock_after_days: number | null
+  unlock_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateModuleInput {
+  title: string
+  description?: string | null
+  sequence?: number
+  status?: ModuleStatus
+  unlock_type?: ModuleUnlockType
+  unlock_after_days?: number | null
+  unlock_at?: string | null
+}
+
+export interface UpdateModuleInput {
+  title?: string
+  description?: string | null
+  sequence?: number
+  status?: ModuleStatus
+  unlock_type?: ModuleUnlockType
+  unlock_after_days?: number | null
+  unlock_at?: string | null
+}
+
+export interface ModuleLessonSummary {
+  id: number
+  course_id: number
+  module_id: string | null
+  title: string
+  sequence: number
+  status: string
+  is_preview: boolean
+  duration?: number | null
+}
+
+export interface ModuleWithLessons extends CourseModule {
+  lessons: ModuleLessonSummary[]
+}
+
+export interface CourseCurriculumHierarchy {
+  courseId: number
+  modules: ModuleWithLessons[]
+  unassignedLessons: ModuleLessonSummary[]
+}
