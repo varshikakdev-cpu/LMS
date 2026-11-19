@@ -6111,7 +6111,12 @@
     "lessonSidebar": {
       "backToCourse": "Back to course",
       "lessonList": "Course lessons",
-      "locked": "Locked — complete previous lessons first"
+      "locked": "Locked — complete previous lessons first",
+      "bookmarks": "Bookmarks",
+      "all": "All",
+      "filterBookmarks": "Filter bookmarks",
+      "generalLessons": "General Lessons",
+      "moduleLocked": "Module locked"
     },
     "lessonNavigation": {
       "previous": "Previous",

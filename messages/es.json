@@ -5992,7 +5992,12 @@
     "lessonSidebar": {
       "backToCourse": "Volver al curso",
       "lessonList": "Lecciones del curso",
-      "locked": "Bloqueada — completa las lecciones anteriores primero"
+      "locked": "Bloqueada — completa las lecciones anteriores primero",
+      "bookmarks": "Marcadores",
+      "all": "Todos",
+      "filterBookmarks": "Filtrar marcadores",
+      "generalLessons": "Lecciones generales",
+      "moduleLocked": "Módulo bloqueado"
     },
     "lessonNavigation": {
       "previous": "Anterior",

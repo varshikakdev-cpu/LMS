@@ -43,6 +43,9 @@ import { loadLessonCheckpoints } from '@/lib/checkpoints/load'
 import { CheckpointsProvider } from '@/components/lesson/checkpoints/checkpoints-provider'
 import { parseStructuredRequirements, structuredRequirementsSummary } from '@/lib/ai/lesson-requirements'
 import { isCommunityEnabled } from '@/lib/community/access'
+import { evaluateCurriculumProgression, type ProgressionLesson } from '@/lib/curriculum/progression'
+import type { CourseModule } from '@/lib/curriculum/modules'
+import type { SidebarModule, SidebarLesson } from '@/components/student/lesson-sidebar'
 
 interface PageProps {
   params: Promise<{ courseId: string; lessonId: string }>
@@ -234,12 +237,18 @@ export default async function LessonPage({ params }: PageProps) {
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
   })()
 
-  const [{ data: allLessons }, { data: completions }, { data: lessonResources }, checkpoints] = await Promise.all([
+  const [{ data: allLessons }, { data: courseModules }, { data: completions }, { data: lessonResources }, checkpoints] = await Promise.all([
     supabase
       .from('lessons')
-      .select('id, title, sequence')
+      .select('id, title, sequence, module_id')
       .eq('course_id', parseInt(courseId))
       .eq('status', 'published')
+      .eq('tenant_id', tenantId)
+      .order('sequence', { ascending: true }),
+    supabase
+      .from('course_modules')
+      .select('*')
+      .eq('course_id', numericCourseId)
       .eq('tenant_id', tenantId)
       .order('sequence', { ascending: true }),
     supabase
@@ -260,29 +269,66 @@ export default async function LessonPage({ params }: PageProps) {
 
   const completedLessonIds = new Set(completions?.map((c) => c.lesson_id) || [])
 
-  // Sequential prerequisite check
+  // Evaluate curriculum progression via trusted server engine
   const requireSequential = course.require_sequential_completion === true
-  let isLocked = false
-  let prevLessonForUnlock: { id: number; title: string } | null = null
+  const progression = evaluateCurriculumProgression({
+    modules: ((courseModules || []) as unknown) as CourseModule[],
+    lessons: (allLessons || []) as unknown as ProgressionLesson[],
+    completedLessonIds,
+    requireSequentialCourse: requireSequential,
+    lastViewedLessonId: lesson.id,
+  })
 
-  if (requireSequential && allLessons) {
-    const currentIdx = allLessons.findIndex((l) => l.id === lesson.id)
-    if (currentIdx > 0) {
-      const prevL = allLessons[currentIdx - 1]
-      if (!completedLessonIds.has(prevL.id)) {
-        isLocked = true
-        prevLessonForUnlock = prevL
-      }
-    }
-  }
+  // Determine current lesson lock state
+  const currentLessonState =
+    progression.modules.flatMap((m) => m.lessons).find((l) => l.id === lesson.id) ||
+    progression.unassignedLessons.find((l) => l.id === lesson.id)
 
-  const sidebarLessons =
-    allLessons?.map((l) => ({
+  const isLocked = Boolean(currentLessonState?.progress.isLocked)
+  const prevLessonForUnlock = currentLessonState?.progress.prevLessonForUnlock || null
+
+  const sidebarModules: SidebarModule[] = progression.modules.map((m) => ({
+    id: m.id,
+    title: m.title,
+    sequence: m.sequence,
+    status: m.status,
+    isLocked: m.progress.isLocked,
+    lockReason: m.progress.lockReason,
+    completedLessons: m.progress.completedLessons,
+    totalLessons: m.progress.totalLessons,
+    lessons: m.lessons.map((l) => ({
       id: l.id,
+      module_id: l.module_id,
       title: l.title,
       sequence: l.sequence,
-      isCompleted: completedLessonIds.has(l.id),
-    })) || []
+      isCompleted: l.progress.isCompleted,
+      isLocked: l.progress.isLocked,
+      lockReason: l.progress.lockReason,
+    })),
+  }))
+
+  const sidebarLessons: SidebarLesson[] = [
+    ...progression.modules.flatMap((m) =>
+      m.lessons.map((l) => ({
+        id: l.id,
+        module_id: l.module_id,
+        title: l.title,
+        sequence: l.sequence,
+        isCompleted: l.progress.isCompleted,
+        isLocked: l.progress.isLocked,
+        lockReason: l.progress.lockReason,
+      }))
+    ),
+    ...progression.unassignedLessons.map((l) => ({
+      id: l.id,
+      module_id: null,
+      title: l.title,
+      sequence: l.sequence,
+      isCompleted: l.progress.isCompleted,
+      isLocked: l.progress.isLocked,
+      lockReason: l.progress.lockReason,
+    })),
+  ]
 
   const completedCount = sidebarLessons.filter((l) => l.isCompleted).length
   const progressLabel = t('courseProgress', {
@@ -341,6 +387,7 @@ export default async function LessonPage({ params }: PageProps) {
             courseId={parseInt(courseId)}
             courseTitle={course.title}
             lessons={sidebarLessons}
+            modules={sidebarModules}
             currentLessonId={lesson.id}
             requireSequentialCompletion={requireSequential}
             communityHref={communityHref}
@@ -395,6 +442,7 @@ export default async function LessonPage({ params }: PageProps) {
                     courseId={parseInt(courseId)}
                     courseTitle={course.title}
                     lessons={sidebarLessons}
+                    modules={sidebarModules}
                     currentLessonId={lesson.id}
                     requireSequentialCompletion={requireSequential}
                     communityHref={communityHref}
@@ -506,6 +554,7 @@ export default async function LessonPage({ params }: PageProps) {
           courseId={parseInt(courseId)}
           courseTitle={course.title}
           lessons={sidebarLessons}
+          modules={sidebarModules}
           currentLessonId={lesson.id}
           requireSequentialCompletion={requireSequential}
           communityHref={communityHref}

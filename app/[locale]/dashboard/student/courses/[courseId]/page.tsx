@@ -5,11 +5,13 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { IconBarbell, IconPlayerPlay, IconFileText } from '@tabler/icons-react'
-import { LessonExplorer, type StudentLesson } from '@/components/student/lesson-explorer'
+import { LessonExplorer, type StudentLesson, type StudentModuleSection } from '@/components/student/lesson-explorer'
 import { CourseReviews, type Review } from '@/components/student/course-reviews'
 import dynamic from 'next/dynamic'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PageShell, PageHeader } from '@/components/dashboard/page-shell'
+import { evaluateCurriculumProgression, type ProgressionLesson } from '@/lib/curriculum/progression'
+import type { CourseModule } from '@/lib/curriculum/modules'
 
 const AristotleStudySection = dynamic(
   () => import('@/components/aristotle/aristotle-study-section').then(m => m.AristotleStudySection),
@@ -68,7 +70,9 @@ export default async function CourseOverviewPage({ params }: PageProps) {
   const [
     { data: authorData },
     { data: lessons },
+    { data: courseModules },
     { data: completions },
+    { data: lessonViewsData },
     { data: exams },
     { data: exercises },
     { data: userReview },
@@ -81,15 +85,27 @@ export default async function CourseOverviewPage({ params }: PageProps) {
       : Promise.resolve({ data: null }),
     supabase
       .from('lessons')
-      .select('id, title, sequence, description')
+      .select('id, title, sequence, description, module_id')
       .eq('course_id', numericCourseId)
       .eq('status', 'published')
+      .eq('tenant_id', tenantId)
+      .order('sequence', { ascending: true }),
+    supabase
+      .from('course_modules')
+      .select('*')
+      .eq('course_id', numericCourseId)
       .eq('tenant_id', tenantId)
       .order('sequence', { ascending: true }),
     supabase
       .from('lesson_completions')
       .select('lesson_id')
       .eq('user_id', userId),
+    supabase
+      .from('lesson_views')
+      .select('lesson_id')
+      .eq('user_id', userId)
+      .order('viewed_at', { ascending: false })
+      .limit(1),
     supabase
       .from('exams')
       .select('exam_id')
@@ -132,6 +148,42 @@ export default async function CourseOverviewPage({ params }: PageProps) {
   const completedCount = lessons?.filter((l) => completedLessonIds.has(l.id)).length || 0
   const progressPercent = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0
   const nextLesson = lessons?.find((l) => !completedLessonIds.has(l.id)) || lessons?.[0]
+
+  // Evaluate trusted curriculum progression engine
+  const lastViewedLessonId = lessonViewsData?.[0]?.lesson_id ?? null
+  const progression = evaluateCurriculumProgression({
+    modules: ((courseModules || []) as unknown) as CourseModule[],
+    lessons: (lessons || []) as ProgressionLesson[],
+    completedLessonIds,
+    lastViewedLessonId,
+  })
+
+  const targetLesson =
+    (lessons ?? []).find((l) => l.id === progression.resumeLessonId) ||
+    nextLesson ||
+    lessons?.[0]
+
+  const moduleSections: StudentModuleSection[] = progression.modules.map((m) => ({
+    id: m.id,
+    title: m.title,
+    sequence: m.sequence,
+    status: m.status,
+    isLocked: m.progress.isLocked,
+    lockReason: m.progress.lockReason,
+    completedLessons: m.progress.completedLessons,
+    totalLessons: m.progress.totalLessons,
+    lessons: m.lessons.map((l) => ({
+      id: l.id,
+      module_id: l.module_id,
+      title: l.title ?? '',
+      description: l.description || null,
+      sequence: l.sequence ?? 0,
+      completed: l.progress.isCompleted,
+      isLocked: l.progress.isLocked,
+      lockReason: l.progress.lockReason,
+    })),
+  }))
+
   const examCount = exams?.length || 0
   // Match the exercises page: checkpoint-embedded exercises live in the lesson flow.
   const checkpointExerciseIds = await getCheckpointLinkedExerciseIds(supabase, {
@@ -161,13 +213,21 @@ export default async function CourseOverviewPage({ params }: PageProps) {
     }))
   }
 
-  const lessonItems: StudentLesson[] = (lessons ?? []).map((l) => ({
-    id: l.id,
-    title: l.title ?? '',
-    description: l.description,
-    sequence: l.sequence ?? 0,
-    completed: completedLessonIds.has(l.id),
-  }))
+  const lessonItems: StudentLesson[] = (lessons ?? []).map((l) => {
+    const lState =
+      progression.modules.flatMap((m) => m.lessons).find((x) => x.id === l.id) ||
+      progression.unassignedLessons.find((x) => x.id === l.id)
+    return {
+      id: l.id,
+      module_id: l.module_id,
+      title: l.title ?? '',
+      description: l.description,
+      sequence: l.sequence ?? 0,
+      completed: completedLessonIds.has(l.id),
+      isLocked: lState?.progress.isLocked,
+      lockReason: lState?.progress.lockReason,
+    }
+  })
 
   return (
     <PageShell variant="wide">
@@ -202,8 +262,8 @@ export default async function CourseOverviewPage({ params }: PageProps) {
                 </Button>
               </Link>
             )}
-            {nextLesson && (
-              <Link href={`/dashboard/student/courses/${courseId}/lessons/${nextLesson.id}`}>
+            {targetLesson && (
+              <Link href={`/dashboard/student/courses/${courseSlug}/lessons/${withSlug(targetLesson.id, targetLesson.title)}`}>
                 <Button size="sm" className="gap-2">
                   <IconPlayerPlay className="h-3.5 w-3.5 fill-current" />
                   {completedCount > 0 ? t('continue') : t('startNow')}
@@ -219,6 +279,7 @@ export default async function CourseOverviewPage({ params }: PageProps) {
         <CardContent className="flex flex-col gap-5 md:flex-row md:items-start">
           {course.thumbnail_url && (
             <div className="aspect-video w-full shrink-0 overflow-hidden rounded-lg border md:w-64">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={course.thumbnail_url} alt={course.title} className="h-full w-full object-cover" />
             </div>
           )}
@@ -261,7 +322,7 @@ export default async function CourseOverviewPage({ params }: PageProps) {
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold tracking-tight">{t('curriculum')}</h2>
-        <LessonExplorer lessons={lessonItems} courseId={courseId} />
+        <LessonExplorer lessons={lessonItems} modules={moduleSections} courseId={courseId} />
       </section>
 
       {aristotleEnabled && <AristotleStudySection courseId={numericCourseId} />}
