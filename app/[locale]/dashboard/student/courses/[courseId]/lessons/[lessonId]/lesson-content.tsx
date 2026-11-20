@@ -11,6 +11,7 @@ import {
   type CheckpointVideoMarker,
   type CheckpointVideoPlayerHandle,
 } from '@/components/lesson/checkpoint-video-player'
+import { SecureVideoPlayer } from '@/components/lesson/secure-video-player'
 import { getEmbedUrl } from '@/lib/video/embed'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { useCheckpoints } from '@/components/lesson/checkpoints/checkpoints-provider'
@@ -125,8 +126,16 @@ export function LessonContent({
         />
       )}
 
-      {/* Plain video embed (no video checkpoints on this lesson) */}
-      {!useCheckpointPlayer && videoEmbedUrl && (
+      {/* Secure Video Player for Cloudflare Stream & Protected Lesson Video */}
+      {!useCheckpointPlayer && lessonId && courseId && Boolean(videoUrl) && (
+        <SecureVideoPlayer
+          courseId={courseId}
+          lessonId={lessonId}
+        />
+      )}
+
+      {/* Fallback plain video embed (when no courseId/lessonId context is provided) */}
+      {!useCheckpointPlayer && (!lessonId || !courseId) && videoEmbedUrl && (
         <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black shadow-lg ring-1 ring-border">
           <iframe
             src={videoEmbedUrl}
