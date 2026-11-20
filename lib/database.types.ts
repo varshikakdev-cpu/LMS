@@ -2332,6 +2332,144 @@ export type Database = {
           },
         ]
       }
+      marketplace_listings: {
+        Row: {
+          author_avatar_url: string | null
+          author_id: string | null
+          author_name: string | null
+          category_id: number | null
+          category_name: string | null
+          course_id: number
+          created_at: string
+          currency: string
+          description: string | null
+          estimated_duration_minutes: number | null
+          featured: boolean
+          is_free: boolean
+          is_published: boolean
+          language: string
+          learning_objectives: string[] | null
+          level: 'all_levels' | 'beginner' | 'intermediate' | 'advanced'
+          listing_id: string
+          preview_lesson_count: number
+          price_cents: number
+          published_lesson_count: number
+          publisher_logo_url: string | null
+          publisher_name: string
+          publisher_slug: string
+          rating_avg: number | null
+          rating_count: number
+          rejection_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          short_description: string | null
+          slug: string
+          status: 'draft' | 'pending_review' | 'approved' | 'rejected' | 'suspended' | 'withdrawn'
+          submitted_at: string | null
+          tags: string[] | null
+          tenant_id: string
+          thumbnail_url: string | null
+          title: string
+          trailer_url: string | null
+          updated_at: string
+        }
+        Insert: {
+          author_avatar_url?: string | null
+          author_id?: string | null
+          author_name?: string | null
+          category_id?: number | null
+          category_name?: string | null
+          course_id: number
+          created_at?: string
+          currency?: string
+          description?: string | null
+          estimated_duration_minutes?: number | null
+          featured?: boolean
+          is_free?: boolean
+          is_published?: boolean
+          language?: string
+          learning_objectives?: string[] | null
+          level?: 'all_levels' | 'beginner' | 'intermediate' | 'advanced'
+          listing_id?: string
+          preview_lesson_count?: number
+          price_cents?: number
+          published_lesson_count?: number
+          publisher_logo_url?: string | null
+          publisher_name: string
+          publisher_slug: string
+          rating_avg?: number | null
+          rating_count?: number
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          short_description?: string | null
+          slug: string
+          status?: 'draft' | 'pending_review' | 'approved' | 'rejected' | 'suspended' | 'withdrawn'
+          submitted_at?: string | null
+          tags?: string[] | null
+          tenant_id: string
+          thumbnail_url?: string | null
+          title: string
+          trailer_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          author_avatar_url?: string | null
+          author_id?: string | null
+          author_name?: string | null
+          category_id?: number | null
+          category_name?: string | null
+          course_id?: number
+          created_at?: string
+          currency?: string
+          description?: string | null
+          estimated_duration_minutes?: number | null
+          featured?: boolean
+          is_free?: boolean
+          is_published?: boolean
+          language?: string
+          learning_objectives?: string[] | null
+          level?: 'all_levels' | 'beginner' | 'intermediate' | 'advanced'
+          listing_id?: string
+          preview_lesson_count?: number
+          price_cents?: number
+          published_lesson_count?: number
+          publisher_logo_url?: string | null
+          publisher_name?: string
+          publisher_slug?: string
+          rating_avg?: number | null
+          rating_count?: number
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          short_description?: string | null
+          slug?: string
+          status?: 'draft' | 'pending_review' | 'approved' | 'rejected' | 'suspended' | 'withdrawn'
+          submitted_at?: string | null
+          tags?: string[] | null
+          tenant_id?: string
+          thumbnail_url?: string | null
+          title?: string
+          trailer_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_listings_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: true
+            referencedRelation: "courses"
+            referencedColumns: ["course_id"]
+          },
+          {
+            foreignKeyName: "marketplace_listings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cron_runs: {
         Row: {
           completed_at: string | null

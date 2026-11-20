@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -38,6 +39,10 @@ import { StarRating } from '@/components/shared/star-rating';
 import { Users } from 'lucide-react';
 import { isFreePreviewEnabled } from '@/lib/settings/free-preview';
 import { lessonThumbnail } from '@/lib/lessons/video-thumbnail';
+import { getMarketplaceListing, getMarketplacePreviewLessons } from '@/lib/marketplace/catalog-service';
+import { MarketplaceCourseDetail } from '@/components/marketplace/marketplace-course-detail';
+
+const DEFAULT_TENANT_ID = '00000000-0000-0000-0000-000000000001';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,6 +56,19 @@ export async function generateMetadata(props: { params: Promise<{ id: string; lo
         .eq("tenant_id", tenantId)
         .eq("status", "published")
         .single();
+
+    if (!course && tenantId === DEFAULT_TENANT_ID) {
+        const listing = await getMarketplaceListing(parseSlugId(id) ?? id);
+        if (listing) {
+            return buildPageMetadata({
+                title: `${listing.title} — ${listing.publisher_name}`,
+                description: (listing.short_description || listing.description || '').slice(0, 160),
+                path: `/courses/${listing.slug}`,
+                locale,
+                image: listing.thumbnail_url || undefined,
+            });
+        }
+    }
     if (!course) return {};
 
     const t = await getTranslations({ locale, namespace: 'seo' });
@@ -107,9 +125,9 @@ export default async function CourseDetailsPage(props: {
         getCurrentTenantId(),
     ]);
     const courseId = parseSlugId(params.id);
-    if (courseId === null) notFound();
+
     // Fetch course with lessons and category
-    const { data: course, error } = await supabase
+    const { data: course, error } = courseId !== null ? await supabase
         .from("courses")
         .select(`
             *,
@@ -121,9 +139,22 @@ export default async function CourseDetailsPage(props: {
         .eq("course_id", courseId)
         .eq("tenant_id", tenantId)
         .eq("status", "published")
-        .single();
+        .single() : { data: null, error: true };
 
     if (error || !course) {
+        // If on the platform root domain, resolve from approved marketplace listings
+        if (tenantId === DEFAULT_TENANT_ID) {
+            const listing = await getMarketplaceListing(courseId ?? params.id);
+            if (listing) {
+                const previewLessons = await getMarketplacePreviewLessons(listing.course_id);
+                return (
+                    <MarketplaceCourseDetail
+                        listing={listing}
+                        previewLessons={previewLessons}
+                    />
+                );
+            }
+        }
         notFound();
     }
 
@@ -181,13 +212,13 @@ export default async function CourseDetailsPage(props: {
         : Promise.resolve({ data: null });
 
     const accessPromise = userId
-        ? hasCourseAccess(supabase, userId, courseId)
+        ? hasCourseAccess(supabase, userId, course.course_id)
         : Promise.resolve(false);
 
     const productCoursesPromise = supabase
         .from('product_courses')
         .select('product:products(price, currency)')
-        .eq('course_id', courseId)
+        .eq('course_id', course.course_id)
         .eq('tenant_id', tenantId);
 
     // Plan coverage — subscribers whose plan covers this course get a one-click
@@ -210,7 +241,7 @@ export default async function CourseDetailsPage(props: {
                 .select('course_id')
                 .eq('plan_id', planId)
             if (!planCourses || planCourses.length === 0) return true
-            return planCourses.some((pc) => pc.course_id === courseId)
+            return planCourses.some((pc) => pc.course_id === course.course_id)
         })()
         : Promise.resolve(false);
 
@@ -219,7 +250,7 @@ export default async function CourseDetailsPage(props: {
         accessPromise,
         productCoursesPromise,
         planCoveragePromise,
-        getCourseSocialProof(courseId, tenantId),
+        getCourseSocialProof(course.course_id, tenantId),
         lessonsPromise,
         getSeoContext(),
         isFreePreviewEnabled(tenantId),

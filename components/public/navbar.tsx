@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -93,6 +94,9 @@ export async function Navbar({ headerSettings }: NavbarProps = {}) {
                 <div className="hidden md:flex items-center space-x-8">
                     {isMainPlatform ? (
                         <>
+                            <Link href="/courses" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+                                {t('courses')}
+                            </Link>
                             <Link href="/#features" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                                 {t('features')}
                             </Link>

@@ -3,18 +3,33 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
 import { CourseCard } from "@/components/public/course-card";
 import { CourseSearchBar } from "@/components/shared/course-search-bar";
-import { Search } from "lucide-react";
+import { Search, Sparkles } from "lucide-react";
 import { getTranslations } from 'next-intl/server';
 import type { Metadata } from 'next';
 import { buildPageMetadata, getSeoContext } from '@/lib/seo';
 import { pickCourseProduct, type LinkedProduct } from '@/lib/course-pricing';
 import { JsonLd, itemListJsonLd } from '@/lib/structured-data';
-import { withSlug } from '@/lib/slug'
+import { withSlug } from '@/lib/slug';
+import { getMarketplaceListings, getMarketplaceCategories } from '@/lib/marketplace/catalog-service';
+import { MarketplaceFilterBar } from '@/components/marketplace/marketplace-filter-bar';
+import { MarketplaceCourseCard } from '@/components/marketplace/marketplace-course-card';
+import { MarketplacePagination } from '@/components/marketplace/marketplace-pagination';
+
+const DEFAULT_TENANT_ID = '00000000-0000-0000-0000-000000000001';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
     const { locale } = await params;
+    const tenantId = await getCurrentTenantId();
+    if (tenantId === DEFAULT_TENANT_ID) {
+        return buildPageMetadata({
+            title: 'Global Course Marketplace — Explore Top Academies',
+            description: 'Discover accredited courses, interactive coding labs, and verifiable Open Badges from top educational institutions.',
+            path: '/courses',
+            locale,
+        });
+    }
     const t = await getTranslations({ locale, namespace: 'seo' });
     return buildPageMetadata({ title: t('courses.title'), description: t('courses.description'), path: '/courses', locale });
 }
@@ -24,17 +39,134 @@ export default async function CoursesPage({
     searchParams,
 }: {
     params: Promise<{ locale: string }>
-    searchParams: Promise<{ search?: string; category?: string; preview?: string }>
+    searchParams: Promise<{
+        search?: string
+        category?: string
+        preview?: string
+        level?: 'all_levels' | 'beginner' | 'intermediate' | 'advanced' | 'all'
+        duration?: 'under_2h' | '2h_to_5h' | 'over_5h' | 'all'
+        sort?: 'newest' | 'popular' | 'duration_asc' | 'duration_desc' | 'title_asc'
+        page?: string
+    }>
 }) {
     const { locale } = await params;
-    const { search, category, preview } = await searchParams;
-    // "Show me what I can start right now" (#791): courses with at least one
-    // published lesson a logged-out visitor can open.
+    const { search, category, preview, level, duration, sort, page } = await searchParams;
+    const tenantId = await getCurrentTenantId();
+
+    // -------------------------------------------------------------------------
+    // ROOT DOMAIN: Global Cross-Tenant Course Marketplace
+    // -------------------------------------------------------------------------
+    if (tenantId === DEFAULT_TENANT_ID) {
+        const { baseUrl } = await getSeoContext();
+        const [marketplaceResult, marketplaceCategories] = await Promise.all([
+            getMarketplaceListings({
+                search,
+                category,
+                level: level || 'all',
+                duration: duration || 'all',
+                sort: sort || 'newest',
+                page: Number(page) || 1,
+                pageSize: 12,
+            }),
+            getMarketplaceCategories(),
+        ]);
+
+        const catalogStructuredData = marketplaceResult.listings.length > 0
+            ? itemListJsonLd(marketplaceResult.listings.map((item) => ({
+                name: item.title,
+                url: `${baseUrl}/${locale}/courses/${item.slug}`,
+            })))
+            : null;
+
+        const hasActiveFilters =
+            !!search ||
+            (!!category && category !== 'all') ||
+            (!!level && level !== 'all') ||
+            (!!duration && duration !== 'all') ||
+            (!!sort && sort !== 'newest');
+
+        return (
+            <div className="min-h-screen bg-background text-foreground">
+                {catalogStructuredData && <JsonLd data={catalogStructuredData} />}
+                <div className="container mx-auto py-16 px-4 md:px-8 max-w-7xl">
+                    {/* Marketplace Header */}
+                    <div className="mb-10 space-y-3 max-w-3xl">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-primary">
+                            <Sparkles className="w-3.5 h-3.5" />
+                            Global Learning Marketplace
+                        </span>
+                        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-foreground text-balance">
+                            Explore Courses from Top Academies
+                        </h1>
+                        <p className="text-muted-foreground text-base sm:text-lg leading-relaxed">
+                            Discover expert-led courses, hands-on interactive coding laboratories, and verifiable credentials from authorized academic institutions.
+                        </p>
+                    </div>
+
+                    {/* Filter Bar */}
+                    <MarketplaceFilterBar
+                        categories={marketplaceCategories}
+                        initialSearch={search || ''}
+                        initialCategory={category || 'all'}
+                        initialLevel={level || 'all'}
+                        initialDuration={duration || 'all'}
+                        initialSort={sort || 'newest'}
+                    />
+
+                    {/* Results count toolbar */}
+                    <div className="mb-6 flex items-center justify-between text-xs font-medium text-muted-foreground">
+                        <span>
+                            Showing {marketplaceResult.listings.length} of {marketplaceResult.totalCount} approved course{marketplaceResult.totalCount === 1 ? '' : 's'}
+                        </span>
+                        {hasActiveFilters && (
+                            <span className="text-primary">
+                                Filtered view
+                            </span>
+                        )}
+                    </div>
+
+                    {/* Course Cards Grid */}
+                    {marketplaceResult.listings.length > 0 ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                            {marketplaceResult.listings.map((listing) => (
+                                <MarketplaceCourseCard key={listing.listing_id} listing={listing} />
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="text-center py-28 bg-muted/20 rounded-3xl border border-dashed border-border flex flex-col items-center gap-5">
+                            <div className="p-5 bg-muted rounded-full border border-border">
+                                <Search className="w-10 h-10 text-muted-foreground" aria-hidden="true" />
+                            </div>
+                            <div className="space-y-1.5 max-w-md mx-auto px-4">
+                                <h2 className="text-xl font-bold text-foreground">
+                                    {hasActiveFilters ? 'No matching courses found' : 'No courses currently available'}
+                                </h2>
+                                <p className="text-muted-foreground text-xs leading-relaxed">
+                                    {hasActiveFilters
+                                        ? 'Try adjusting your search terms, changing the category, or clearing your active filters.'
+                                        : 'Approved public courses will appear here once published by authorized academies.'}
+                                </p>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Pagination */}
+                    <MarketplacePagination
+                        currentPage={marketplaceResult.currentPage}
+                        totalPages={marketplaceResult.totalPages}
+                    />
+                </div>
+            </div>
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // TENANT SUBDOMAIN: School-Specific Course Catalog
+    // -------------------------------------------------------------------------
     const previewOnly = preview === '1';
     const t = await getTranslations('coursesCatalog');
     const tSearch = await getTranslations('courseSearch');
     const supabase = await createClient();
-    const tenantId = await getCurrentTenantId();
 
     // Sanitize search input — strip special characters used in ilike patterns
     const sanitizedSearch = search?.replace(/[%_\\]/g, '') || '';
@@ -88,8 +220,7 @@ export default async function CoursesPage({
     const courseIds = courses?.map(c => c.course_id) || [];
     const productMap: Record<number, { price: number; currency: string | null }> = {};
 
-    // Published-lesson counts via admin client: the anon role can only read
-    // preview lessons (RLS), so a nested select would undercount for visitors.
+    // Published-lesson counts via admin client
     const lessonCountMap: Record<number, number> = {};
     const previewCountMap: Record<number, number> = {};
     if (courseIds.length > 0) {
@@ -99,62 +230,65 @@ export default async function CoursesPage({
             .eq('tenant_id', tenantId)
             .eq('status', 'published')
             .in('course_id', courseIds);
-        for (const row of lessonRows ?? []) {
-            lessonCountMap[row.course_id] = (lessonCountMap[row.course_id] ?? 0) + 1;
-            if (row.is_preview) {
-                previewCountMap[row.course_id] = (previewCountMap[row.course_id] ?? 0) + 1;
-            }
-        }
-    }
 
-    if (courseIds.length > 0) {
-        const { data: productCourses } = await supabase
-            .from('product_courses')
-            .select('course_id, product:products(price, currency)')
-            .in('course_id', courseIds);
-
-        if (productCourses) {
-            const productsByCourse: Record<number, LinkedProduct[]> = {};
-            for (const pc of productCourses) {
-                const product = pc.product as unknown as LinkedProduct | null;
-                if (product) (productsByCourse[pc.course_id] ??= []).push(product);
-            }
-            // Same deterministic pick as the course detail page (cheapest paid
-            // product), so cards and detail never show different prices.
-            for (const [courseId, products] of Object.entries(productsByCourse)) {
-                const picked = pickCourseProduct(products);
-                if (picked) {
-                    productMap[Number(courseId)] = {
-                        price: Number(picked.price),
-                        currency: picked.currency
-                    };
+        if (lessonRows) {
+            for (const l of lessonRows) {
+                lessonCountMap[l.course_id] = (lessonCountMap[l.course_id] || 0) + 1;
+                if (l.is_preview) {
+                    previewCountMap[l.course_id] = (previewCountMap[l.course_id] || 0) + 1;
                 }
             }
         }
+
+        const { data: productCourses } = await supabase
+            .from('product_courses')
+            .select(`
+                course_id,
+                product:products!inner (
+                    product_id,
+                    price,
+                    currency,
+                    status
+                )
+            `)
+            .eq('tenant_id', tenantId)
+            .in('course_id', courseIds);
+
+        if (productCourses) {
+            const courseProducts: Record<number, { price: number; currency: string | null }[]> = {};
+            for (const pc of productCourses) {
+                if (!pc.product) continue;
+                const p = Array.isArray(pc.product) ? pc.product[0] : pc.product;
+                if (!p || p.status !== 'active') continue;
+                if (!courseProducts[pc.course_id]) courseProducts[pc.course_id] = [];
+                courseProducts[pc.course_id].push({
+                    price: Number(p.price),
+                    currency: p.currency,
+                });
+            }
+            for (const [cId, prods] of Object.entries(courseProducts)) {
+                const picked = pickCourseProduct(prods);
+                if (picked) productMap[Number(cId)] = { price: Number(picked.price), currency: picked.currency };
+            }
+        }
     }
 
-    // Enrich courses with product info
-    const enrichedCourses = courses?.map(course => {
-        const cat = course.category as any;
-        const auth = course.author as any;
+    const enrichedCourses = (courses || []).map(course => {
+        const categoryObj = Array.isArray(course.category) ? course.category[0] : course.category;
+        const authorObj = Array.isArray(course.author) ? course.author[0] : course.author;
         return {
-            course_id: course.course_id,
-            title: course.title,
-            description: course.description,
-            thumbnail_url: course.thumbnail_url,
-            category: cat ? (Array.isArray(cat) ? cat[0] : cat) as { id: number; name: string } : null,
-            author: auth ? (Array.isArray(auth) ? auth[0] : auth) as { id: string; full_name: string; avatar_url: string | null } : null,
-            lessonCount: lessonCountMap[course.course_id] ?? 0,
-            previewLessonCount: previewCountMap[course.course_id] ?? 0,
+            ...course,
+            category: categoryObj ?? null,
+            author: authorObj ?? null,
+            lessonCount: lessonCountMap[course.course_id] || 0,
+            publishedLessonCount: lessonCountMap[course.course_id] || 0,
+            previewLessonCount: previewCountMap[course.course_id] || 0,
             price: productMap[course.course_id]?.price ?? null,
             currency: productMap[course.course_id]?.currency ?? null,
         };
     }).filter(course => !previewOnly || course.previewLessonCount > 0) || [];
 
     const hasActiveFilters = Boolean(sanitizedSearch || category || previewOnly);
-
-    // ItemList rich-result markup for the unfiltered catalog only — filtered
-    // views are ephemeral search results, not the canonical course list.
     const { baseUrl } = await getSeoContext();
     const catalogStructuredData = !hasActiveFilters && enrichedCourses.length > 0
         ? itemListJsonLd(enrichedCourses.map((course) => ({

@@ -4,6 +4,8 @@ import { Bricolage_Grotesque } from "next/font/google"
 import { getTranslations } from "next-intl/server"
 import { ArrowRight } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { getFeaturedMarketplaceListings } from "@/lib/marketplace/catalog-service"
+import { MarketplaceCourseCard } from "@/components/marketplace/marketplace-course-card"
 
 const display = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -27,7 +29,10 @@ const PLANS = [
 
 /** Platform (root domain) home. Schools on subdomains render their own page instead. */
 export async function PlatformLanding() {
-  const t = await getTranslations("home")
+  const [t, featuredListings] = await Promise.all([
+    getTranslations("home"),
+    getFeaturedMarketplaceListings(4),
+  ])
   const pill = "inline-flex min-h-14 items-center gap-2.5 rounded-full px-7 text-base font-semibold transition-colors"
 
   return (
@@ -151,6 +156,34 @@ export async function PlatformLanding() {
           </article>
         </div>
       </section>
+
+      {/* Featured Marketplace Courses */}
+      {featuredListings.length > 0 && (
+        <section className="mx-auto max-w-[1200px] px-6 pb-20 pt-6" aria-labelledby="featured-courses-title">
+          <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+                Featured Programs
+              </span>
+              <h2 id="featured-courses-title" className={cn(H2, "mt-2")}>
+                Explore Top Academy Courses
+              </h2>
+            </div>
+            <Link
+              href="/courses"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+            >
+              Explore Full Marketplace
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {featuredListings.map((listing) => (
+              <MarketplaceCourseCard key={listing.listing_id} listing={listing} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* How it works */}
       <section id="how" className="mx-auto max-w-[1200px] scroll-mt-20 px-6 pb-24 pt-10" aria-labelledby="home-how-title">
