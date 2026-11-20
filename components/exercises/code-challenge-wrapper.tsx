@@ -7,18 +7,39 @@ import {
     SandpackCodeEditor,
     SandpackPreview,
     SandpackFileExplorer,
+    SandpackConsole,
     useSandpack
 } from "@codesandbox/sandpack-react";
 import { Button } from "@/components/ui/button";
-import { IconPlayerPlay, IconCheck, IconLoader2 } from "@tabler/icons-react";
+import {
+    IconPlayerPlay,
+    IconCheck,
+    IconLoader2,
+    IconRotateDot,
+    IconEye,
+    IconTerminal2,
+    IconTestPipe
+} from "@tabler/icons-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import ExerciseResultSummary from "@/components/exercises/exercise-result-summary";
 import { createClient } from "@/lib/supabase/client";
 import type { Json } from "@/lib/database.types";
+import {
+    normalizeRuntime,
+    type VisibleTestCase,
+    type CodingLabRuntime
+} from "@/lib/exercises/coding-lab-service";
 
 interface CodeChallengeWrapperProps {
-    exercise: { active_file?: string | null; visible_files?: string[] | null };
+    exercise: {
+        active_file?: string | null;
+        visible_files?: string[] | null;
+        runtime_template?: string | null;
+        visible_tests?: unknown;
+        passing_score?: number | null;
+        max_attempts?: number | null;
+    };
     files: Record<string, string>;
     exerciseId: number;
     isExerciseCompleted: boolean;
@@ -34,6 +55,7 @@ interface SavedSubmission {
 }
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
+type OutputTab = "preview" | "console" | "tests";
 
 /** How long the editor waits after the last keystroke before saving. */
 const AUTOSAVE_DELAY_MS = 1500;
@@ -223,12 +245,69 @@ const SaveStatusLabel = ({ status }: { status: SaveStatus }) => {
     if (status === "idle") return null;
     return (
         <span
-            className={status === "error" ? "text-xs text-destructive" : "text-xs text-muted-foreground"}
+            className={status === "error" ? "text-xs text-destructive font-medium" : "text-xs text-muted-foreground"}
             role="status"
             aria-live="polite"
         >
             {status === "saving" ? t("saving") : status === "saved" ? t("saved") : t("saveFailed")}
         </span>
+    );
+};
+
+const ResetButton = ({
+    starter,
+    onReset,
+}: {
+    starter: Record<string, string>;
+    onReset: () => void;
+}) => {
+    const { sandpack } = useSandpack();
+    const [confirming, setConfirming] = useState(false);
+
+    const handleReset = () => {
+        if (!confirming) {
+            setConfirming(true);
+            setTimeout(() => setConfirming(false), 3000);
+            return;
+        }
+        for (const [path, content] of Object.entries(starter)) {
+            sandpack.updateFile(path, content);
+        }
+        setConfirming(false);
+        onReset();
+        toast.info("Reset code to starter files");
+    };
+
+    return (
+        <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleReset}
+            className={confirming ? "text-destructive hover:text-destructive h-7 px-2 text-xs" : "h-7 px-2 text-xs text-muted-foreground hover:text-foreground"}
+            title={confirming ? "Click again to confirm reset" : "Reset to starter code"}
+            data-testid="reset-code-btn"
+        >
+            <IconRotateDot size={14} className="mr-1" aria-hidden="true" />
+            {confirming ? "Confirm?" : "Reset"}
+        </Button>
+    );
+};
+
+const RunCodeButton = () => {
+    const { sandpack } = useSandpack();
+
+    return (
+        <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => sandpack.runSandpack()}
+            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
+            title="Run Sandbox Preview"
+            data-testid="run-code-btn"
+        >
+            <IconPlayerPlay size={14} aria-hidden="true" />
+            Run
+        </Button>
     );
 };
 
@@ -245,7 +324,7 @@ const SubmitButton = ({
     const [loading, setLoading] = useState(false);
     const t = useTranslations("exercises.code");
 
-    // The platform grades the code (#843). The browser never writes a score.
+    // The platform grades the code. The browser never writes a score.
     const handleSubmit = async () => {
         setLoading(true);
         try {
@@ -258,6 +337,10 @@ const SubmitButton = ({
             });
             const body = await res.json().catch(() => ({}));
             if (!res.ok) {
+                if (res.status === 400 && body.maxAttemptsReached) {
+                    toast.error(body.error || "Maximum attempt limit reached");
+                    return;
+                }
                 toast.error(res.status === 429 ? t("rateLimited") : t("evaluationFailed"));
                 return;
             }
@@ -273,11 +356,53 @@ const SubmitButton = ({
         <Button
             onClick={handleSubmit}
             disabled={loading}
-            className="bg-success hover:bg-success/90 text-success-foreground gap-2"
+            size="sm"
+            className="bg-success hover:bg-success/90 text-success-foreground gap-1.5 h-7 px-3 text-xs"
+            data-testid="submit-solution-btn"
         >
-            {loading ? <IconLoader2 size={18} className="animate-spin" aria-hidden="true" /> : <IconPlayerPlay size={18} aria-hidden="true" />}
+            {loading ? <IconLoader2 size={14} className="animate-spin" aria-hidden="true" /> : <IconPlayerPlay size={14} aria-hidden="true" />}
             {loading ? t("checking") : t("submit")}
         </Button>
+    );
+};
+
+function VisibleTestsPanel({ tests }: { tests: VisibleTestCase[] }) {
+    if (!tests || tests.length === 0) {
+        return (
+            <div className="p-4 text-xs text-muted-foreground" data-testid="visible-tests-panel">
+                No visible practice tests configured for this laboratory. Use Run and Submit to check your solution.
+            </div>
+        );
+    }
+
+    return (
+        <div className="p-3 space-y-2 overflow-y-auto h-full" data-testid="visible-tests-panel">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Visible Practice Suite ({tests.length})
+            </div>
+            <div className="space-y-1.5">
+                {tests.map((test, idx) => (
+                    <div
+                        key={test.id || idx}
+                        className="p-2 rounded border bg-card/60 text-card-foreground text-xs space-y-1"
+                        data-testid={`test-case-${test.id || idx}`}
+                    >
+                        <div className="flex items-center justify-between font-medium">
+                            <span>{test.name || `Test Case ${idx + 1}`}</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Practice</span>
+                        </div>
+                        {test.description && (
+                            <p className="text-[11px] text-muted-foreground">{test.description}</p>
+                        )}
+                        {test.expected && (
+                            <div className="font-mono text-[11px] bg-muted/70 p-1 rounded">
+                                Expected: {test.expected}
+                            </div>
+                        )}
+                    </div>
+                ))}
+            </div>
+        </div>
     );
 }
 
@@ -287,6 +412,7 @@ function ChallengeWorkspace({
     starter,
     primary,
     saved,
+    visibleTests,
     onEvaluated,
 }: {
     exerciseId: number;
@@ -294,10 +420,12 @@ function ChallengeWorkspace({
     starter: Record<string, string>;
     primary: string | null;
     saved: SavedSubmission | null | undefined;
+    visibleTests: VisibleTestCase[];
     onEvaluated: (evaluation: CodeEvaluation) => void;
 }) {
     const t = useTranslations("exercises.code");
     const { save, status } = useCodeAutosave({ exerciseId, userId, starter, primary, saved });
+    const [activeTab, setActiveTab] = useState<OutputTab>("preview");
 
     return (
         <SandpackLayout className="overflow-hidden rounded-card ring-1 ring-foreground/10 lg:ring-0">
@@ -308,18 +436,67 @@ function ChallengeWorkspace({
                 closableTabs
             />
             <div className="sp-output-panel flex flex-col border-l bg-background">
-                <div className="p-3 border-b flex items-center justify-between bg-muted/30 shrink-0">
-                    <span className="text-sm font-semibold">{t("output")}</span>
-                    <div className="flex items-center gap-2">
+                {/* Output Panel Header with Tabs & Controls */}
+                <div className="p-2 border-b flex items-center justify-between bg-muted/30 shrink-0 gap-2">
+                    <div className="flex items-center gap-1">
+                        <Button
+                            variant={activeTab === "preview" ? "secondary" : "ghost"}
+                            size="sm"
+                            onClick={() => setActiveTab("preview")}
+                            className="h-7 px-2 text-xs gap-1"
+                            data-testid="tab-preview"
+                        >
+                            <IconEye size={14} aria-hidden="true" />
+                            {t("output")}
+                        </Button>
+                        <Button
+                            variant={activeTab === "console" ? "secondary" : "ghost"}
+                            size="sm"
+                            onClick={() => setActiveTab("console")}
+                            className="h-7 px-2 text-xs gap-1"
+                            data-testid="tab-console"
+                        >
+                            <IconTerminal2 size={14} aria-hidden="true" />
+                            Console
+                        </Button>
+                        <Button
+                            variant={activeTab === "tests" ? "secondary" : "ghost"}
+                            size="sm"
+                            onClick={() => setActiveTab("tests")}
+                            className="h-7 px-2 text-xs gap-1"
+                            data-testid="tab-tests"
+                        >
+                            <IconTestPipe size={14} aria-hidden="true" />
+                            Tests {visibleTests.length > 0 ? `(${visibleTests.length})` : ""}
+                        </Button>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                        <ResetButton starter={starter} onReset={() => void save()} />
+                        <RunCodeButton />
                         <SaveStatusLabel status={status} />
                         <SubmitButton exerciseId={exerciseId} onEvaluated={onEvaluated} beforeSubmit={save} />
                     </div>
                 </div>
-                <SandpackPreview
-                    className="flex-1 min-h-0"
-                    showNavigator={false}
-                    showRefreshButton={true}
-                />
+
+                {/* Tab Content */}
+                <div className="flex-1 min-h-0 overflow-hidden relative">
+                    {activeTab === "preview" && (
+                        <SandpackPreview
+                            className="h-full w-full"
+                            showNavigator={false}
+                            showRefreshButton={true}
+                        />
+                    )}
+                    {activeTab === "console" && (
+                        <div className="h-full w-full overflow-auto bg-black text-xs font-mono p-2">
+                            <SandpackConsole className="h-full" />
+                        </div>
+                    )}
+                    {activeTab === "tests" && (
+                        <VisibleTestsPanel tests={visibleTests} />
+                    )}
+                </div>
             </div>
         </SandpackLayout>
     );
@@ -341,13 +518,18 @@ export default function CodeChallengeWrapper({
     // Restored once: the editor owns the files from here on.
     const [initialFiles] = useState(() => restoreFiles(files, savedSubmission, primary));
 
+    const runtime: CodingLabRuntime = normalizeRuntime(exercise.runtime_template);
+    const visibleTests: VisibleTestCase[] = Array.isArray(exercise.visible_tests)
+        ? (exercise.visible_tests as VisibleTestCase[])
+        : [];
+
     const handleEvaluated = (result: CodeEvaluation) => {
         setEvaluation(result);
         if (result.passed && !isCompleted) {
             setIsCompleted(true);
             toast.success(tGamification("xpAwarded.exercise_completion"));
         }
-    }
+    };
 
     return (
         <>
@@ -422,7 +604,7 @@ export default function CodeChallengeWrapper({
                 <SandpackProvider
                     files={initialFiles}
                     theme="dark"
-                    template="react"
+                    template={runtime}
                     options={{
                         activeFile: exercise.active_file || undefined,
                         visibleFiles: exercise.visible_files || undefined,
@@ -434,6 +616,7 @@ export default function CodeChallengeWrapper({
                         starter={files}
                         primary={primary}
                         saved={savedSubmission}
+                        visibleTests={visibleTests}
                         onEvaluated={handleEvaluated}
                     />
                 </SandpackProvider>
@@ -452,8 +635,6 @@ export default function CodeChallengeWrapper({
                 )}
 
                 {isCompleted && !evaluation && (
-                    // A status line. It used to be a tinted card with an icon
-                    // medallion and a "Next Activity" button wired to nothing.
                     <p className="flex items-center gap-2 text-sm font-medium text-success lg:shrink-0 lg:border-t lg:px-4 lg:py-3" role="status">
                         <IconCheck size={16} aria-hidden="true" />
                         {t("solved")}

@@ -3,11 +3,13 @@
 import { SandpackProvider, SandpackLayout, SandpackCodeEditor, SandpackPreview, useSandpack } from '@codesandbox/sandpack-react'
 import { Button } from '@/components/ui/button'
 import { useTranslations } from 'next-intl'
+import { normalizeRuntime } from '@/lib/exercises/coding-lab-service'
 
 interface Props {
   files: Record<string, string>
   activeFile?: string | null
   visibleFiles?: string[] | null
+  runtimeTemplate?: string | null
   busy: boolean
   onEvaluate: (content: string) => void
 }
@@ -21,9 +23,10 @@ function CodeSubmit({ busy, onEvaluate }: Pick<Props, 'busy' | 'onEvaluate'>) {
 }
 
 /** The same React sandbox and file serialization as student code, without autosave. */
-export default function ExercisePreviewCode({ files, activeFile, visibleFiles, ...submission }: Props) {
+export default function ExercisePreviewCode({ files, activeFile, visibleFiles, runtimeTemplate, ...submission }: Props) {
+  const runtime = normalizeRuntime(runtimeTemplate)
   return (
-    <SandpackProvider theme="dark" template="react" files={files} options={{ activeFile: activeFile || undefined, visibleFiles: visibleFiles || undefined }}>
+    <SandpackProvider theme="dark" template={runtime} files={files} options={{ activeFile: activeFile || undefined, visibleFiles: visibleFiles || undefined }}>
       <div className="flex flex-col gap-4">
         <SandpackLayout>
           <SandpackCodeEditor showTabs showLineNumbers />

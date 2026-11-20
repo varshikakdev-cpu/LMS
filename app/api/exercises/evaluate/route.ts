@@ -49,7 +49,7 @@ export async function POST(req: Request) {
 
   const { data: stored } = await adminClient
     .from('exercises')
-    .select(`id, title, instructions, exercise_type, exercise_config, course_id, tenant_id, status, system_prompt, ${GRADING_SECRETS_EMBED}`)
+    .select(`id, title, instructions, exercise_type, exercise_config, course_id, tenant_id, status, system_prompt, passing_score, max_attempts, runtime_template, ${GRADING_SECRETS_EMBED}`)
     .eq('id', exerciseId)
     .eq('tenant_id', tenantId)
     .maybeSingle()
@@ -125,6 +125,33 @@ export async function POST(req: Request) {
       { error: 'Rate limit exceeded. Maximum 10 evaluations per hour.', rateLimited: true },
       { status: 429 }
     )
+  }
+
+  // Authoritative attempt limit enforcement
+  const maxAttempts = (stored as unknown as { max_attempts?: number | null })?.max_attempts
+  if (typeof maxAttempts === 'number' && maxAttempts >= 1) {
+    const { count: totalAttempts } = await adminClient
+      .from('exercise_evaluations')
+      .select('id', { count: 'exact', head: true })
+      .eq('exercise_id', exerciseId)
+      .eq('user_id', user.id)
+      .eq('tenant_id', tenantId)
+
+    if ((totalAttempts ?? 0) >= maxAttempts) {
+      return Response.json(
+        { error: `Maximum attempt limit (${maxAttempts}) reached for this exercise`, maxAttemptsReached: true },
+        { status: 400 }
+      )
+    }
+  }
+
+  // Sync configured passing_score into exercise config for evaluation
+  const passingScoreOverride = (stored as unknown as { passing_score?: number | null })?.passing_score
+  if (typeof passingScoreOverride === 'number') {
+    exercise.exercise_config = {
+      ...((exercise.exercise_config as Record<string, unknown>) || {}),
+      passing_score: passingScoreOverride,
+    }
   }
 
   let graded: GradedSubmission

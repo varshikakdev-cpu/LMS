@@ -73,6 +73,8 @@ export function evaluateCurriculumProgression({
   lastViewedLessonId = null,
   currentTimestamp = new Date(),
   examScoresByModuleId,
+  completedExerciseIds,
+  moduleExerciseMap,
 }: {
   modules: CourseModule[]
   lessons: ProgressionLesson[]
@@ -81,6 +83,8 @@ export function evaluateCurriculumProgression({
   lastViewedLessonId?: number | null
   currentTimestamp?: Date
   examScoresByModuleId?: Map<string, number>
+  completedExerciseIds?: Set<number>
+  moduleExerciseMap?: Map<string, number[]>
 }): CurriculumProgressionResult {
   // 1. Sort modules and lessons deterministically
   const sortedModules = [...modules].sort((a, b) => a.sequence - b.sequence)
@@ -141,8 +145,19 @@ export function evaluateCurriculumProgression({
     const modLessons = sortedLessons.filter((l) => l.module_id === mod.id)
     const totalModLessons = modLessons.length
     const completedModLessons = modLessons.filter((l) => completedLessonIds.has(l.id)).length
-    const isCompleted = totalModLessons > 0 && completedModLessons === totalModLessons
-    const progressPercent = totalModLessons > 0 ? Math.round((completedModLessons / totalModLessons) * 100) : 0
+
+    // Evaluate module-assigned coding exercises
+    const modExerciseIds = moduleExerciseMap?.get(mod.id) ?? []
+    const totalModExercises = modExerciseIds.length
+    const completedModExercises = modExerciseIds.filter((exId) => completedExerciseIds?.has(exId)).length
+
+    const isLessonsCompleted = totalModLessons > 0 && completedModLessons === totalModLessons
+    const isExercisesCompleted = totalModExercises === 0 || completedModExercises === totalModExercises
+
+    const isCompleted = isLessonsCompleted && isExercisesCompleted
+    const totalItems = totalModLessons + totalModExercises
+    const completedItems = completedModLessons + completedModExercises
+    const progressPercent = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0
 
     moduleStateMap.set(mod.id, {
       moduleId: mod.id,

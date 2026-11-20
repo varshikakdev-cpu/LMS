@@ -41,7 +41,7 @@ interface PreviewResult {
   metrics?: SpeechEvaluation['metrics']
   focus_next?: string
 }
-interface Snapshot { draft: PreviewDraft; files: Record<string, string>; activeFile?: string | null; visibleFiles?: string[] | null }
+interface Snapshot { draft: PreviewDraft; files: Record<string, string>; activeFile?: string | null; visibleFiles?: string[] | null; runtimeTemplate?: string | null }
 
 export function ExercisePreviewModal() {
   const { formData, courseId, initialData, loading, exerciseId } = useExerciseBuilder()
@@ -53,7 +53,7 @@ export function ExercisePreviewModal() {
     const parsed = PreviewDraftSchema.safeParse(buildPreviewDraft(courseId, { ...formData, publish: false }, initialData?.exercise_config ?? {}))
     if (!parsed.success) { setError(true); return }
     setError(false)
-    setSnapshot({ draft: parsed.data, files: initialData?.preview_files ?? {}, activeFile: initialData?.active_file, visibleFiles: initialData?.visible_files })
+    setSnapshot({ draft: parsed.data, files: initialData?.preview_files ?? {}, activeFile: initialData?.active_file, visibleFiles: initialData?.visible_files, runtimeTemplate: initialData?.runtime_template })
     setRevision((value) => value + 1)
   }
   return <>
@@ -157,7 +157,7 @@ function ExercisePreviewSession({ snapshot, exerciseId }: { snapshot: Snapshot; 
       {draft.exercise_type === 'audio_evaluation'
         ? <MediaRecorder onRecordingComplete={evaluateMedia} isSubmitting={busy} minDurationSeconds={typeof config.min_duration_seconds === 'number' ? config.min_duration_seconds : 5} maxDurationSeconds={typeof config.max_duration_seconds === 'number' ? config.max_duration_seconds : 300} />
         : <VideoRecorder onRecordingComplete={evaluateMedia} isSubmitting={busy} minDurationSeconds={typeof config.min_duration_seconds === 'number' ? config.min_duration_seconds : 5} maxDurationSeconds={typeof config.max_duration_seconds === 'number' ? config.max_duration_seconds : 300} />}
-    </div> : draft.exercise_type === 'coding_challenge' ? <CodePreview files={snapshot.files} activeFile={snapshot.activeFile} visibleFiles={snapshot.visibleFiles} busy={busy} onEvaluate={(content) => void evaluate({ content })} />
+    </div> : draft.exercise_type === 'coding_challenge' ? <CodePreview files={snapshot.files} activeFile={snapshot.activeFile} visibleFiles={snapshot.visibleFiles} runtimeTemplate={snapshot.runtimeTemplate} busy={busy} onEvaluate={(content) => void evaluate({ content })} />
     : <form onSubmit={(event) => { event.preventDefault(); void evaluate(questions ? { answers: questions.map((question) => ({ questionId: question.id, value: answers[question.id] ?? '' })) } : { content }) }}>
       <FieldGroup>
         {questions ? questions.map((question) => <Field key={question.id}>

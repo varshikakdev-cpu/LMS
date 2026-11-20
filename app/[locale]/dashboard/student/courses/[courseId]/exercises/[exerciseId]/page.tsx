@@ -25,6 +25,7 @@ import { ExerciseChallengeBlock } from '@/components/challenges/exercise-challen
 import { PlayAsChallenge } from '@/components/challenges/play-as-challenge'
 import { canPlayAsChallenge, loadExerciseEntry } from '@/lib/challenges/entry'
 import { hasPlanFeature } from '@/lib/plans/server'
+import { getDefaultStarterFiles, normalizeRuntime } from '@/lib/exercises/coding-lab-service'
 
 const AudioExercise = dynamic(
   () => import('@/components/exercises/audio-exercise'),
@@ -264,6 +265,15 @@ export default async function ExercisePage({ params }: PageProps) {
     exerciseFiles?.forEach((file) => {
         files[file.file_path] = file.content
     })
+    if (Object.keys(files).length === 0 && exercise.starter_files && typeof exercise.starter_files === 'object' && !Array.isArray(exercise.starter_files)) {
+        Object.entries(exercise.starter_files).forEach(([path, content]) => {
+            if (typeof content === 'string') files[path] = content
+        })
+    }
+    if (Object.keys(files).length === 0 && exercise.exercise_type === 'coding_challenge') {
+        const defaultFiles = getDefaultStarterFiles(normalizeRuntime(exercise.runtime_template))
+        Object.assign(files, defaultFiles)
+    }
 
     const isExerciseCompleted = exercise.exercise_completions?.length > 0
 

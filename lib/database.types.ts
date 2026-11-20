@@ -3335,6 +3335,11 @@ export type Database = {
           instructions: string
           is_challengeable: boolean
           lesson_id: number | null
+          max_attempts: number | null
+          module_id: string | null
+          passing_score: number | null
+          runtime_template: string | null
+          starter_files: Json | null
           status: Database["public"]["Enums"]["status"]
           system_prompt: string | null
           template_id: number | null
@@ -3344,6 +3349,7 @@ export type Database = {
           title: string
           updated_at: string | null
           visible_files: string[] | null
+          visible_tests: Json | null
         }
         Insert: {
           active_file?: string | null
@@ -3358,6 +3364,11 @@ export type Database = {
           instructions: string
           is_challengeable?: boolean
           lesson_id?: number | null
+          max_attempts?: number | null
+          module_id?: string | null
+          passing_score?: number | null
+          runtime_template?: string | null
+          starter_files?: Json | null
           status?: Database["public"]["Enums"]["status"]
           system_prompt?: string | null
           template_id?: number | null
@@ -3367,6 +3378,7 @@ export type Database = {
           title: string
           updated_at?: string | null
           visible_files?: string[] | null
+          visible_tests?: Json | null
         }
         Update: {
           active_file?: string | null
@@ -3381,6 +3393,11 @@ export type Database = {
           instructions?: string
           is_challengeable?: boolean
           lesson_id?: number | null
+          max_attempts?: number | null
+          module_id?: string | null
+          passing_score?: number | null
+          runtime_template?: string | null
+          starter_files?: Json | null
           status?: Database["public"]["Enums"]["status"]
           system_prompt?: string | null
           template_id?: number | null
@@ -3390,6 +3407,7 @@ export type Database = {
           title?: string
           updated_at?: string | null
           visible_files?: string[] | null
+          visible_tests?: Json | null
         }
         Relationships: [
           {

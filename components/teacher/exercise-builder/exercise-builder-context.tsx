@@ -31,6 +31,8 @@ export interface ExerciseBuilderProps {
     preview_files?: Record<string, string>
     active_file?: string | null
     visible_files?: string[] | null
+    runtime_template?: string | null
+    module_id?: string | null
     // jsonb whose shape depends on exercise_type — read field by field below.
     exercise_config?: Record<string, any> | null // eslint-disable-line @typescript-eslint/no-explicit-any
   }

@@ -190,4 +190,34 @@ describe('Curriculum Progression Engine', () => {
     expect(result.unassignedLessons[0].id).toBe(6)
     expect(result.unassignedLessons[0].progress.isCompleted).toBe(true)
   })
+
+  it('requires coding exercises to be completed before module is marked complete', () => {
+    const moduleExerciseMap = new Map<string, number[]>([['mod-1', [901]]])
+
+    // Scenario 1: All lessons in Mod 1 completed, but coding exercise 901 not completed
+    const resultIncomplete = evaluateCurriculumProgression({
+      modules: mockModules,
+      lessons: mockLessons,
+      completedLessonIds: new Set<number>([1, 2]),
+      completedExerciseIds: new Set<number>(),
+      moduleExerciseMap,
+      currentTimestamp: currentTime,
+    })
+
+    expect(resultIncomplete.modules[0].progress.isCompleted).toBe(false)
+    expect(resultIncomplete.modules[0].progress.progressPercent).toBe(67) // 2 of 3 items
+
+    // Scenario 2: Coding exercise 901 is completed alongside lessons
+    const resultComplete = evaluateCurriculumProgression({
+      modules: mockModules,
+      lessons: mockLessons,
+      completedLessonIds: new Set<number>([1, 2]),
+      completedExerciseIds: new Set<number>([901]),
+      moduleExerciseMap,
+      currentTimestamp: currentTime,
+    })
+
+    expect(resultComplete.modules[0].progress.isCompleted).toBe(true)
+    expect(resultComplete.modules[0].progress.progressPercent).toBe(100)
+  })
 })
