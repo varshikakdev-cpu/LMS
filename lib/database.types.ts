@@ -6918,6 +6918,231 @@ export type Database = {
           },
         ]
       }
+      grading_audit_logs: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          evaluation_id: string
+          id: string
+          justification: string
+          metadata: Json | null
+          new_score: number | null
+          new_status: string | null
+          previous_score: number | null
+          previous_status: string | null
+          tenant_id: string
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          evaluation_id: string
+          id?: string
+          justification: string
+          metadata?: Json | null
+          new_score?: number | null
+          new_status?: string | null
+          previous_score?: number | null
+          previous_status?: string | null
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          evaluation_id?: string
+          id?: string
+          justification?: string
+          metadata?: Json | null
+          new_score?: number | null
+          new_status?: string | null
+          previous_score?: number | null
+          previous_status?: string | null
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      rubric_versions: {
+        Row: {
+          audit_note: string | null
+          criteria: Json
+          grading_policy: string
+          id: string
+          published_at: string
+          published_by: string
+          rubric_id: string
+          tenant_id: string
+          total_max_points: number
+          version: number
+        }
+        Insert: {
+          audit_note?: string | null
+          criteria: Json
+          grading_policy: string
+          id?: string
+          published_at?: string
+          published_by: string
+          rubric_id: string
+          tenant_id: string
+          total_max_points: number
+          version: number
+        }
+        Update: {
+          audit_note?: string | null
+          criteria?: Json
+          grading_policy?: string
+          id?: string
+          published_at?: string
+          published_by?: string
+          rubric_id?: string
+          tenant_id?: string
+          total_max_points?: number
+          version?: number
+        }
+        Relationships: []
+      }
+      rubrics: {
+        Row: {
+          course_id: number | null
+          created_at: string
+          created_by: string
+          criteria: Json
+          description: string | null
+          exam_id: number | null
+          exercise_id: number | null
+          grading_policy: string
+          id: string
+          status: string
+          tenant_id: string
+          title: string
+          total_max_points: number
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          course_id?: number | null
+          created_at?: string
+          created_by: string
+          criteria?: Json
+          description?: string | null
+          exam_id?: number | null
+          exercise_id?: number | null
+          grading_policy?: string
+          id?: string
+          status?: string
+          tenant_id: string
+          title: string
+          total_max_points?: number
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          course_id?: number | null
+          created_at?: string
+          created_by?: string
+          criteria?: Json
+          description?: string | null
+          exam_id?: number | null
+          exercise_id?: number | null
+          grading_policy?: string
+          id?: string
+          status?: string
+          tenant_id?: string
+          title?: string
+          total_max_points?: number
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      submission_ai_evaluations: {
+        Row: {
+          attempt_id: string | null
+          completion_tokens: number | null
+          confidence_score: number | null
+          created_at: string
+          criterion_scores: Json
+          exam_id: number | null
+          exercise_id: number | null
+          final_score: number | null
+          id: string
+          improvements: string[] | null
+          model_id: string | null
+          overall_feedback: string | null
+          passed: boolean | null
+          prompt_tokens: number | null
+          proposed_score: number | null
+          provider_id: string | null
+          reviewed_at: string | null
+          rubric_id: string | null
+          rubric_version: number
+          status: string
+          strengths: string[] | null
+          student_id: string
+          teacher_notes: string | null
+          teacher_reviewer_id: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          attempt_id?: string | null
+          completion_tokens?: number | null
+          confidence_score?: number | null
+          created_at?: string
+          criterion_scores?: Json
+          exam_id?: number | null
+          exercise_id?: number | null
+          final_score?: number | null
+          id?: string
+          improvements?: string[] | null
+          model_id?: string | null
+          overall_feedback?: string | null
+          passed?: boolean | null
+          prompt_tokens?: number | null
+          proposed_score?: number | null
+          provider_id?: string | null
+          reviewed_at?: string | null
+          rubric_id?: string | null
+          rubric_version?: number
+          status?: string
+          strengths?: string[] | null
+          student_id: string
+          teacher_notes?: string | null
+          teacher_reviewer_id?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          attempt_id?: string | null
+          completion_tokens?: number | null
+          confidence_score?: number | null
+          created_at?: string
+          criterion_scores?: Json
+          exam_id?: number | null
+          exercise_id?: number | null
+          final_score?: number | null
+          id?: string
+          improvements?: string[] | null
+          model_id?: string | null
+          overall_feedback?: string | null
+          passed?: boolean | null
+          prompt_tokens?: number | null
+          proposed_score?: number | null
+          provider_id?: string | null
+          reviewed_at?: string | null
+          rubric_id?: string | null
+          rubric_version?: number
+          status?: string
+          strengths?: string[] | null
+          student_id?: string
+          teacher_notes?: string | null
+          teacher_reviewer_id?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       reviews: {
         Row: {
           created_at: string | null
