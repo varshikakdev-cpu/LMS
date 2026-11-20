@@ -11,12 +11,13 @@ export interface ExamQuestionData {
   /** Set for a question already saved: it is updated in place, never re-created. */
   question_id?: number
   question_text: string
-  question_type: 'multiple_choice' | 'true_false' | 'free_text'
+  question_type: 'multiple_choice' | 'true_false' | 'free_text' | 'multi_select' | 'short_answer'
   points_possible: number
   sequence: number
-  ai_grading_criteria: string
-  expected_keywords: string[]
+  ai_grading_criteria?: string
+  expected_keywords?: string[]
   grading_rubric?: string
+  correct_answer?: string
   options: {
     option_id?: number
     option_text: string
@@ -31,6 +32,11 @@ export interface ExamFormData {
   duration: number
   sequence: number
   publish: boolean
+  moduleId?: string | null
+  maxAttempts?: number
+  passingScorePercentage?: number
+  shuffleQuestions?: boolean
+  shuffleOptions?: boolean
   questions: ExamQuestionData[]
 }
 
@@ -54,6 +60,14 @@ function validateExamData(data: ExamFormData) {
       if (correctCount !== 1) {
         throw new Error(`Question ${idx + 1} must have exactly 1 correct option`)
       }
+    } else if (q.question_type === 'multi_select') {
+      if (!q.options || q.options.length < 2) {
+        throw new Error(`Question ${idx + 1} must have at least 2 options`)
+      }
+      const correctCount = q.options.filter(o => o.is_correct).length
+      if (correctCount < 1) {
+        throw new Error(`Question ${idx + 1} must have at least 1 correct option`)
+      }
     }
   }
 }
@@ -65,6 +79,9 @@ function questionRow(q: ExamQuestionData, sequence: number) {
   return {
     question_text: q.question_text.trim(),
     question_type: q.question_type,
+    points: q.points_possible || 10,
+    correct_answer: q.correct_answer || null,
+    grading_rubric: q.grading_rubric || null,
     ai_grading_criteria: q.ai_grading_criteria || '',
     expected_keywords: q.expected_keywords || [],
     sequence,
@@ -140,6 +157,11 @@ export async function createExam(courseId: number, data: ExamFormData) {
         duration: data.duration,
         sequence: data.sequence,
         status: data.publish ? 'published' : 'draft',
+        module_id: data.moduleId || null,
+        max_attempts: data.maxAttempts ?? 1,
+        passing_score_percentage: data.passingScorePercentage ?? 70.00,
+        shuffle_questions: Boolean(data.shuffleQuestions),
+        shuffle_options: Boolean(data.shuffleOptions),
         created_by: ctx.userId,
       })
       .select('exam_id')
@@ -226,6 +248,11 @@ export async function updateExam(courseId: number, examId: number, data: ExamFor
         duration: data.duration,
         sequence: data.sequence,
         status: data.publish ? 'published' : 'draft',
+        module_id: data.moduleId || null,
+        max_attempts: data.maxAttempts ?? 1,
+        passing_score_percentage: data.passingScorePercentage ?? 70.00,
+        shuffle_questions: Boolean(data.shuffleQuestions),
+        shuffle_options: Boolean(data.shuffleOptions),
       })
       .eq('exam_id', examId)
       .eq('tenant_id', ctx.tenantId)
@@ -259,5 +286,140 @@ export async function updateExam(courseId: number, examId: number, data: ExamFor
     revalidatePath(`/dashboard/teacher/courses/${courseId}/exams/${examId}`)
 
     return { examId }
+  })
+}
+
+export interface QuestionBankItemInput {
+  question_text: string
+  question_type: 'multiple_choice' | 'true_false' | 'multi_select' | 'short_answer' | 'free_text'
+  points_possible?: number
+  options?: Array<{ id: number; text: string; is_correct?: boolean }>
+  correct_answer?: string | null
+  grading_rubric?: string | null
+  expected_keywords?: string[]
+}
+
+/**
+ * Creates a reusable question bank for a course or tenant.
+ */
+export async function createQuestionBank(courseId: number, data: { title: string; description?: string }) {
+  return actionHandler(async () => {
+    const ctx = await requireTeacherOrAdmin()
+    await verifyCourseOwnership(ctx, courseId)
+
+    if (!data.title?.trim()) throw new Error('Bank title is required')
+
+    const { data: bank, error } = await ctx.supabase
+      .from('question_banks')
+      .insert({
+        course_id: courseId,
+        tenant_id: ctx.tenantId,
+        title: data.title.trim(),
+        description: data.description?.trim() || null,
+        created_by: ctx.userId,
+      })
+      .select('id, title, description, created_at')
+      .single()
+
+    if (error) throw error
+    return { bank }
+  })
+}
+
+/**
+ * Adds an item to a reusable question bank.
+ */
+export async function addQuestionBankItem(
+  courseId: number,
+  bankId: string,
+  item: QuestionBankItemInput
+) {
+  return actionHandler(async () => {
+    const ctx = await requireTeacherOrAdmin()
+    await verifyCourseOwnership(ctx, courseId)
+
+    if (!item.question_text?.trim()) throw new Error('Question text is required')
+
+    const { data: bankItem, error } = await ctx.supabase
+      .from('question_bank_items')
+      .insert({
+        bank_id: bankId,
+        tenant_id: ctx.tenantId,
+        question_text: item.question_text.trim(),
+        question_type: item.question_type,
+        points_possible: item.points_possible ?? 10,
+        options: item.options ?? [],
+        correct_answer: item.correct_answer || null,
+        grading_rubric: item.grading_rubric || null,
+        expected_keywords: item.expected_keywords || [],
+      })
+      .select('id, question_text, question_type, points_possible')
+      .single()
+
+    if (error) throw error
+    return { item: bankItem }
+  })
+}
+
+/**
+ * Retrieves all question banks for a given course.
+ */
+export async function getQuestionBanks(courseId: number) {
+  return actionHandler(async () => {
+    const ctx = await requireTeacherOrAdmin()
+    await verifyCourseOwnership(ctx, courseId)
+
+    const { data: banks, error } = await ctx.supabase
+      .from('question_banks')
+      .select('id, title, description, created_at, items:question_bank_items(id, question_text, question_type, points_possible)')
+      .eq('course_id', courseId)
+      .eq('tenant_id', ctx.tenantId)
+      .order('created_at', { ascending: false })
+
+    if (error) throw error
+    return { banks: banks ?? [] }
+  })
+}
+
+/**
+ * Retrieves comprehensive analytics for an exam across all student attempts.
+ */
+export async function getExamAnalytics(courseId: number, examId: number) {
+  return actionHandler(async () => {
+    const ctx = await requireTeacherOrAdmin()
+    await verifyCourseOwnership(ctx, courseId)
+
+    // Read attempt statistics
+    const { data: attempts, error } = await ctx.supabase
+      .from('exam_attempts')
+      .select('id, student_id, score, passed, status, submitted_at, started_at')
+      .eq('exam_id', examId)
+      .eq('tenant_id', ctx.tenantId)
+
+    if (error) throw error
+
+    const list = attempts ?? []
+    const totalAttempts = list.length
+    const submittedAttempts = list.filter((a) => a.status === 'submitted')
+    const uniqueStudents = new Set(list.map((a) => a.student_id)).size
+    const passedAttempts = submittedAttempts.filter((a) => a.passed).length
+    const passRate =
+      submittedAttempts.length > 0
+        ? Math.round((passedAttempts / submittedAttempts.length) * 100)
+        : 0
+
+    const totalScore = submittedAttempts.reduce((sum, a) => sum + (Number(a.score) || 0), 0)
+    const averageScore =
+      submittedAttempts.length > 0 ? Math.round((totalScore / submittedAttempts.length) * 10) / 10 : 0
+
+    return {
+      examId,
+      totalAttempts,
+      submittedAttempts: submittedAttempts.length,
+      uniqueStudents,
+      passedAttempts,
+      passRate,
+      averageScore,
+    }
   })
 }

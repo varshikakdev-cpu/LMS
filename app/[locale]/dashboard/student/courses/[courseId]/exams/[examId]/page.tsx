@@ -22,18 +22,15 @@ export default async function TakeExamPage({ params }: PageProps) {
   // Verify access (entitlements model)
   await requireCourseAccess(supabase, userId, parseInt(courseId))
 
-  // Check if user already submitted this exam
-  const { data: existingSubmission } = await supabase
-    .from('exam_submissions')
-    .select('submission_id')
+  // Check for active or completed attempt
+  const { data: activeAttempt } = await supabase
+    .from('exam_attempts')
+    .select('id, expires_at, saved_answers, attempt_number')
     .eq('exam_id', parseInt(examId))
     .eq('student_id', userId)
     .eq('tenant_id', tenantId)
-    .single()
-
-  if (existingSubmission) {
-    redirect(`/dashboard/student/courses/${courseId}/exams/${examId}/result`)
-  }
+    .eq('status', 'in_progress')
+    .maybeSingle()
 
   // Get exam details with questions and options in one query as requested
   const { data: exam, error: examError } = await supabase
@@ -46,6 +43,8 @@ export default async function TakeExamPage({ params }: PageProps) {
       duration,
       status,
       exam_date,
+      max_attempts,
+      passing_score_percentage,
       courses (
         course_id,
         title
@@ -76,6 +75,36 @@ export default async function TakeExamPage({ params }: PageProps) {
     notFound()
   }
 
+  // Check if attempts exhausted and not currently taking
+  if (!activeAttempt) {
+    const { count: completedCount } = await supabase
+      .from('exam_attempts')
+      .select('*', { count: 'exact', head: true })
+      .eq('exam_id', parseInt(examId))
+      .eq('student_id', userId)
+      .in('status', ['submitted', 'timed_out'])
+
+    const maxAllowed = exam.max_attempts ?? 1
+    if (completedCount !== null && completedCount >= maxAllowed) {
+      redirect(`/dashboard/student/courses/${courseId}/exams/${examId}/result`)
+    }
+
+    // Fallback check on legacy exam_submissions table
+    if (maxAllowed === 1) {
+      const { data: existingSubmission } = await supabase
+        .from('exam_submissions')
+        .select('submission_id')
+        .eq('exam_id', parseInt(examId))
+        .eq('student_id', userId)
+        .eq('tenant_id', tenantId)
+        .maybeSingle()
+
+      if (existingSubmission) {
+        redirect(`/dashboard/student/courses/${courseId}/exams/${examId}/result`)
+      }
+    }
+  }
+
   const examCourse = exam.courses as unknown as { title: string } | null
   const courseSlug = withSlug(parseInt(courseId), examCourse?.title)
   const examSlug = withSlug(exam.exam_id, exam.title)
@@ -87,7 +116,7 @@ export default async function TakeExamPage({ params }: PageProps) {
   const formattedQuestions = (exam.exam_questions || []).map((q) => ({
     id: q.question_id,
     text: q.question_text,
-    type: q.question_type as 'multiple_choice' | 'true_false' | 'free_text',
+    type: q.question_type as 'multiple_choice' | 'true_false' | 'free_text' | 'multi_select' | 'short_answer',
     options: (q.question_options || []).map((o) => ({
       id: o.option_id,
       text: o.option_text,
@@ -102,6 +131,11 @@ export default async function TakeExamPage({ params }: PageProps) {
       description={exam.description}
       duration={exam.duration}
       questions={formattedQuestions}
+      attemptId={activeAttempt?.id}
+      expiresAt={activeAttempt?.expires_at}
+      savedAnswers={activeAttempt?.saved_answers}
+      maxAttempts={exam.max_attempts}
+      passingScorePercentage={Number(exam.passing_score_percentage) || 70}
     />
   )
 }

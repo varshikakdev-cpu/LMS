@@ -17,6 +17,7 @@ export interface CourseModule {
   unlock_type: ModuleUnlockType
   unlock_after_days: number | null
   unlock_at: string | null
+  score_threshold_percent?: number | null
   created_at: string
   updated_at: string
 }

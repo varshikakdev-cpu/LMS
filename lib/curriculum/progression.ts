@@ -72,6 +72,7 @@ export function evaluateCurriculumProgression({
   requireSequentialCourse = false,
   lastViewedLessonId = null,
   currentTimestamp = new Date(),
+  examScoresByModuleId,
 }: {
   modules: CourseModule[]
   lessons: ProgressionLesson[]
@@ -79,6 +80,7 @@ export function evaluateCurriculumProgression({
   requireSequentialCourse?: boolean
   lastViewedLessonId?: number | null
   currentTimestamp?: Date
+  examScoresByModuleId?: Map<string, number>
 }): CurriculumProgressionResult {
   // 1. Sort modules and lessons deterministically
   const sortedModules = [...modules].sort((a, b) => a.sequence - b.sequence)
@@ -121,6 +123,17 @@ export function evaluateCurriculumProgression({
       if (prevModState && !prevModState.isCompleted) {
         isModLocked = true
         lockReason = `Complete "${prevMod.title}" to unlock this module`
+      }
+    }
+
+    // Check score threshold module lock (requires passing assessment score)
+    if (!isModLocked && mod.unlock_type === 'score_threshold' && mod.score_threshold_percent) {
+      const requiredScore = Number(mod.score_threshold_percent)
+      const prevModId = modIndex > 0 ? sortedModules[modIndex - 1].id : mod.id
+      const actualScore = examScoresByModuleId?.get(prevModId) ?? examScoresByModuleId?.get(mod.id) ?? 0
+      if (actualScore < requiredScore) {
+        isModLocked = true
+        lockReason = `Achieve at least ${requiredScore}% on assessment to unlock this module`
       }
     }
 

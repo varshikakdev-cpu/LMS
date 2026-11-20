@@ -38,7 +38,7 @@ export interface QuestionPlan<Q extends IncomingQuestion> {
 }
 
 export function hasOptions(questionType: string) {
-  return questionType === 'multiple_choice' || questionType === 'true_false'
+  return questionType === 'multiple_choice' || questionType === 'true_false' || questionType === 'multi_select'
 }
 
 function planOptions(questionId: number, stored: { option_id: number }[], incoming: IncomingOption[]): OptionPlan {
