@@ -6,6 +6,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { verifyCredentialAuthenticity } from '@/lib/certificates/key-management';
+import { validateCredentialStructure } from '@/lib/certificates/open-badges';
 
 export const dynamic = 'force-dynamic';
 
@@ -136,18 +138,45 @@ export async function GET(
             return NextResponse.json({
                 found: true,
                 valid: false,
+                status: 'expired',
                 expired: true,
                 expires_at: certificate.expires_at,
             });
         }
 
-        // Verify cryptographic signature (optional - can be slow)
-        // const isSignatureValid = await verifyCertificateSignature(certificate);
+        // Verify Open Badges 3.0 structure
+        const structureCheck = validateCredentialStructure(certificate.credential_json);
+
+        // Verify cryptographic authenticity against historical public keys
+        const cryptoCheck = await verifyCredentialAuthenticity(supabase, certificate.credential_json);
+
+        if (!cryptoCheck.authentic) {
+            await logVerification(
+                supabase,
+                certificate.certificate_id,
+                code,
+                'tampered',
+                ip,
+                request,
+                Date.now() - startTime
+            );
+
+            return NextResponse.json({
+                found: true,
+                valid: false,
+                status: 'tampered',
+                tampered: true,
+                error: cryptoCheck.error || 'Cryptographic signature is invalid or payload was tampered',
+            }, { status: 422 });
+        }
 
         // Increment view count
+        const currentViewCount = typeof (certificate as Record<string, unknown>).view_count === 'number'
+            ? ((certificate as Record<string, unknown>).view_count as number)
+            : 0;
         await supabase
             .from('certificates')
-            .update({ view_count: (certificate as any).view_count + 1 })
+            .update({ view_count: currentViewCount + 1 })
             .eq('certificate_id', certificate.certificate_id);
 
         // Log successful verification
@@ -161,18 +190,24 @@ export async function GET(
             Date.now() - startTime
         );
 
-        // Return public certificate data
+        const certUser = certificate.user as { full_name?: string; username?: string } | null;
+        const certCourse = certificate.course as { title?: string; description?: string } | null;
+
+        // Return privacy-conscious public certificate data
         return NextResponse.json({
             found: true,
             valid: true,
+            verified: true,
+            status: 'valid',
+            structureValid: structureCheck.valid,
             certificate: {
                 id: certificate.certificate_id,
                 verification_code: certificate.verification_code,
                 issued_at: certificate.issued_at,
                 expires_at: certificate.expires_at,
-                user_name: (certificate.user as any)?.full_name || (certificate.user as any)?.username,
-                course_name: (certificate.course as any)?.title,
-                course_description: (certificate.course as any)?.description,
+                user_name: certUser?.full_name || certUser?.username || 'Student',
+                course_name: certCourse?.title,
+                course_description: certCourse?.description,
                 badge_image_url: certificate.badge_image_url,
                 credential: certificate.credential_json,
                 completion_data: certificate.completion_data,
@@ -193,7 +228,7 @@ export async function GET(
 
 // Helper function to log verification attempts
 async function logVerification(
-    supabase: any,
+    supabase: Awaited<ReturnType<typeof createClient>>,
     certificateId: string | null,
     verificationCode: string,
     status: string,

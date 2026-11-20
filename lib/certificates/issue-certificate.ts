@@ -5,9 +5,11 @@
 
 import { createClient } from '@/lib/supabase/server';
 import type { Json } from '@/lib/database.types';
-import { generateAchievementCredential, signCredential } from './open-badges';
+import { generateAchievementCredential } from './open-badges';
 import { getSchoolBrand } from '@/lib/themes/school-brand';
 import { resolveCertificateDesign } from './default-design';
+import { evaluateCourseEligibility } from './eligibility-service';
+import { getOrCreateActiveIssuerKey, signCredentialWithKey } from './key-management';
 
 // =====================================================
 // Types
@@ -41,21 +43,20 @@ export async function issueCertificate(
     try {
         const supabase = await createClient();
 
-        // 1. Check eligibility
-        const { data: eligibility, error: eligibilityError } = await supabase
-            .rpc('check_and_issue_certificate', {
-                p_user_id: userId,
-                p_course_id: courseId,
-            });
+        // 1. Check if already has a valid certificate (strictly idempotent)
+        const { data: existingCert } = await supabase
+            .from('certificates')
+            .select('certificate_id')
+            .eq('user_id', userId)
+            .eq('course_id', courseId)
+            .is('revoked_at', null)
+            .maybeSingle();
 
-        if (eligibilityError) {
-            throw eligibilityError;
-        }
-
-        if (!eligibility.success) {
+        if (existingCert) {
             return {
-                success: false,
-                reason: eligibility.reason,
+                success: true,
+                certificateId: existingCert.certificate_id,
+                reason: 'Certificate already issued',
             };
         }
 
@@ -74,7 +75,22 @@ export async function issueCertificate(
             };
         }
 
-        // 3. Get user profile
+        // 3. Authoritative server-side eligibility check
+        const eligibility = await evaluateCourseEligibility(
+            supabase,
+            userId,
+            courseId,
+            template.course.tenant_id
+        );
+
+        if (!eligibility.eligible) {
+            return {
+                success: false,
+                reason: eligibility.reason || 'Student is not yet eligible for certificate',
+            };
+        }
+
+        // 4. Get user profile
         const { data: profile, error: profileError } = await supabase
             .from('profiles')
             .select('*')
@@ -88,7 +104,7 @@ export async function issueCertificate(
             };
         }
 
-        // 4. Get enrollment info
+        // 5. Get enrollment info
         const { data: enrollment } = await supabase
             .from('enrollments')
             .select('*')
@@ -96,19 +112,18 @@ export async function issueCertificate(
             .eq('course_id', courseId)
             .single();
 
-        // 5. Generate verification code
-        const { data: verificationCode, error: codeError } = await supabase
-            .rpc('generate_verification_code');
-
-        if (codeError || !verificationCode) {
-            throw new Error('Failed to generate verification code');
+        // 6. Generate verification code
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        let verificationCode = '';
+        for (let i = 0; i < 20; i++) {
+            verificationCode += chars.charAt(Math.floor(Math.random() * chars.length));
         }
 
-        // 6. Get app configuration
+        // 7. Get app configuration
         const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://lms.example.com';
-        const issuerName = process.env.CERTIFICATE_ISSUER_NAME || 'LMS Academy';
+        const issuerName = template.issuer_name || process.env.CERTIFICATE_ISSUER_NAME || 'LMS Academy';
 
-        // 7. Generate Open Badges 3.0 credential
+        // 8. Generate Open Badges 3.0 credential
         const issuedAt = new Date();
         const expiresAt = template.expiration_days
             ? new Date(Date.now() + template.expiration_days * 24 * 60 * 60 * 1000)
@@ -116,14 +131,23 @@ export async function issueCertificate(
 
         const credential = generateAchievementCredential(
             {
-                certificateId: '', // Will be set after insert
+                certificateId: '', // Will be updated after insert
                 userId,
                 userEmail: profile.email || '',
                 userName: profile.full_name || profile.username || 'Student',
                 courseId,
                 courseTitle: template.course.title,
                 courseDescription: template.course.description || '',
-                completionData: eligibility.completion,
+                completionData: {
+                    totalLessons: eligibility.completionSnapshot.totalLessons,
+                    completedLessons: eligibility.completionSnapshot.completedLessons,
+                    completionPercentage: eligibility.completionSnapshot.lessonCompletionPct,
+                    totalExams: eligibility.completionSnapshot.totalExams,
+                    submittedExams: eligibility.completionSnapshot.submittedExams,
+                    averageExamScore: eligibility.completionSnapshot.averageExamScore,
+                    allExamsPassed: eligibility.completionSnapshot.allExamsPassed,
+                    completedAt: eligibility.completionSnapshot.completedAt,
+                },
                 verificationCode,
                 issuedAt,
                 expiresAt,
@@ -133,40 +157,17 @@ export async function issueCertificate(
             issuerName
         );
 
-        // 8. Get active issuer key
-        const { data: issuerKey, error: keyError } = await supabase
-            .from('issuer_keys')
-            .select('*')
-            .eq('is_active', true)
-            .is('revoked_at', null)
-            .single();
-
-        if (keyError || !issuerKey) {
-            return {
-                success: false,
-                error: 'No active issuer key found. Please contact administrator.',
-            };
-        }
-
-        // 9. Decrypt private key and sign credential
-        const encryptionKey = process.env.CERTIFICATE_ENCRYPTION_KEY;
-        if (!encryptionKey) {
-            throw new Error('CERTIFICATE_ENCRYPTION_KEY not configured');
-        }
-
-        const { decryptPrivateKey } = await import('./crypto');
-        const privateKey = decryptPrivateKey(
-            issuerKey.private_key_encrypted,
-            encryptionKey
+        // 9. Get or provision active issuer key for tenant
+        const issuerKey = await getOrCreateActiveIssuerKey(
+            supabase,
+            template.course.tenant_id,
+            appUrl
         );
 
-        const signedCredential = await signCredential(
-            credential,
-            privateKey,
-            issuerKey.key_url
-        );
+        // 10. Sign credential using Ed25519
+        const signedCredential = await signCredentialWithKey(credential, issuerKey);
 
-        // 10. Insert certificate record (to get ID)
+        // 11. Insert certificate record
         const { data: certificate, error: insertError } = await supabase
             .from('certificates')
             .insert({
@@ -176,10 +177,11 @@ export async function issueCertificate(
                 enrollment_id: enrollment?.enrollment_id,
                 verification_code: verificationCode,
                 credential_json: signedCredential,
-                completion_data: eligibility.completion,
+                completion_data: eligibility.completionSnapshot as unknown as Json,
                 issued_at: issuedAt.toISOString(),
                 expires_at: expiresAt?.toISOString(),
                 tenant_id: template.course.tenant_id,
+                signing_key_id: issuerKey.key_id,
             })
             .select()
             .single();
@@ -187,6 +189,28 @@ export async function issueCertificate(
         if (insertError || !certificate) {
             throw insertError || new Error('Failed to insert certificate');
         }
+
+        // 12. Create credential status entry
+        await supabase
+            .from('credential_status_entries')
+            .upsert({
+                certificate_id: certificate.certificate_id,
+                tenant_id: template.course.tenant_id,
+                status: 'valid',
+            }, { onConflict: 'certificate_id' });
+
+        // 13. Create credential audit event
+        await supabase.from('credential_audit_events').insert({
+            certificate_id: certificate.certificate_id,
+            tenant_id: template.course.tenant_id,
+            actor_id: userId,
+            event_type: 'issued',
+            metadata: {
+                verification_code: verificationCode,
+                signing_key_id: issuerKey.key_id,
+                completion_snapshot: eligibility.completionSnapshot,
+            },
+        });
 
         // 11. Resolve the school brand — the default design's ink, never a
         // custom template's own colours (#765).
@@ -201,7 +225,7 @@ export async function issueCertificate(
             {
                 studentName: profile.full_name || profile.username || 'Student',
                 courseTitle: template.course.title,
-                completionDate: new Date(eligibility.completion.completedAt),
+                completionDate: new Date(eligibility.completionSnapshot.completedAt),
                 issuedDate: issuedAt,
                 verificationCode,
                 verificationUrl,
@@ -210,7 +234,7 @@ export async function issueCertificate(
                 signatureName: template.signature_name,
                 signatureTitle: template.signature_title,
                 signatureImage: template.signature_image_url,
-                score: eligibility.completion.averageExamScore,
+                score: eligibility.completionSnapshot.averageExamScore,
                 design,
                 showQrCode: template.design_settings?.show_qr_code,
             },
@@ -252,7 +276,7 @@ export async function issueCertificate(
             .from('issuer_keys')
             .update({
                 last_used_at: new Date().toISOString(),
-                usage_count: issuerKey.usage_count + 1,
+                usage_count: (issuerKey.usage_count || 0) + 1,
             })
             .eq('key_id', issuerKey.key_id);
 
@@ -328,20 +352,67 @@ export async function revokeCertificate(
     reason: string
 ): Promise<{ success: boolean; error?: string }> {
     try {
+        if (!reason?.trim()) {
+            return { success: false, error: 'Revocation reason is required' };
+        }
+
         const supabase = await createClient();
 
+        // 1. Fetch certificate
+        const { data: cert } = await supabase
+            .from('certificates')
+            .select('certificate_id, tenant_id, revoked_at')
+            .eq('certificate_id', certificateId)
+            .maybeSingle();
+
+        if (!cert) {
+            return { success: false, error: 'Certificate not found' };
+        }
+
+        if (cert.revoked_at) {
+            return { success: false, error: 'Certificate is already revoked' };
+        }
+
+        const now = new Date().toISOString();
+
+        // 2. Update certificate record
         const { error } = await supabase
             .from('certificates')
             .update({
-                revoked_at: new Date().toISOString(),
+                revoked_at: now,
                 revoked_by: revokedBy,
-                revoke_reason: reason,
+                revoke_reason: reason.trim(),
             })
             .eq('certificate_id', certificateId);
 
         if (error) {
             throw error;
         }
+
+        // 3. Update credential_status_entries
+        await supabase
+            .from('credential_status_entries')
+            .upsert({
+                certificate_id: certificateId,
+                tenant_id: cert.tenant_id,
+                status: 'revoked',
+                revocation_reason: reason.trim(),
+                revoked_at: now,
+                revoked_by: revokedBy,
+                updated_at: now,
+            }, { onConflict: 'certificate_id' });
+
+        // 4. Record audit event
+        await supabase.from('credential_audit_events').insert({
+            certificate_id: certificateId,
+            tenant_id: cert.tenant_id,
+            actor_id: revokedBy,
+            event_type: 'revoked',
+            metadata: {
+                reason: reason.trim(),
+                revoked_at: now,
+            },
+        });
 
         return { success: true };
     } catch (error) {

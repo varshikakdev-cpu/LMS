@@ -106,3 +106,46 @@ export async function upsertCertificateTemplate(courseId: number, data: Certific
     return { courseId }
   })
 }
+
+export async function revokeCertificateAction(certificateId: string, reason: string) {
+  return actionHandler(async () => {
+    const ctx = await requireTeacherOrAdmin()
+
+    if (!reason?.trim()) {
+      throw new Error('Revocation reason is required')
+    }
+
+    // Verify certificate belongs to tenant and course owned by teacher (unless admin)
+    const { data: cert, error: fetchErr } = await ctx.supabase
+      .from('certificates')
+      .select('certificate_id, course_id, tenant_id, revoked_at, courses(author_id)')
+      .eq('certificate_id', certificateId)
+      .eq('tenant_id', ctx.tenantId)
+      .single()
+
+    if (fetchErr || !cert) {
+      throw new Error('Certificate not found or does not belong to your school')
+    }
+
+    if (cert.revoked_at) {
+      throw new Error('Certificate is already revoked')
+    }
+
+    const courseAuthorId = (cert.courses as { author_id?: string } | null)?.author_id
+    if (ctx.role !== 'admin' && courseAuthorId !== ctx.userId) {
+      throw new Error('Not authorized to revoke certificates for this course')
+    }
+
+    const { revokeCertificate } = await import('@/lib/certificates/issue-certificate')
+    const result = await revokeCertificate(certificateId, ctx.userId, reason.trim())
+
+    if (!result.success) {
+      throw new Error(result.error || 'Failed to revoke certificate')
+    }
+
+    revalidatePath(`/dashboard/teacher/courses/${cert.course_id}/certificates`)
+    revalidatePath(`/verify`)
+
+    return { certificateId, status: 'revoked' }
+  })
+}

@@ -772,6 +772,7 @@ export type Database = {
           created_at: string | null
           credential_json: Json
           credential_jwt: string | null
+          credential_status_id: string | null
           enrollment_id: number | null
           expires_at: string | null
           issued_at: string | null
@@ -780,6 +781,7 @@ export type Database = {
           revoked_at: string | null
           revoked_by: string | null
           share_count: number | null
+          signing_key_id: string | null
           template_id: string | null
           tenant_id: string
           updated_at: string | null
@@ -796,6 +798,7 @@ export type Database = {
           created_at?: string | null
           credential_json: Json
           credential_jwt?: string | null
+          credential_status_id?: string | null
           enrollment_id?: number | null
           expires_at?: string | null
           issued_at?: string | null
@@ -804,6 +807,7 @@ export type Database = {
           revoked_at?: string | null
           revoked_by?: string | null
           share_count?: number | null
+          signing_key_id?: string | null
           template_id?: string | null
           tenant_id?: string
           updated_at?: string | null
@@ -820,6 +824,7 @@ export type Database = {
           created_at?: string | null
           credential_json?: Json
           credential_jwt?: string | null
+          credential_status_id?: string | null
           enrollment_id?: number | null
           expires_at?: string | null
           issued_at?: string | null
@@ -828,6 +833,7 @@ export type Database = {
           revoked_at?: string | null
           revoked_by?: string | null
           share_count?: number | null
+          signing_key_id?: string | null
           template_id?: string | null
           tenant_id?: string
           updated_at?: string | null
@@ -898,6 +904,88 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      credential_audit_events: {
+        Row: {
+          actor_id: string | null
+          certificate_id: string | null
+          created_at: string | null
+          event_type: 'issued' | 'revoked' | 'verified' | 'key_rotated' | 'tamper_detected'
+          id: string
+          metadata: Json
+          tenant_id: string | null
+        }
+        Insert: {
+          actor_id?: string | null
+          certificate_id?: string | null
+          created_at?: string | null
+          event_type: 'issued' | 'revoked' | 'verified' | 'key_rotated' | 'tamper_detected'
+          id?: string
+          metadata?: Json
+          tenant_id?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          certificate_id?: string | null
+          created_at?: string | null
+          event_type?: 'issued' | 'revoked' | 'verified' | 'key_rotated' | 'tamper_detected'
+          id?: string
+          metadata?: Json
+          tenant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credential_audit_events_certificate_id_fkey"
+            columns: ["certificate_id"]
+            isOneToOne: false
+            referencedRelation: "certificates"
+            referencedColumns: ["certificate_id"]
+          },
+        ]
+      }
+      credential_status_entries: {
+        Row: {
+          certificate_id: string
+          created_at: string | null
+          id: string
+          revocation_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          status: 'valid' | 'suspended' | 'revoked'
+          tenant_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          certificate_id: string
+          created_at?: string | null
+          id?: string
+          revocation_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          status?: 'valid' | 'suspended' | 'revoked'
+          tenant_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          certificate_id?: string
+          created_at?: string | null
+          id?: string
+          revocation_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          status?: 'valid' | 'suspended' | 'revoked'
+          tenant_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credential_status_entries_certificate_id_fkey"
+            columns: ["certificate_id"]
+            isOneToOne: true
+            referencedRelation: "certificates"
+            referencedColumns: ["certificate_id"]
           },
         ]
       }
@@ -4163,6 +4251,9 @@ export type Database = {
           public_key_multibase: string | null
           revoke_reason: string | null
           revoked_at: string | null
+          rotated_at: string | null
+          status: string | null
+          tenant_id: string | null
           usage_count: number | null
         }
         Insert: {
@@ -4181,6 +4272,9 @@ export type Database = {
           public_key_multibase?: string | null
           revoke_reason?: string | null
           revoked_at?: string | null
+          rotated_at?: string | null
+          status?: string | null
+          tenant_id?: string | null
           usage_count?: number | null
         }
         Update: {
@@ -4199,6 +4293,9 @@ export type Database = {
           public_key_multibase?: string | null
           revoke_reason?: string | null
           revoked_at?: string | null
+          rotated_at?: string | null
+          status?: string | null
+          tenant_id?: string | null
           usage_count?: number | null
         }
         Relationships: []

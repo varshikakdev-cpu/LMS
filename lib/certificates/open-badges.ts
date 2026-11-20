@@ -41,7 +41,7 @@ export interface CertificateTemplate {
     achievement_type: string;
     achievement_criteria_narrative?: string;
     tags?: string[];
-    alignment_targets?: any;
+    alignment_targets?: unknown;
     min_lesson_completion_pct: number;
     min_exam_pass_score: number;
     requires_all_exams: boolean;
@@ -55,7 +55,12 @@ export interface OpenBadgeCredential {
     issuanceDate: string;
     expirationDate?: string;
     credentialSubject: CredentialSubject;
+    credentialStatus?: {
+        id: string;
+        type: string;
+    };
     evidence?: Evidence[];
+    [key: string]: unknown;
 }
 
 export interface Issuer {
@@ -81,7 +86,7 @@ export interface Achievement {
     criteria: Criteria;
     image?: string;
     tags?: string[];
-    alignment?: any[];
+    alignment?: unknown[];
 }
 
 export interface Criteria {
@@ -111,8 +116,6 @@ export function generateAchievementCredential(
     const {
         certificateId,
         userId,
-        userEmail,
-        userName,
         courseId,
         courseTitle,
         courseDescription,
@@ -147,7 +150,7 @@ export function generateAchievementCredential(
         },
         image: `${appUrl}/api/certificates/badge/${certificateId}`,
         tags: template.tags,
-        alignment: template.alignment_targets,
+        alignment: Array.isArray(template.alignment_targets) ? (template.alignment_targets as unknown[]) : undefined,
     };
 
     // Build credential subject
@@ -175,6 +178,12 @@ export function generateAchievementCredential(
         },
     ];
 
+    // Build credential status
+    const credentialStatus = {
+        id: `${appUrl}/api/certificates/status/${certificateId || verificationCode}`,
+        type: '1EdTechStatusListEntry',
+    };
+
     // Build credential
     const credential: OpenBadgeCredential = {
         '@context': [
@@ -186,6 +195,7 @@ export function generateAchievementCredential(
         issuer,
         issuanceDate: issuedAt.toISOString(),
         credentialSubject,
+        credentialStatus,
         evidence,
     };
 
@@ -204,7 +214,7 @@ export async function signCredential(
     credential: OpenBadgeCredential,
     privateKeyHex: string,
     keyUrl: string
-): Promise<any> {
+): Promise<OpenBadgeCredential & { proof: import('./crypto').SignatureProof }> {
     const { addProofToCredential } = await import('./crypto');
     return addProofToCredential(credential, privateKeyHex, keyUrl);
 }
@@ -212,6 +222,7 @@ export async function signCredential(
 /**
  * Validate credential structure against Open Badges 3.0 spec
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function validateCredentialStructure(credential: any): {
     valid: boolean;
     errors: string[];
@@ -295,6 +306,16 @@ export function validateCredentialStructure(credential: any): {
             if (!achievement.criteria) {
                 errors.push('Missing achievement.criteria');
             }
+        }
+    }
+
+    // Check credentialStatus if present
+    if (credential.credentialStatus) {
+        if (!credential.credentialStatus.id) {
+            errors.push('Missing credentialStatus.id');
+        }
+        if (!credential.credentialStatus.type) {
+            errors.push('Missing credentialStatus.type');
         }
     }
 
