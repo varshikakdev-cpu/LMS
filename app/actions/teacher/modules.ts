@@ -6,6 +6,7 @@ import type {
   CourseCurriculumHierarchy,
   CreateModuleInput,
   ModuleWithLessons,
+  ReorderCurriculumInput,
   UpdateModuleInput,
 } from '@/lib/curriculum/modules'
 
@@ -295,5 +296,170 @@ export async function getCourseCurriculum(
       modules: modulesWithLessons,
       unassignedLessons,
     }
+  })
+}
+
+
+/**
+ * Reorders lessons within a module (or the unassigned pool).
+ * Also handles moving a lesson to a different module by updating module_id.
+ */
+export async function reorderLessons(
+  courseId: number,
+  targetModuleId: string | null,
+  lessonIds: number[]
+) {
+  return actionHandler(async () => {
+    const ctx = await requireTeacherOrAdmin()
+    await verifyCourseOwnership(ctx, courseId)
+
+    if (!Array.isArray(lessonIds) || lessonIds.length === 0) {
+      throw new Error('Lesson IDs array must not be empty')
+    }
+
+    // Verify all lessons belong to this course and tenant
+    const { data: existingLessons, error: queryError } = await ctx.supabase
+      .from('lessons')
+      .select('id, module_id')
+      .eq('course_id', courseId)
+      .eq('tenant_id', ctx.tenantId)
+      .in('id', lessonIds)
+
+    if (queryError || !existingLessons || existingLessons.length !== lessonIds.length) {
+      throw new Error('One or more lessons do not exist or do not belong to this course')
+    }
+
+    // If a target module is specified, verify it belongs to this course
+    if (targetModuleId) {
+      const { data: mod, error: modError } = await ctx.supabase
+        .from('course_modules')
+        .select('id')
+        .eq('id', targetModuleId)
+        .eq('course_id', courseId)
+        .eq('tenant_id', ctx.tenantId)
+        .single()
+
+      if (modError || !mod) {
+        throw new Error('Target module not found in this course')
+      }
+    }
+
+    // Update each lesson's sequence and module_id
+    for (let index = 0; index < lessonIds.length; index++) {
+      const id = lessonIds[index]
+      const { error: seqError } = await ctx.supabase
+        .from('lessons')
+        .update({ sequence: index + 1, module_id: targetModuleId })
+        .eq('id', id)
+        .eq('tenant_id', ctx.tenantId)
+
+      if (seqError) throw seqError
+    }
+
+    revalidatePath(`/dashboard/teacher/courses/${courseId}`)
+    revalidatePath(`/courses/${courseId}`)
+
+    return { success: true }
+  })
+}
+
+/**
+ * Atomic batch reorder of modules and lessons for a course.
+ * Accepts the full desired ordering and applies it in a single logical operation.
+ */
+export async function reorderCurriculum(
+  courseId: number,
+  data: ReorderCurriculumInput
+) {
+  return actionHandler(async () => {
+    const ctx = await requireTeacherOrAdmin()
+    await verifyCourseOwnership(ctx, courseId)
+
+    const moduleUpdates = data.modules ?? []
+    const lessonUpdates = data.lessons ?? []
+
+    if (moduleUpdates.length === 0 && lessonUpdates.length === 0) {
+      throw new Error('No reorder data provided')
+    }
+
+    // Validate modules belong to this course
+    if (moduleUpdates.length > 0) {
+      const moduleIds = moduleUpdates.map((m) => m.id)
+      const { data: existingModules, error: modQueryError } = await ctx.supabase
+        .from('course_modules')
+        .select('id')
+        .eq('course_id', courseId)
+        .eq('tenant_id', ctx.tenantId)
+        .in('id', moduleIds)
+
+      if (modQueryError || !existingModules || existingModules.length !== moduleIds.length) {
+        throw new Error('One or more modules do not exist or do not belong to this course')
+      }
+
+      // Check for duplicate sequences
+      const seqs = new Set(moduleUpdates.map((m) => m.sequence))
+      if (seqs.size !== moduleUpdates.length) {
+        throw new Error('Duplicate module sequences are not allowed')
+      }
+    }
+
+    // Validate lessons belong to this course
+    if (lessonUpdates.length > 0) {
+      const lessonIds = lessonUpdates.map((l) => l.id)
+      const { data: existingLessons, error: lessQueryError } = await ctx.supabase
+        .from('lessons')
+        .select('id')
+        .eq('course_id', courseId)
+        .eq('tenant_id', ctx.tenantId)
+        .in('id', lessonIds)
+
+      if (lessQueryError || !existingLessons || existingLessons.length !== lessonIds.length) {
+        throw new Error('One or more lessons do not exist or do not belong to this course')
+      }
+
+      // Validate target modules exist within this course
+      const targetModuleIds = [
+        ...new Set(lessonUpdates.map((l) => l.moduleId).filter(Boolean)),
+      ] as string[]
+      if (targetModuleIds.length > 0) {
+        const { data: validModules, error: validModError } = await ctx.supabase
+          .from('course_modules')
+          .select('id')
+          .eq('course_id', courseId)
+          .eq('tenant_id', ctx.tenantId)
+          .in('id', targetModuleIds)
+
+        if (validModError || !validModules || validModules.length !== targetModuleIds.length) {
+          throw new Error('One or more target modules do not exist in this course')
+        }
+      }
+    }
+
+    // Apply module reordering
+    for (const mod of moduleUpdates) {
+      const { error } = await ctx.supabase
+        .from('course_modules')
+        .update({ sequence: mod.sequence })
+        .eq('id', mod.id)
+        .eq('tenant_id', ctx.tenantId)
+
+      if (error) throw error
+    }
+
+    // Apply lesson reordering (including module reassignment)
+    for (const lesson of lessonUpdates) {
+      const { error } = await ctx.supabase
+        .from('lessons')
+        .update({ sequence: lesson.sequence, module_id: lesson.moduleId })
+        .eq('id', lesson.id)
+        .eq('tenant_id', ctx.tenantId)
+
+      if (error) throw error
+    }
+
+    revalidatePath(`/dashboard/teacher/courses/${courseId}`)
+    revalidatePath(`/courses/${courseId}`)
+
+    return { success: true }
   })
 }

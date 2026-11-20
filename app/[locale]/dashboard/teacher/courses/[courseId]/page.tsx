@@ -1,6 +1,7 @@
 import { ContentListExplorer } from '@/components/teacher/content-list-explorer'
 import { ContentStatusBadge } from '@/components/teacher/content-status-badge'
 import { BulkContentCheckbox } from '@/components/teacher/bulk-content-manager'
+import { CurriculumBuilder } from '@/components/teacher/curriculum-builder/curriculum-builder'
 import { createClient } from '@/lib/supabase/server'
 import { fetchLiveEntitlementKeys, liveEntitlementKey } from '@/lib/services/course-access'
 import { redirect } from 'next/navigation'
@@ -34,7 +35,6 @@ import {
   IconAward,
   IconExternalLink,
   IconClock,
-  IconVideo,
   IconChevronRight,
   IconChartBar,
   IconMessages,
@@ -43,8 +43,6 @@ import { ShareButton } from '@/components/teacher/share-button'
 import { AiSetupGate } from '@/components/ai/ai-setup-gate'
 import { AiEditSheet } from '@/components/teacher/course-architect/ai-edit-sheet'
 import { CourseStudentsTable } from '@/components/teacher/course-students-table'
-import { GenerateLessonsButton } from '@/components/teacher/generate-lessons-button'
-import { LessonPreviewToggle } from '@/components/teacher/lesson-preview-toggle'
 import { getCurrentTenantId, getCurrentUserId } from '@/lib/supabase/tenant'
 import { getUserRole } from '@/lib/supabase/get-user-role'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -57,8 +55,6 @@ import { getCourseProgressReport, type CourseItem } from '@/lib/analytics/studen
 import { getCheckpointLinkedExerciseIds } from '@/lib/checkpoints/load'
 import { hasVisibleCoursePosts, isCommunityEnabled } from '@/lib/community/access'
 import { CourseWelcomePrompt } from '@/components/community/course-welcome-prompt'
-import { getLessonPromptCounts } from '@/lib/community/lesson-prompts'
-import { AddDiscussionPromptTrigger, DiscussionPromptShortcuts } from '@/components/community/discussion-prompt-shortcuts'
 
 interface PageProps {
   params: Promise<{ courseId: string }>
@@ -170,11 +166,9 @@ export default async function CourseManagementPage({ params, searchParams }: Pag
   const feedHasPostsP = welcomeEligible
     ? hasVisibleCoursePosts({ tenantId, courseId: course.course_id })
     : Promise.resolve(null)
-  // Discussion prompts per lesson (#869); null when the plan has no community.
-  const promptCountsPromise = getLessonPromptCounts(supabase, { tenantId, courseId: parseInt(courseId) })
 
   // Fetch all related data in parallel
-  const [lessonsRes, exercisesRes, examsRes, enrollmentsRes, certificateTemplateRes, issuedCertificatesRes, uiState] = await Promise.all([
+  const [lessonsRes, exercisesRes, examsRes, enrollmentsRes, certificateTemplateRes, issuedCertificatesRes, uiState, modulesRes] = await Promise.all([
     supabase
       .from('lessons')
       .select('*')
@@ -217,9 +211,13 @@ export default async function CourseManagementPage({ params, searchParams }: Pag
       .eq('tenant_id', tenantId)
       .order('issued_at', { ascending: false }),
     getUiState(userId),
+    supabase
+      .from('course_modules')
+      .select('*')
+      .eq('course_id', parseInt(courseId))
+      .eq('tenant_id', tenantId)
+      .order('sequence', { ascending: true }),
   ])
-  const promptCounts = await promptCountsPromise
-  const tDiscussion = await getTranslations('community.lessonDiscussion')
 
   const communityOn = await communityEnabledP
   const welcomeKey = `community-welcome-${course.course_id}`
@@ -233,6 +231,24 @@ export default async function CourseManagementPage({ params, searchParams }: Pag
   const lessons = lessonsRes.data || []
   const exercises = exercisesRes.data || []
   const exams = examsRes.data || []
+  const courseModules = modulesRes.data || []
+
+  // Build curriculum hierarchy for the builder component
+  const unassignedLessons = lessons
+    .filter((l) => !l.module_id)
+    .map((l) => ({
+      id: l.id, course_id: l.course_id, module_id: l.module_id,
+      title: l.title ?? '', sequence: l.sequence, status: l.status, is_preview: Boolean(l.is_preview),
+    }))
+  const modulesWithLessons = courseModules.map((m) => ({
+    ...m,
+    lessons: lessons
+      .filter((l) => l.module_id === m.id)
+      .map((l) => ({
+        id: l.id, course_id: l.course_id, module_id: l.module_id,
+        title: l.title ?? '', sequence: l.sequence, status: l.status, is_preview: Boolean(l.is_preview),
+      })),
+  }))
   // The roster lists people who can open the course: entitlements decide, not the enrollment row.
   const liveKeys = await fetchLiveEntitlementKeys(supabase, tenantId, { courseIds: [parseInt(courseId)] })
   const rawEnrollments = enrollmentsRes.filter((e) => liveKeys.has(liveEntitlementKey(e.user_id, e.course_id)))
@@ -404,100 +420,13 @@ export default async function CourseManagementPage({ params, searchParams }: Pag
             </TabsList>
           </div>
 
-          {/* Lessons Tab */}
+          {/* Lessons Tab — Curriculum Builder */}
           <TabsContent value="lessons" className="space-y-4" data-tour="course-lessons">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">{t('curriculum.title')}</h2>
-              <Link href={`/dashboard/teacher/courses/${courseId}/lessons/new`}>
-                <Button size="sm" className="gap-2">
-                  <IconPlus className="h-3.5 w-3.5" />
-                  {t('curriculum.addLesson')}
-                </Button>
-              </Link>
-            </div>
-
-            {/* Without the community (plan off) it renders the list alone. */}
-            <DiscussionPromptShortcuts
+            <CurriculumBuilder
               courseId={parseInt(courseId)}
-              lessons={promptCounts ? lessons.map((l) => ({ id: l.id, title: l.title ?? '' })) : null}
-            >
-              <ContentListExplorer kind="lessons" courseId={parseInt(courseId)} tenantId={tenantId}
-                items={lessons.map((lesson) => ({ id: lesson.id, title: lesson.title ?? '', status: lesson.status, createdAt: lesson.created_at, sequence: lesson.sequence, content: (
-                  <Card key={lesson.id} className="group relative transition-all duration-200 hover:shadow-md">
-                      <CardContent className="flex items-center justify-between p-4">
-                        <Link
-                          href={`/dashboard/teacher/courses/${courseId}/lessons/${lesson.id}`}
-                          className="absolute inset-0 rounded-[inherit]"
-                          aria-label={t('curriculum.editLesson')}
-                        />
-                        <div className="pointer-events-none relative flex min-w-0 items-center gap-4">
-                          <BulkContentCheckbox id={lesson.id} title={lesson.title ?? ''} />
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand-text font-semibold text-sm">
-                            {lesson.sequence}
-                          </div>
-                          <div className="min-w-0">
-                            <h3 className="font-medium group-hover:text-brand-text transition-colors truncate">{lesson.title}</h3>
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
-                              {lesson.status && (
-                                <ContentStatusBadge status={lesson.status} label={t(`status.${lesson.status}`)} />
-                              )}
-                              {lesson.video_url && (
-                                <span className="text-xs text-muted-foreground flex items-center gap-1">
-                                  <IconVideo className="h-3 w-3" />
-                                  {t('video')}
-                                </span>
-                              )}
-                              {(promptCounts?.get(lesson.id) ?? 0) > 0 && (
-                                <span className="text-xs text-muted-foreground flex items-center gap-1">
-                                  <IconMessages className="h-3 w-3" aria-hidden="true" />
-                                  {tDiscussion('promptCount', { count: promptCounts?.get(lesson.id) ?? 0 })}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="relative flex items-center gap-3 shrink-0">
-                          {promptCounts && (
-                            <AddDiscussionPromptTrigger lessonId={lesson.id} lessonTitle={lesson.title ?? ''} />
-                          )}
-                          <LessonPreviewToggle
-                            key={`${lesson.id}-${Boolean(lesson.is_preview)}`}
-                            courseId={parseInt(courseId)}
-                            lessonId={lesson.id}
-                            isPreview={Boolean(lesson.is_preview)}
-                            lessonTitle={lesson.title}
-                          />
-                          <IconChevronRight className="h-4 w-4 text-muted-foreground/50 group-hover:text-brand-text transition-colors shrink-0" />
-                        </div>
-                      </CardContent>
-                    </Card>
-                ) }))}
-                emptyState={(
-                  <Card className="border-dashed border-2">
-                    <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted mb-4">
-                        <IconBook size={28} className="text-muted-foreground/40" />
-                      </div>
-                      <h3 className="text-xl font-bold mb-1.5">{t('curriculum.noLessons')}</h3>
-                      <p className="text-sm text-muted-foreground max-w-sm mb-6">
-                        {t('curriculum.description')}
-                      </p>
-                      <div className="flex flex-wrap items-center justify-center gap-2">
-                        <Button
-                          className="gap-2"
-                          nativeButton={false}
-                          render={<Link href={`/dashboard/teacher/courses/${courseId}/lessons/new?from=new-course`} />}
-                        >
-                          <IconPlus className="h-4 w-4" />
-                          {t('curriculum.createFirst')}
-                        </Button>
-                        <GenerateLessonsButton courseId={course.course_id} />
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-              />
-            </DiscussionPromptShortcuts>
+              initialModules={modulesWithLessons}
+              initialUnassignedLessons={unassignedLessons}
+            />
           </TabsContent>
 
           {/* Exercises Tab */}

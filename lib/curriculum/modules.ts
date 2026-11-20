@@ -61,3 +61,8 @@ export interface CourseCurriculumHierarchy {
   modules: ModuleWithLessons[]
   unassignedLessons: ModuleLessonSummary[]
 }
+
+export interface ReorderCurriculumInput {
+  modules?: Array<{ id: string; sequence: number }>
+  lessons?: Array<{ id: number; moduleId: string | null; sequence: number }>
+}
