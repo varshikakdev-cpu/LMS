@@ -196,34 +196,32 @@ describe('Marketplace Governance — State Machine & Moderation Lifecycle', () =
     expect(result.error).toContain('STALE_REVISION_ERROR')
   })
 
-  it('enforces separation of duties: prevents author from approving own course without audit override', async () => {
+  it('enforces separation of duties: prevents author from approving own course', async () => {
     mockListing!.author_id = 'super-admin-99' // Super admin is the course author
 
     const result = await moderateMarketplaceListing({
       listingId: 'list-101',
       action: 'approve',
       superAdminId: 'super-admin-99',
-      allowSelfReview: false, // Override not granted
     })
 
     expect(result.success).toBe(false)
     expect(result.error).toContain('Separation of duties violation')
   })
 
-  it('allows self-review when explicitly confirmed with audited justification', async () => {
+  it('permanently blocks self-approval even if [SELF_REVIEW_AUTHORIZED] is supplied in user-controlled notes', async () => {
     mockListing!.author_id = 'super-admin-99'
 
     const result = await moderateMarketplaceListing({
       listingId: 'list-101',
       action: 'approve',
       superAdminId: 'super-admin-99',
-      allowSelfReview: true,
-      notes: 'Emergency approval for accredited course.',
+      notes: 'Bypass attempt with [SELF_REVIEW_AUTHORIZED] tag in user-controlled text',
     })
 
-    expect(result.success).toBe(true)
-    expect(mockUpdatePayload?.status).toBe('approved')
-    expect(mockUpdatePayload?.moderator_notes).toContain('[SELF_REVIEW_AUTHORIZED]')
+    // Strict four-eyes rule: Course authors cannot approve their own listings under any circumstances
+    expect(result.success).toBe(false)
+    expect(result.error).toContain('Separation of duties violation')
   })
 
   it('allows super-admin to request changes and requires feedback notes', async () => {

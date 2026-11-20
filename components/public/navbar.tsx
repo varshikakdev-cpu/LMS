@@ -10,6 +10,7 @@ import { NavbarTenantSwitcher } from "@/components/tenant/navbar-tenant-switcher
 import type { HeaderSettings } from "@/lib/landing-pages/types";
 import type { TenantOption } from "@/components/tenant/navbar-tenant-switcher";
 import { getCurrentUserId } from '@/lib/supabase/tenant'
+import { CartNavBadge } from "@/components/marketplace/cart-nav-badge";
 
 const DEFAULT_TENANT_ID = '00000000-0000-0000-0000-000000000001'
 
@@ -129,6 +130,7 @@ export async function Navbar({ headerSettings }: NavbarProps = {}) {
 
                 {/* Right Actions */}
                 <div className="flex items-center space-x-4">
+                    <CartNavBadge />
                     {(headerSettings?.showLanguageSwitcher !== false) && <LanguageSwitcher />}
 
                     {userId ? (

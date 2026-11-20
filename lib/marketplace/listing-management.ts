@@ -34,7 +34,6 @@ export interface ModerationInput {
   superAdminId: string
   notes?: string | null
   expectedVersion?: number
-  allowSelfReview?: boolean
 }
 
 /**
@@ -326,13 +325,11 @@ export async function moderateMarketplaceListing(
     return { success: false, error: 'Editorial notes are required for this moderation action.' }
   }
 
-  // 4. Submitter != Reviewer separation
+  // 4. Submitter != Reviewer separation (Four-Eyes Principle)
   if (input.action === 'approve' && listing.author_id && listing.author_id === input.superAdminId) {
-    if (!input.allowSelfReview) {
-      return {
-        success: false,
-        error: 'Separation of duties violation: You cannot approve your own authored course without explicit audit confirmation.',
-      }
+    return {
+      success: false,
+      error: 'Separation of duties violation: Course authors cannot approve their own listings. An independent platform administrator must review and approve this course.',
     }
   }
 
@@ -374,10 +371,7 @@ export async function moderateMarketplaceListing(
   const nextVersion = (listing.version ?? 0) + 1
   const auditNote = input.notes || `Listing status transitioned to ${newStatus}.`
 
-  // Format notes to include override tag if self-review was authorized
-  const moderatorNotes = input.allowSelfReview
-    ? `[SELF_REVIEW_AUTHORIZED] ${auditNote}`
-    : auditNote
+  const moderatorNotes = auditNote
 
   const updatePayload: Record<string, unknown> = {
     status: newStatus,
@@ -440,7 +434,6 @@ export async function moderateMarketplaceListing(
     metadata: {
       action: input.action,
       version: nextVersion,
-      allow_self_review: Boolean(input.allowSelfReview),
     },
   })
 

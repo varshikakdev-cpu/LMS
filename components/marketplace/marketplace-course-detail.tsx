@@ -9,13 +9,13 @@ import {
   PlayCircle,
   Award,
   Globe,
-  ArrowRight,
   Sparkles,
 } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import type { MarketplaceListing, PreviewLessonInfo } from '@/lib/marketplace/types'
+import { CourseEnrollCta } from '@/components/marketplace/course-enroll-cta'
 
 interface MarketplaceCourseDetailProps {
   listing: MarketplaceListing
@@ -26,7 +26,6 @@ interface MarketplaceCourseDetailProps {
 export function MarketplaceCourseDetail({
   listing,
   previewLessons,
-  schoolDomain,
 }: MarketplaceCourseDetailProps) {
   const durationHours = Math.round((listing.estimated_duration_minutes || 0) / 60)
   const durationLabel = durationHours > 0 ? `${durationHours} hours` : `${listing.estimated_duration_minutes || 0} minutes`
@@ -37,11 +36,6 @@ export function MarketplaceCourseDetail({
     intermediate: 'Intermediate',
     advanced: 'Advanced',
   }
-
-  // School join or direct preview link
-  const enrollUrl = schoolDomain
-    ? `https://${schoolDomain}/courses/${listing.course_id}`
-    : `/courses/${listing.slug}/enroll`
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-20">
@@ -147,16 +141,11 @@ export function MarketplaceCourseDetail({
                     </p>
                   </div>
 
-                  <Link
-                    href={enrollUrl}
-                    className={cn(
-                      buttonVariants({ size: 'lg' }),
-                      'w-full text-base font-bold rounded-xl gap-2 shadow-md hover:shadow-lg'
-                    )}
-                  >
-                    Enroll in Course
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
+                  <CourseEnrollCta
+                    listingId={listing.listing_id}
+                    isFree={listing.is_free}
+                    priceFormatted={listing.is_free ? 'Free' : `$${(listing.price_cents / 100).toFixed(2)}`}
+                  />
 
                   {previewLessons.length > 0 && (
                     <div className="text-center">

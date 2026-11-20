@@ -2617,6 +2617,174 @@ export type Database = {
           },
         ]
       }
+      marketplace_cart_items: {
+        Row: {
+          id: string
+          user_id: string
+          listing_id: string
+          course_id: number
+          seller_tenant_id: string
+          added_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          listing_id: string
+          course_id: number
+          seller_tenant_id: string
+          added_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          listing_id?: string
+          course_id?: number
+          seller_tenant_id?: string
+          added_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_cart_items_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_listings"
+            referencedColumns: ["listing_id"]
+          },
+          {
+            foreignKeyName: "marketplace_cart_items_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["course_id"]
+          },
+          {
+            foreignKeyName: "marketplace_cart_items_seller_tenant_id_fkey"
+            columns: ["seller_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_orders: {
+        Row: {
+          id: string
+          order_number: string
+          buyer_id: string
+          status: string
+          currency: string
+          total_amount: number
+          total_minor_units: number
+          is_free: boolean
+          transaction_id: number | null
+          payment_provider: string | null
+          idempotency_key: string | null
+          created_at: string
+          updated_at: string
+          completed_at: string | null
+          metadata: Record<string, unknown>
+        }
+        Insert: {
+          id?: string
+          order_number: string
+          buyer_id: string
+          status?: string
+          currency?: string
+          total_amount?: number
+          total_minor_units?: number
+          is_free?: boolean
+          transaction_id?: number | null
+          payment_provider?: string | null
+          idempotency_key?: string | null
+          created_at?: string
+          updated_at?: string
+          completed_at?: string | null
+          metadata?: Record<string, unknown>
+        }
+        Update: {
+          id?: string
+          order_number?: string
+          buyer_id?: string
+          status?: string
+          currency?: string
+          total_amount?: number
+          total_minor_units?: number
+          is_free?: boolean
+          transaction_id?: number | null
+          payment_provider?: string | null
+          idempotency_key?: string | null
+          created_at?: string
+          updated_at?: string
+          completed_at?: string | null
+          metadata?: Record<string, unknown>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_orders_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["transaction_id"]
+          },
+        ]
+      }
+      marketplace_order_items: {
+        Row: {
+          id: string
+          order_id: string
+          listing_id: string
+          course_id: number
+          seller_tenant_id: string
+          seller_id: string | null
+          price: number
+          currency: string
+          status: string
+          entitlement_id: number | null
+          fulfilled_at: string | null
+        }
+        Insert: {
+          id?: string
+          order_id: string
+          listing_id: string
+          course_id: number
+          seller_tenant_id: string
+          seller_id?: string | null
+          price?: number
+          currency?: string
+          status?: string
+          entitlement_id?: number | null
+          fulfilled_at?: string | null
+        }
+        Update: {
+          id?: string
+          order_id?: string
+          listing_id?: string
+          course_id?: number
+          seller_tenant_id?: string
+          seller_id?: string | null
+          price?: number
+          currency?: string
+          status?: string
+          entitlement_id?: number | null
+          fulfilled_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_order_items_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_listings"
+            referencedColumns: ["listing_id"]
+          },
+        ]
+      }
       cron_runs: {
         Row: {
           completed_at: string | null

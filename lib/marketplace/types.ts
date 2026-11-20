@@ -189,3 +189,100 @@ export type ModerationAction =
   | 'reject'
   | 'suspend'
   | 'reinstate'
+
+// ============================================================================
+// Marketplace Cart & Checkout Types (Milestone 4 Slice 4.3)
+// ============================================================================
+
+export interface MarketplaceCartItem {
+  id: string
+  user_id: string
+  listing_id: string
+  course_id: number
+  seller_tenant_id: string
+  added_at: string
+  listing?: MarketplaceListing
+  course_title?: string
+  course_slug?: string
+  thumbnail_url?: string | null
+  seller_name?: string
+  seller_slug?: string
+  price: number
+  currency: string
+  is_free: boolean
+  is_available: boolean
+  already_owned: boolean
+}
+
+export interface SellerCartGroup {
+  seller_tenant_id: string
+  seller_name: string
+  items: MarketplaceCartItem[]
+  subtotal: number
+}
+
+export interface MarketplaceCartSummary {
+  items: MarketplaceCartItem[]
+  item_count: number
+  total_amount: number
+  currency: string
+  is_free_checkout: boolean
+  has_unavailable_items: boolean
+  has_already_owned_items: boolean
+  grouped_by_seller: SellerCartGroup[]
+}
+
+export type MarketplaceOrderStatus =
+  | 'checkout_started'
+  | 'awaiting_payment'
+  | 'processing'
+  | 'completed'
+  | 'failed'
+  | 'cancelled'
+  | 'expired'
+  | 'refunded'
+  | 'partially_refunded'
+
+export interface MarketplaceOrderItem {
+  id: string
+  order_id: string
+  listing_id: string
+  course_id: number
+  seller_tenant_id: string
+  seller_id?: string | null
+  price: number
+  currency: string
+  status: 'pending' | 'fulfilled' | 'revoked' | 'failed'
+  entitlement_id: number | null
+  fulfilled_at: string | null
+  course_title?: string
+  seller_name?: string
+}
+
+export interface MarketplaceOrder {
+  id: string
+  order_number: string
+  buyer_id: string
+  status: MarketplaceOrderStatus
+  currency: string
+  total_amount: number
+  total_minor_units: number
+  is_free: boolean
+  transaction_id: number | null
+  payment_provider: string | null
+  idempotency_key: string | null
+  created_at: string
+  updated_at: string
+  completed_at: string | null
+  metadata: Record<string, unknown>
+  items?: MarketplaceOrderItem[]
+}
+
+export type SimulatedPaymentScenario =
+  | 'success'
+  | 'decline'
+  | 'user_cancel'
+  | 'timeout'
+  | 'full_refund'
+  | 'partial_refund'
+

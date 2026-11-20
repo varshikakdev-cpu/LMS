@@ -14,11 +14,13 @@ import { createClient } from '@/lib/supabase/server'
 import { getCurrentTenantId } from '@/lib/supabase/tenant'
 import type { Metadata } from 'next'
 import { buildPageMetadata } from '@/lib/seo'
+import { getMarketplaceOrder } from '@/lib/marketplace/checkout-service'
+import { CheckoutSuccessView } from '@/components/marketplace/checkout-success-view'
 
 dayjs.extend(localizedFormat)
 
 interface CheckoutSuccessPageProps {
-  searchParams: Promise<{ transactionId?: string; type?: string }>
+  searchParams: Promise<{ transactionId?: string; type?: string; order_id?: string }>
 }
 
 // Post-purchase confirmation, unique per transaction and worth nothing in
@@ -39,7 +41,29 @@ export async function generateMetadata({
 }
 
 export default async function CheckoutSuccessPage({ searchParams }: CheckoutSuccessPageProps) {
-  const { transactionId: transactionIdParam, type } = await searchParams
+  const { transactionId: transactionIdParam, type, order_id } = await searchParams
+
+  // Marketplace multi-course order confirmation path
+  if (order_id) {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if (!user) {
+      redirect(`/auth/login?next=${encodeURIComponent(`/checkout/success?order_id=${order_id}`)}`)
+    }
+
+    const order = await getMarketplaceOrder(order_id, user.id)
+    if (!order) {
+      redirect('/courses')
+    }
+
+    return (
+      <div className="min-h-screen bg-background text-foreground pt-20 pb-16">
+        <CheckoutSuccessView order={order} />
+      </div>
+    )
+  }
+
   const transactionId = Number(transactionIdParam)
 
   if (!Number.isSafeInteger(transactionId) || transactionId <= 0) {

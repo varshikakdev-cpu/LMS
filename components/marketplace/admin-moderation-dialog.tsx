@@ -41,7 +41,6 @@ export function AdminModerationDialog({
 }: AdminModerationDialogProps) {
   const [activeTab, setActiveTab] = useState<'overview' | 'checklist'>('overview')
   const [notes, setNotes] = useState('')
-  const [allowSelfReview, setAllowSelfReview] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
@@ -56,8 +55,8 @@ export function AdminModerationDialog({
       return
     }
 
-    if (action === 'approve' && isSelfReview && !allowSelfReview) {
-      setErrorMsg('Separation of duties: You must explicitly authorize this self-review exception.')
+    if (action === 'approve' && isSelfReview) {
+      setErrorMsg('Separation of duties violation: Course authors cannot approve their own listings. An independent platform administrator must review and approve.')
       return
     }
 
@@ -71,7 +70,6 @@ export function AdminModerationDialog({
         superAdminId: currentUserId,
         notes: notes.trim() || null,
         expectedVersion: listing.version,
-        allowSelfReview: isSelfReview && allowSelfReview,
       })
 
       if (!res.success) {
@@ -152,23 +150,14 @@ export function AdminModerationDialog({
 
         {/* Self-Review Separation of Duties Warning */}
         {isSelfReview && (
-          <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200 text-xs space-y-2">
+          <div className="p-3.5 rounded-xl border border-destructive/30 bg-destructive/10 text-destructive text-xs space-y-1.5">
             <div className="flex items-center gap-2 font-semibold">
-              <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-              Separation of Duties Warning
+              <ShieldAlert className="w-4 h-4 text-destructive" />
+              Separation of Duties Notice
             </div>
             <p className="leading-relaxed">
-              You are listed as the author of this course. Standard governance requires platform moderation by an independent administrator.
+              You are listed as the author of this course. Platform security rules strictly prohibit course authors from approving their own marketplace listings. An independent platform administrator must conduct this review.
             </p>
-            <label className="flex items-center gap-2 pt-1 font-medium cursor-pointer">
-              <input
-                type="checkbox"
-                checked={allowSelfReview}
-                onChange={e => setAllowSelfReview(e.target.checked)}
-                className="rounded border-amber-500 text-amber-600 focus:ring-amber-500"
-              />
-              <span>I acknowledge this exception and authorize self-review with audit trail.</span>
-            </label>
           </div>
         )}
 
@@ -341,8 +330,9 @@ export function AdminModerationDialog({
                       variant="default"
                       size="sm"
                       onClick={() => handleDecision('approve')}
-                      disabled={isSubmitting}
-                      className="bg-emerald-600 hover:bg-emerald-700 font-semibold"
+                      disabled={isSubmitting || isSelfReview}
+                      title={isSelfReview ? 'Separation of duties: Authors cannot approve their own listings' : undefined}
+                      className="bg-emerald-600 hover:bg-emerald-700 font-semibold disabled:opacity-50"
                     >
                       Approve & Publish
                     </Button>
