@@ -130,8 +130,8 @@ export function MarketplaceCourseCard({ listing }: MarketplaceCourseCardProps) {
                 </span>
               </div>
             ) : (
-              <span className="text-[11px] font-medium text-primary">
-                {listing.is_free ? 'Free' : `$${(listing.price_cents / 100).toFixed(2)}`}
+              <span className="text-[11px] font-medium text-muted-foreground">
+                New
               </span>
             )}
           </div>

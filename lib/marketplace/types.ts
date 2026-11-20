@@ -286,3 +286,86 @@ export type SimulatedPaymentScenario =
   | 'full_refund'
   | 'partial_refund'
 
+export type ReviewStatus = 'pending' | 'published' | 'flagged' | 'hidden' | 'removed'
+
+export interface MarketplaceReview {
+  review_id: number
+  course_id: number
+  user_id: string
+  rating: number
+  review_text: string | null
+  status: ReviewStatus
+  is_verified_enrollment: boolean
+  is_verified_purchase: boolean
+  order_id: string | null
+  helpful_count: number
+  instructor_response: string | null
+  instructor_response_at: string | null
+  reported_count: number
+  created_at: string
+  updated_at: string | null
+  reviewer_name: string
+  reviewer_avatar_url?: string | null
+}
+
+export interface CourseRatingSummary {
+  course_id: number
+  total_reviews: number
+  average_rating: number
+  distribution: {
+    1: number
+    2: number
+    3: number
+    4: number
+    5: number
+  }
+  distribution_percentages: {
+    1: number
+    2: number
+    3: number
+    4: number
+    5: number
+  }
+}
+
+export interface ReviewEligibility {
+  eligible: boolean
+  is_verified_enrollment: boolean
+  is_verified_purchase: boolean
+  reason?: string
+  existing_review?: MarketplaceReview | null
+}
+
+export type ReviewAbuseReason = 'spam' | 'offensive' | 'fake' | 'harassment' | 'off_topic' | 'other'
+
+export type ReviewModerationAction = 'flag' | 'hide' | 'restore' | 'remove' | 'dismiss_report' | 'reinstate'
+
+export interface SubmitReviewParams {
+  courseId: number
+  userId: string
+  rating: number
+  reviewText?: string | null
+}
+
+export interface UpdateReviewParams {
+  reviewId: number
+  userId: string
+  rating: number
+  reviewText?: string | null
+}
+
+export interface ReportReviewParams {
+  reviewId: number
+  reporterId: string
+  reason: ReviewAbuseReason
+  details?: string | null
+}
+
+export interface ModerateReviewParams {
+  reviewId: number
+  moderatorId: string
+  action: ReviewModerationAction
+  reason: string
+}
+
+

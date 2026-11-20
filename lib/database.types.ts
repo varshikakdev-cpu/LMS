@@ -7698,9 +7698,20 @@ export type Database = {
           created_at: string | null
           entity_id: number
           entity_type: Database["public"]["Enums"]["reviewable"]
+          helpful_count: number
+          instructor_response: string | null
+          instructor_response_at: string | null
+          is_verified_enrollment: boolean
+          is_verified_purchase: boolean
+          moderated_at: string | null
+          moderated_by: string | null
+          moderation_reason: string | null
+          order_id: string | null
           rating: number
+          reported_count: number
           review_id: number
           review_text: string | null
+          status: 'pending' | 'published' | 'flagged' | 'hidden' | 'removed'
           updated_at: string | null
           user_id: string
         }
@@ -7708,9 +7719,20 @@ export type Database = {
           created_at?: string | null
           entity_id: number
           entity_type: Database["public"]["Enums"]["reviewable"]
+          helpful_count?: number
+          instructor_response?: string | null
+          instructor_response_at?: string | null
+          is_verified_enrollment?: boolean
+          is_verified_purchase?: boolean
+          moderated_at?: string | null
+          moderated_by?: string | null
+          moderation_reason?: string | null
+          order_id?: string | null
           rating: number
+          reported_count?: number
           review_id?: never
           review_text?: string | null
+          status?: 'pending' | 'published' | 'flagged' | 'hidden' | 'removed'
           updated_at?: string | null
           user_id: string
         }
@@ -7718,11 +7740,163 @@ export type Database = {
           created_at?: string | null
           entity_id?: number
           entity_type?: Database["public"]["Enums"]["reviewable"]
+          helpful_count?: number
+          instructor_response?: string | null
+          instructor_response_at?: string | null
+          is_verified_enrollment?: boolean
+          is_verified_purchase?: boolean
+          moderated_at?: string | null
+          moderated_by?: string | null
+          moderation_reason?: string | null
+          order_id?: string | null
           rating?: number
+          reported_count?: number
           review_id?: never
           review_text?: string | null
+          status?: 'pending' | 'published' | 'flagged' | 'hidden' | 'removed'
           updated_at?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      review_edit_history: {
+        Row: {
+          edited_at: string
+          id: string
+          new_rating: number
+          new_text: string | null
+          previous_rating: number
+          previous_text: string | null
+          review_id: number
+          user_id: string
+        }
+        Insert: {
+          edited_at?: string
+          id?: string
+          new_rating: number
+          new_text?: string | null
+          previous_rating: number
+          previous_text?: string | null
+          review_id: number
+          user_id: string
+        }
+        Update: {
+          edited_at?: string
+          id?: string
+          new_rating?: number
+          new_text?: string | null
+          previous_rating?: number
+          previous_text?: string | null
+          review_id?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      review_abuse_reports: {
+        Row: {
+          created_at: string
+          details: string | null
+          id: string
+          moderator_id: string | null
+          moderator_notes: string | null
+          reason: 'spam' | 'offensive' | 'fake' | 'harassment' | 'off_topic' | 'other'
+          reporter_id: string
+          resolved_at: string | null
+          review_id: number
+          status: 'pending' | 'reviewed' | 'dismissed'
+        }
+        Insert: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          moderator_id?: string | null
+          moderator_notes?: string | null
+          reason: 'spam' | 'offensive' | 'fake' | 'harassment' | 'off_topic' | 'other'
+          reporter_id: string
+          resolved_at?: string | null
+          review_id: number
+          status?: 'pending' | 'reviewed' | 'dismissed'
+        }
+        Update: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          moderator_id?: string | null
+          moderator_notes?: string | null
+          reason?: 'spam' | 'offensive' | 'fake' | 'harassment' | 'off_topic' | 'other'
+          reporter_id?: string
+          resolved_at?: string | null
+          review_id?: number
+          status?: 'pending' | 'reviewed' | 'dismissed'
+        }
+        Relationships: []
+      }
+      review_moderation_logs: {
+        Row: {
+          action: 'flag' | 'hide' | 'restore' | 'remove' | 'dismiss_report' | 'reinstate'
+          created_at: string
+          id: string
+          moderator_id: string
+          new_status: string | null
+          previous_status: string | null
+          reason: string
+          review_id: number
+        }
+        Insert: {
+          action: 'flag' | 'hide' | 'restore' | 'remove' | 'dismiss_report' | 'reinstate'
+          created_at?: string
+          id?: string
+          moderator_id: string
+          new_status?: string | null
+          previous_status?: string | null
+          reason: string
+          review_id: number
+        }
+        Update: {
+          action?: 'flag' | 'hide' | 'restore' | 'remove' | 'dismiss_report' | 'reinstate'
+          created_at?: string
+          id?: string
+          moderator_id?: string
+          new_status?: string | null
+          previous_status?: string | null
+          reason?: string
+          review_id?: number
+        }
+        Relationships: []
+      }
+      course_rating_aggregates: {
+        Row: {
+          average_rating: number
+          course_id: number
+          last_recalculated_at: string
+          star_1_count: number
+          star_2_count: number
+          star_3_count: number
+          star_4_count: number
+          star_5_count: number
+          total_reviews: number
+        }
+        Insert: {
+          average_rating?: number
+          course_id: number
+          last_recalculated_at?: string
+          star_1_count?: number
+          star_2_count?: number
+          star_3_count?: number
+          star_4_count?: number
+          star_5_count?: number
+          total_reviews?: number
+        }
+        Update: {
+          average_rating?: number
+          course_id?: number
+          last_recalculated_at?: string
+          star_1_count?: number
+          star_2_count?: number
+          star_3_count?: number
+          star_4_count?: number
+          star_5_count?: number
+          total_reviews?: number
         }
         Relationships: []
       }

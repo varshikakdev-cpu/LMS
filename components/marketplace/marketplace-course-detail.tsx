@@ -10,12 +10,14 @@ import {
   Award,
   Globe,
   Sparkles,
+  Star,
 } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import type { MarketplaceListing, PreviewLessonInfo } from '@/lib/marketplace/types'
 import { CourseEnrollCta } from '@/components/marketplace/course-enroll-cta'
+import { CourseReviewsSection } from '@/components/marketplace/course-reviews-section'
 
 interface MarketplaceCourseDetailProps {
   listing: MarketplaceListing
@@ -108,6 +110,23 @@ export function MarketplaceCourseDetail({
                   <Globe className="w-4 h-4 text-primary" />
                   English
                 </span>
+                {listing.rating_avg && listing.rating_count > 0 ? (
+                  <a
+                    href="#reviews"
+                    className="flex items-center gap-1.5 text-amber-500 font-semibold hover:underline"
+                  >
+                    <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                    <span>{listing.rating_avg.toFixed(1)}</span>
+                    <span className="text-muted-foreground font-normal">
+                      ({listing.rating_count} review{listing.rating_count > 1 ? 's' : ''})
+                    </span>
+                  </a>
+                ) : (
+                  <span className="flex items-center gap-1 text-muted-foreground">
+                    <Sparkles className="w-3.5 h-3.5 text-primary" />
+                    New Course
+                  </span>
+                )}
               </div>
             </div>
 
@@ -243,6 +262,12 @@ export function MarketplaceCourseDetail({
                 </div>
               </section>
             )}
+
+            {/* Course Reviews & Authentic Ratings */}
+            <CourseReviewsSection
+              courseId={listing.course_id}
+              courseTitle={listing.title}
+            />
           </div>
 
           {/* Right Sidebar: Institution & Instructor */}
