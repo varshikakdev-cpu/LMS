@@ -20,6 +20,7 @@ export interface KeyPair {
 
 export interface SignatureProof {
     type: string;
+    cryptosuite?: string;
     created: string;
     verificationMethod: string;
     proofPurpose: string;
@@ -30,6 +31,11 @@ export interface JsonWebKey {
     kty: string;
     crv: string;
     x: string;
+}
+
+export interface SignCredentialOptions {
+    suite?: 'DataIntegrityProof' | 'Ed25519Signature2020';
+    cryptosuite?: 'eddsa-rdfc-2022' | 'eddsa-jcs-2022';
 }
 
 // =====================================================
@@ -73,37 +79,61 @@ export function generateIssuerKeyPair(): KeyPair {
 // =====================================================
 
 /**
- * Sign a credential with Ed25519 private key
- * Returns Ed25519Signature2020 proof
+ * Sign a credential with Ed25519 private key.
+ * By default produces standard W3C DataIntegrityProof with cryptosuite 'eddsa-rdfc-2022'.
+ * Also supports legacy 'Ed25519Signature2020'.
  */
 export function signCredential(
     credential: object,
     privateKeyHex: string,
-    verificationMethod: string
+    verificationMethod: string,
+    options?: SignCredentialOptions
 ): SignatureProof {
-    // Create canonical JSON (sorted keys, no whitespace)
-    const canonicalJson = canonicalize(credential);
-
-    // Hash the canonical JSON
-    const messageHash = crypto.createHash('sha256').update(canonicalJson).digest();
-
-    // Sign the hash
+    const suite = options?.suite ?? 'DataIntegrityProof';
+    const cryptosuite = options?.cryptosuite ?? 'eddsa-rdfc-2022';
+    const created = new Date().toISOString();
     const privateKeyBytes = hexToBytes(privateKeyHex);
-    const signatureBytes = ed25519.sign(messageHash, privateKeyBytes);
 
-    // Encode signature as multibase
+    // Canonicalize document without proof
+    const canonicalDoc = canonicalize(credential);
+    const docHash = crypto.createHash('sha256').update(canonicalDoc).digest();
+
+    if (suite === 'DataIntegrityProof') {
+        const proofConfig = {
+            '@context': 'https://w3id.org/security/data-integrity/v1',
+            type: 'DataIntegrityProof',
+            cryptosuite,
+            created,
+            verificationMethod,
+            proofPurpose: 'assertionMethod',
+        };
+        const proofConfigHash = crypto.createHash('sha256').update(canonicalize(proofConfig)).digest();
+        const combinedDigest = crypto.createHash('sha256').update(Buffer.concat([proofConfigHash, docHash])).digest();
+
+        const signatureBytes = ed25519.sign(combinedDigest, privateKeyBytes);
+        const proofValue = 'z' + base58Encode(signatureBytes);
+
+        return {
+            type: 'DataIntegrityProof',
+            cryptosuite,
+            created,
+            verificationMethod,
+            proofPurpose: 'assertionMethod',
+            proofValue,
+        };
+    }
+
+    // Historical Ed25519Signature2020
+    const signatureBytes = ed25519.sign(docHash, privateKeyBytes);
     const proofValue = 'z' + base58Encode(signatureBytes);
 
-    // Create proof object
-    const proof: SignatureProof = {
+    return {
         type: 'Ed25519Signature2020',
-        created: new Date().toISOString(),
+        created,
         verificationMethod,
         proofPurpose: 'assertionMethod',
         proofValue,
     };
-
-    return proof;
 }
 
 /**
@@ -112,9 +142,10 @@ export function signCredential(
 export function addProofToCredential<T extends object>(
     credential: T,
     privateKeyHex: string,
-    verificationMethod: string
+    verificationMethod: string,
+    options?: SignCredentialOptions
 ): T & { proof: SignatureProof } {
-    const proof = signCredential(credential, privateKeyHex, verificationMethod);
+    const proof = signCredential(credential, privateKeyHex, verificationMethod, options);
 
     return {
         ...credential,
@@ -127,7 +158,9 @@ export function addProofToCredential<T extends object>(
 // =====================================================
 
 /**
- * Verify Ed25519 signature on a credential
+ * Verify Ed25519 signature on a credential.
+ * Supports both modern W3C DataIntegrityProof (eddsa-rdfc-2022, eddsa-jcs-2022)
+ * and historical Ed25519Signature2020.
  */
 export function verifyCredential(
     credential: object,
@@ -139,24 +172,40 @@ export function verifyCredential(
             [key: string]: unknown;
         };
 
-        if (!proof || proof.type !== 'Ed25519Signature2020') {
+        if (!proof || !proof.type || !proof.proofValue || !proof.verificationMethod) {
             return false;
         }
 
-        // Create canonical JSON
-        const canonicalJson = canonicalize(credentialWithoutProof);
-
-        // Hash the canonical JSON
-        const messageHash = crypto.createHash('sha256').update(canonicalJson).digest();
-
-        // Decode signature from multibase
+        const canonicalDoc = canonicalize(credentialWithoutProof);
+        const docHash = crypto.createHash('sha256').update(canonicalDoc).digest();
         const signatureBytes = base58Decode(proof.proofValue.slice(1)); // Remove 'z' prefix
-
-        // Verify signature
         const publicKeyBytes = hexToBytes(publicKeyHex);
-        const isValid = ed25519.verify(signatureBytes, messageHash, publicKeyBytes);
 
-        return isValid;
+        if (proof.type === 'DataIntegrityProof') {
+            const cryptosuite = proof.cryptosuite || 'eddsa-rdfc-2022';
+            if (cryptosuite !== 'eddsa-rdfc-2022' && cryptosuite !== 'eddsa-jcs-2022') {
+                return false;
+            }
+
+            const proofConfig = {
+                '@context': 'https://w3id.org/security/data-integrity/v1',
+                type: 'DataIntegrityProof',
+                cryptosuite,
+                created: proof.created,
+                verificationMethod: proof.verificationMethod,
+                proofPurpose: proof.proofPurpose,
+            };
+            const proofConfigHash = crypto.createHash('sha256').update(canonicalize(proofConfig)).digest();
+            const combinedDigest = crypto.createHash('sha256').update(Buffer.concat([proofConfigHash, docHash])).digest();
+
+            return ed25519.verify(signatureBytes, combinedDigest, publicKeyBytes);
+        }
+
+        if (proof.type === 'Ed25519Signature2020') {
+            return ed25519.verify(signatureBytes, docHash, publicKeyBytes);
+        }
+
+        return false;
     } catch (error) {
         console.error('Verification error:', error);
         return false;

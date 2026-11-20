@@ -224,7 +224,11 @@ export async function verifyCredentialAuthenticity(
   }
 
   const proof = (credential as { proof?: SignatureProof }).proof
-  if (!proof || proof.type !== 'Ed25519Signature2020' || !proof.verificationMethod) {
+  if (
+    !proof ||
+    (proof.type !== 'DataIntegrityProof' && proof.type !== 'Ed25519Signature2020') ||
+    !proof.verificationMethod
+  ) {
     return {
       authentic: false,
       keyFound: false,

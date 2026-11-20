@@ -178,10 +178,13 @@ export function generateAchievementCredential(
         },
     ];
 
-    // Build credential status
+    // Build credential status (W3C Bitstring Status List v1.0 & 1EdTech Status List)
     const credentialStatus = {
-        id: `${appUrl}/api/certificates/status/${certificateId || verificationCode}`,
-        type: '1EdTechStatusListEntry',
+        id: `${appUrl}/api/certificates/status/${certificateId || verificationCode}#0`,
+        type: 'BitstringStatusListEntry',
+        statusPurpose: 'revocation',
+        statusListIndex: '0',
+        statusListCredential: `${appUrl}/api/certificates/status/${certificateId || verificationCode}`,
     };
 
     // Build credential
@@ -189,6 +192,7 @@ export function generateAchievementCredential(
         '@context': [
             'https://www.w3.org/2018/credentials/v1',
             'https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json',
+            'https://w3id.org/security/data-integrity/v1',
         ],
         id: credentialId,
         type: ['VerifiableCredential', 'OpenBadgeCredential'],
@@ -316,6 +320,34 @@ export function validateCredentialStructure(credential: any): {
         }
         if (!credential.credentialStatus.type) {
             errors.push('Missing credentialStatus.type');
+        } else if (
+            credential.credentialStatus.type !== 'BitstringStatusListEntry' &&
+            credential.credentialStatus.type !== '1EdTechStatusListEntry'
+        ) {
+            errors.push(`Unsupported credentialStatus type: ${credential.credentialStatus.type}`);
+        }
+    }
+
+    // Check proof if present
+    if (credential.proof) {
+        if (!credential.proof.type) {
+            errors.push('proof missing type');
+        } else if (
+            credential.proof.type !== 'DataIntegrityProof' &&
+            credential.proof.type !== 'Ed25519Signature2020'
+        ) {
+            errors.push(`Unsupported proof type: ${credential.proof.type}`);
+        } else if (
+            credential.proof.type === 'DataIntegrityProof' &&
+            !credential.proof.cryptosuite
+        ) {
+            errors.push('DataIntegrityProof missing cryptosuite');
+        }
+        if (!credential.proof.verificationMethod) {
+            errors.push('proof missing verificationMethod');
+        }
+        if (!credential.proof.proofValue) {
+            errors.push('proof missing proofValue');
         }
     }
 

@@ -28,8 +28,15 @@ export async function GET(
 
     if (statusEntry) {
       return NextResponse.json({
-        id: `${process.env.NEXT_PUBLIC_APP_URL || ''}/api/certificates/status/${certificateId}`,
-        type: '1EdTechStatusListEntry',
+        '@context': [
+          'https://www.w3.org/ns/credentials/v2',
+          'https://w3id.org/vc/status-list/v1',
+          'https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json',
+        ],
+        id: `${process.env.NEXT_PUBLIC_APP_URL || ''}/api/certificates/status/${certificateId}#0`,
+        type: ['BitstringStatusListEntry', '1EdTechStatusListEntry'],
+        statusPurpose: 'revocation',
+        statusListIndex: '0',
         status: statusEntry.status,
         revoked: statusEntry.status === 'revoked',
         revocationReason: statusEntry.revocation_reason,
@@ -57,8 +64,15 @@ export async function GET(
     else if (isExpired) status = 'expired'
 
     return NextResponse.json({
-      id: `${process.env.NEXT_PUBLIC_APP_URL || ''}/api/certificates/status/${certificateId}`,
-      type: '1EdTechStatusListEntry',
+      '@context': [
+        'https://www.w3.org/ns/credentials/v2',
+        'https://w3id.org/vc/status-list/v1',
+        'https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json',
+      ],
+      id: `${process.env.NEXT_PUBLIC_APP_URL || ''}/api/certificates/status/${certificateId}#0`,
+      type: ['BitstringStatusListEntry', '1EdTechStatusListEntry'],
+      statusPurpose: 'revocation',
+      statusListIndex: '0',
       status,
       revoked: isRevoked,
       revocationReason: cert.revoke_reason,

@@ -50,18 +50,17 @@ describe('Verifiable Credentials & Open Badges 3.0 Engine', () => {
   it('generates a compliant Open Badges 3.0 AchievementCredential structure', () => {
     const credential = generateAchievementCredential(sampleInput, appUrl, issuerName)
 
-    expect(credential['@context']).toEqual([
-      'https://www.w3.org/2018/credentials/v1',
-      'https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json',
-    ])
+    expect(credential['@context']).toContain('https://www.w3.org/2018/credentials/v1')
+    expect(credential['@context']).toContain('https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json')
+    expect(credential['@context']).toContain('https://w3id.org/security/data-integrity/v1')
     expect(credential.type).toEqual(['VerifiableCredential', 'OpenBadgeCredential'])
     expect(credential.id).toBe(`${appUrl}/credentials/${sampleInput.certificateId}`)
     expect(credential.issuer.id).toBe(`${appUrl}/issuers/main`)
     expect(credential.issuer.name).toBe(issuerName)
     expect(credential.credentialSubject.id).toBe('did:web:academy.makt.io:users:user-uuid-123')
     expect(credential.credentialSubject.achievement.name).toBe('Full-Stack Distributed Systems Master')
-    expect(credential.credentialStatus?.id).toBe(`${appUrl}/api/certificates/status/${sampleInput.certificateId}`)
-    expect(credential.credentialStatus?.type).toBe('1EdTechStatusListEntry')
+    expect(credential.credentialStatus?.id).toBe(`${appUrl}/api/certificates/status/${sampleInput.certificateId}#0`)
+    expect(credential.credentialStatus?.type).toBe('BitstringStatusListEntry')
     expect(credential.evidence?.[0].description).toContain('Completed 12 of 12 lessons (100%) and achieved 92% average on 2 exams')
 
     const validation = validateCredentialStructure(credential)
@@ -69,7 +68,7 @@ describe('Verifiable Credentials & Open Badges 3.0 Engine', () => {
     expect(validation.errors).toHaveLength(0)
   })
 
-  it('signs credential and produces a verifiable Ed25519Signature2020 proof', () => {
+  it('signs credential and produces a verifiable W3C DataIntegrityProof (eddsa-rdfc-2022)', () => {
     const keyPair = generateIssuerKeyPair()
     const credential = generateAchievementCredential(sampleInput, appUrl, issuerName)
 
@@ -77,7 +76,8 @@ describe('Verifiable Credentials & Open Badges 3.0 Engine', () => {
     const signedCredential = addProofToCredential(credential, keyPair.privateKey, verificationMethod)
 
     expect(signedCredential.proof).toBeDefined()
-    expect(signedCredential.proof.type).toBe('Ed25519Signature2020')
+    expect(signedCredential.proof.type).toBe('DataIntegrityProof')
+    expect(signedCredential.proof.cryptosuite).toBe('eddsa-rdfc-2022')
     expect(signedCredential.proof.verificationMethod).toBe(verificationMethod)
     expect(signedCredential.proof.proofPurpose).toBe('assertionMethod')
     expect(signedCredential.proof.proofValue.startsWith('z')).toBe(true)
@@ -85,6 +85,31 @@ describe('Verifiable Credentials & Open Badges 3.0 Engine', () => {
     // Independent verification using public key
     const isValid = verifyCredential(signedCredential, keyPair.publicKey)
     expect(isValid).toBe(true)
+
+    const validation = validateCredentialStructure(signedCredential)
+    expect(validation.valid).toBe(true)
+  })
+
+  it('preserves verification support for legitimately issued historical Ed25519Signature2020 credentials', () => {
+    const keyPair = generateIssuerKeyPair()
+    const credential = generateAchievementCredential(sampleInput, appUrl, issuerName)
+
+    const verificationMethod = `${appUrl}/api/certificates/keys/key-historical`
+    const legacyCredential = addProofToCredential(credential, keyPair.privateKey, verificationMethod, {
+      suite: 'Ed25519Signature2020',
+    })
+
+    expect(legacyCredential.proof.type).toBe('Ed25519Signature2020')
+    expect(legacyCredential.proof.cryptosuite).toBeUndefined()
+    expect(legacyCredential.proof.verificationMethod).toBe(verificationMethod)
+    expect(legacyCredential.proof.proofValue.startsWith('z')).toBe(true)
+
+    // Historical verification succeeds
+    const isValid = verifyCredential(legacyCredential, keyPair.publicKey)
+    expect(isValid).toBe(true)
+
+    const validation = validateCredentialStructure(legacyCredential)
+    expect(validation.valid).toBe(true)
   })
 
   it('detects tampering and rejects signature if credential content was modified', () => {
