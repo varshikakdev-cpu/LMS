@@ -1,15 +1,19 @@
 /**
  * Public Marketplace Type Definitions
- * Milestone 4 Slice 4.1
+ * Milestone 4 Slice 4.2: Publishing Governance & Moderation
  */
 
 export type MarketplaceListingStatus =
   | 'draft'
+  | 'submitted'
   | 'pending_review'
+  | 'under_review'
+  | 'changes_requested'
   | 'approved'
   | 'rejected'
   | 'suspended'
   | 'withdrawn'
+  | 'revision_pending'
 
 export type CourseLevel = 'all_levels' | 'beginner' | 'intermediate' | 'advanced'
 
@@ -48,8 +52,18 @@ export interface MarketplaceListing {
   rating_count: number
   published_lesson_count: number
   preview_lesson_count: number
+  version: number
+  submitted_version: number
+  approved_version: number | null
+  moderator_notes: string | null
+  quality_score: number | null
+  last_moderated_by: string | null
+  last_moderated_at: string | null
+  approved_snapshot: Record<string, unknown> | null
   submitted_at: string | null
   reviewed_at: string | null
+  reviewed_by: string | null
+  rejection_reason: string | null
   created_at: string
   updated_at: string
 }
@@ -88,6 +102,90 @@ export interface PreviewLessonInfo {
   description: string | null
   summary: string | null
   video_url: string | null
-  duration_minutes?: number
-  is_preview: true
+  is_preview?: boolean
 }
+
+export type SnapshotDecision =
+  | 'submitted'
+  | 'under_review'
+  | 'approved'
+  | 'rejected'
+  | 'changes_requested'
+  | 'suspended'
+  | 'reinstated'
+  | 'withdrawn'
+
+export interface MarketplaceReviewSnapshot {
+  snapshot_id: string
+  listing_id: string
+  course_id: number
+  tenant_id: string
+  revision_number: number
+  snapshot_data: {
+    title: string
+    short_description: string | null
+    description: string | null
+    thumbnail_url: string | null
+    trailer_url: string | null
+    level: CourseLevel
+    language: string
+    category_id: number | null
+    category_name: string | null
+    tags: string[]
+    learning_objectives: string[]
+    price_cents: number
+    currency: string
+    is_free: boolean
+    published_lesson_count: number
+    preview_lesson_count: number
+    curriculum_summary?: Array<{
+      module_id?: number
+      module_title: string
+      lessons: Array<{ id: number; title: string; is_preview: boolean }>
+    }>
+  }
+  decision: SnapshotDecision
+  decision_notes: string | null
+  reviewed_by: string | null
+  reviewed_at: string | null
+  created_at: string
+}
+
+export interface MarketplaceModerationAuditLog {
+  log_id: string
+  listing_id: string
+  course_id: number | null
+  tenant_id: string | null
+  action: string
+  previous_status: MarketplaceListingStatus | null
+  new_status: MarketplaceListingStatus
+  actor_id: string
+  actor_role: string
+  notes: string | null
+  metadata: Record<string, unknown>
+  created_at: string
+}
+
+export interface QualityChecklistItem {
+  id: string
+  label: string
+  description: string
+  passed: boolean
+  required: boolean
+  details?: string
+}
+
+export interface MarketplaceQualityChecklist {
+  courseId: number
+  score: number // 0 to 100
+  allRequiredPassed: boolean
+  items: QualityChecklistItem[]
+}
+
+export type ModerationAction =
+  | 'claim_review'
+  | 'approve'
+  | 'request_changes'
+  | 'reject'
+  | 'suspend'
+  | 'reinstate'

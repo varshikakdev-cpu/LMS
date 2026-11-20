@@ -2259,6 +2259,8 @@ export type Database = {
           thumbnail_url: string | null
           title: string
           updated_at: string | null
+          distribution_scope: 'tenant_only' | 'marketplace_global'
+          marketplace_status: string
           trailer_url: string | null
         }
         Insert: {
@@ -2269,8 +2271,10 @@ export type Database = {
           created_at?: string | null
           deleted_at?: string | null
           description?: string | null
+          distribution_scope?: 'tenant_only' | 'marketplace_global'
           estimated_duration_minutes?: number | null
           learning_objectives?: string[]
+          marketplace_status?: string
           published_at?: string | null
           require_sequential_completion?: boolean
           status?: Database["public"]["Enums"]["status"]
@@ -2289,8 +2293,10 @@ export type Database = {
           created_at?: string | null
           deleted_at?: string | null
           description?: string | null
+          distribution_scope?: 'tenant_only' | 'marketplace_global'
           estimated_duration_minutes?: number | null
           learning_objectives?: string[]
+          marketplace_status?: string
           published_at?: string | null
           require_sequential_completion?: boolean
           status?: Database["public"]["Enums"]["status"]
@@ -2334,6 +2340,8 @@ export type Database = {
       }
       marketplace_listings: {
         Row: {
+          approved_snapshot: Record<string, unknown> | null
+          approved_version: number | null
           author_avatar_url: string | null
           author_id: string | null
           author_name: string | null
@@ -2348,15 +2356,19 @@ export type Database = {
           is_free: boolean
           is_published: boolean
           language: string
+          last_moderated_at: string | null
+          last_moderated_by: string | null
           learning_objectives: string[] | null
           level: 'all_levels' | 'beginner' | 'intermediate' | 'advanced'
           listing_id: string
+          moderator_notes: string | null
           preview_lesson_count: number
           price_cents: number
           published_lesson_count: number
           publisher_logo_url: string | null
           publisher_name: string
           publisher_slug: string
+          quality_score: number | null
           rating_avg: number | null
           rating_count: number
           rejection_reason: string | null
@@ -2364,16 +2376,20 @@ export type Database = {
           reviewed_by: string | null
           short_description: string | null
           slug: string
-          status: 'draft' | 'pending_review' | 'approved' | 'rejected' | 'suspended' | 'withdrawn'
+          status: 'draft' | 'submitted' | 'pending_review' | 'under_review' | 'changes_requested' | 'approved' | 'rejected' | 'suspended' | 'withdrawn' | 'revision_pending'
           submitted_at: string | null
+          submitted_version: number
           tags: string[] | null
           tenant_id: string
           thumbnail_url: string | null
           title: string
           trailer_url: string | null
           updated_at: string
+          version: number
         }
         Insert: {
+          approved_snapshot?: Record<string, unknown> | null
+          approved_version?: number | null
           author_avatar_url?: string | null
           author_id?: string | null
           author_name?: string | null
@@ -2388,15 +2404,19 @@ export type Database = {
           is_free?: boolean
           is_published?: boolean
           language?: string
+          last_moderated_at?: string | null
+          last_moderated_by?: string | null
           learning_objectives?: string[] | null
           level?: 'all_levels' | 'beginner' | 'intermediate' | 'advanced'
           listing_id?: string
+          moderator_notes?: string | null
           preview_lesson_count?: number
           price_cents?: number
           published_lesson_count?: number
           publisher_logo_url?: string | null
           publisher_name: string
           publisher_slug: string
+          quality_score?: number | null
           rating_avg?: number | null
           rating_count?: number
           rejection_reason?: string | null
@@ -2404,16 +2424,20 @@ export type Database = {
           reviewed_by?: string | null
           short_description?: string | null
           slug: string
-          status?: 'draft' | 'pending_review' | 'approved' | 'rejected' | 'suspended' | 'withdrawn'
+          status?: 'draft' | 'submitted' | 'pending_review' | 'under_review' | 'changes_requested' | 'approved' | 'rejected' | 'suspended' | 'withdrawn' | 'revision_pending'
           submitted_at?: string | null
+          submitted_version?: number
           tags?: string[] | null
           tenant_id: string
           thumbnail_url?: string | null
           title: string
           trailer_url?: string | null
           updated_at?: string
+          version?: number
         }
         Update: {
+          approved_snapshot?: Record<string, unknown> | null
+          approved_version?: number | null
           author_avatar_url?: string | null
           author_id?: string | null
           author_name?: string | null
@@ -2428,15 +2452,19 @@ export type Database = {
           is_free?: boolean
           is_published?: boolean
           language?: string
+          last_moderated_at?: string | null
+          last_moderated_by?: string | null
           learning_objectives?: string[] | null
           level?: 'all_levels' | 'beginner' | 'intermediate' | 'advanced'
           listing_id?: string
+          moderator_notes?: string | null
           preview_lesson_count?: number
           price_cents?: number
           published_lesson_count?: number
           publisher_logo_url?: string | null
           publisher_name?: string
           publisher_slug?: string
+          quality_score?: number | null
           rating_avg?: number | null
           rating_count?: number
           rejection_reason?: string | null
@@ -2444,14 +2472,16 @@ export type Database = {
           reviewed_by?: string | null
           short_description?: string | null
           slug?: string
-          status?: 'draft' | 'pending_review' | 'approved' | 'rejected' | 'suspended' | 'withdrawn'
+          status?: 'draft' | 'submitted' | 'pending_review' | 'under_review' | 'changes_requested' | 'approved' | 'rejected' | 'suspended' | 'withdrawn' | 'revision_pending'
           submitted_at?: string | null
+          submitted_version?: number
           tags?: string[] | null
           tenant_id?: string
           thumbnail_url?: string | null
           title?: string
           trailer_url?: string | null
           updated_at?: string
+          version?: number
         }
         Relationships: [
           {
@@ -2467,6 +2497,123 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_review_snapshots: {
+        Row: {
+          course_id: number
+          created_at: string
+          decision: 'submitted' | 'under_review' | 'approved' | 'rejected' | 'changes_requested' | 'suspended' | 'reinstated' | 'withdrawn'
+          decision_notes: string | null
+          listing_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision_number: number
+          snapshot_data: Record<string, unknown>
+          snapshot_id: string
+          tenant_id: string
+        }
+        Insert: {
+          course_id: number
+          created_at?: string
+          decision: 'submitted' | 'under_review' | 'approved' | 'rejected' | 'changes_requested' | 'suspended' | 'reinstated' | 'withdrawn'
+          decision_notes?: string | null
+          listing_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision_number: number
+          snapshot_data: Record<string, unknown>
+          snapshot_id?: string
+          tenant_id: string
+        }
+        Update: {
+          course_id?: number
+          created_at?: string
+          decision?: 'submitted' | 'under_review' | 'approved' | 'rejected' | 'changes_requested' | 'suspended' | 'reinstated' | 'withdrawn'
+          decision_notes?: string | null
+          listing_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision_number?: number
+          snapshot_data?: Record<string, unknown>
+          snapshot_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_review_snapshots_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["course_id"]
+          },
+          {
+            foreignKeyName: "marketplace_review_snapshots_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_listings"
+            referencedColumns: ["listing_id"]
+          },
+          {
+            foreignKeyName: "marketplace_review_snapshots_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_moderation_audit_log: {
+        Row: {
+          action: string
+          actor_id: string
+          actor_role: string
+          course_id: number | null
+          created_at: string
+          listing_id: string
+          log_id: string
+          metadata: Record<string, unknown>
+          new_status: string | null
+          notes: string | null
+          previous_status: string | null
+          tenant_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          actor_role: string
+          course_id?: number | null
+          created_at?: string
+          listing_id: string
+          log_id?: string
+          metadata?: Record<string, unknown>
+          new_status?: string | null
+          notes?: string | null
+          previous_status?: string | null
+          tenant_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          actor_role?: string
+          course_id?: number | null
+          created_at?: string
+          listing_id?: string
+          log_id?: string
+          metadata?: Record<string, unknown>
+          new_status?: string | null
+          notes?: string | null
+          previous_status?: string | null
+          tenant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_moderation_audit_log_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_listings"
+            referencedColumns: ["listing_id"]
           },
         ]
       }

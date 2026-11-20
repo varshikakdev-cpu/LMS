@@ -38,6 +38,7 @@ import {
   IconChevronRight,
   IconChartBar,
   IconMessages,
+  IconBuildingStore,
 } from '@tabler/icons-react'
 import { ShareButton } from '@/components/teacher/share-button'
 import { AiSetupGate } from '@/components/ai/ai-setup-gate'
@@ -374,6 +375,12 @@ export default async function CourseManagementPage({ params, searchParams }: Pag
                     {tc('title')}
                   </Button>
                 )}
+                <Link href={`/dashboard/teacher/courses/${courseId}/marketplace`}>
+                  <Button variant="outline" size="sm" className="gap-2">
+                    <IconBuildingStore className="h-3.5 w-3.5" />
+                    Marketplace
+                  </Button>
+                </Link>
                 <Link href={`/dashboard/teacher/courses/${courseId}/settings`} data-tour="course-settings">
                   <Button variant="outline" size="sm" className="gap-2">
                     <IconSettings className="h-3.5 w-3.5" />

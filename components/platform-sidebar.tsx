@@ -71,6 +71,7 @@ export function PlatformSidebar({ pendingBillingCount = 0, atRiskCount = 0, ...p
       items: [
         { titleKey: 'overview', href: '/platform', icon: IconLayoutDashboard },
         { titleKey: 'schools', href: '/platform/tenants', icon: IconSchool },
+        { titleKey: 'marketplace', href: '/platform/marketplace', icon: IconBuildingStore },
       ],
     },
     {

@@ -12,7 +12,7 @@ import {
   ArrowRight,
   Sparkles,
 } from 'lucide-react'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import type { MarketplaceListing, PreviewLessonInfo } from '@/lib/marketplace/types'

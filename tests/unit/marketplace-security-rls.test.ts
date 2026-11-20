@@ -10,46 +10,38 @@ let mockCourseRecord: Record<string, unknown> | null = null
 let mockLessonsCount = 5
 let mockPreviewCount = 1
 let mockListingRecord: Record<string, unknown> | null = null
-let mockUpsertError: Error | null = null
-let mockUpdateError: Error | null = null
+
+vi.mock('@/lib/supabase/get-user-role', () => ({
+  isSuperAdmin: vi.fn(() => Promise.resolve(true)),
+}))
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn().mockImplementation(() =>
     Promise.resolve({
       from: vi.fn((table: string) => {
         if (table === 'courses') {
-          return {
-            select: vi.fn().mockReturnValue({
-              eq: vi.fn().mockReturnValue({
-                eq: vi.fn().mockReturnValue({
-                  single: vi.fn().mockImplementation(() =>
-                    Promise.resolve({ data: mockCourseRecord, error: mockCourseRecord ? null : new Error('Not found') })
-                  ),
-                }),
-              }),
-            }),
-            update: vi.fn().mockReturnValue({
-              eq: vi.fn().mockReturnValue({
-                eq: vi.fn().mockImplementation(() => Promise.resolve({ error: mockUpdateError })),
-              }),
-            }),
-          }
+          const query: Record<string, unknown> = {}
+          query.select = vi.fn().mockReturnValue(query)
+          query.eq = vi.fn().mockReturnValue(query)
+          query.single = vi.fn().mockImplementation(() =>
+            Promise.resolve({ data: mockCourseRecord, error: mockCourseRecord ? null : new Error('Not found') })
+          )
+          query.update = vi.fn().mockReturnValue(query)
+          return query
         }
         if (table === 'marketplace_listings') {
-          return {
-            upsert: vi.fn().mockReturnValue({
-              select: vi.fn().mockReturnValue({
-                single: vi.fn().mockImplementation(() =>
-                  Promise.resolve({ data: mockListingRecord, error: mockUpsertError })
-                ),
-              }),
-            }),
-            update: vi.fn().mockReturnValue({
-              eq: vi.fn().mockReturnValue({
-                eq: vi.fn().mockImplementation(() => Promise.resolve({ error: mockUpdateError })),
-              }),
-            }),
-          }
+          const query: Record<string, unknown> = {}
+          query.select = vi.fn().mockReturnValue(query)
+          query.eq = vi.fn().mockReturnValue(query)
+          query.single = vi.fn().mockImplementation(() =>
+            Promise.resolve({ data: mockListingRecord, error: mockListingRecord ? null : new Error('Not found') })
+          )
+          query.maybeSingle = vi.fn().mockImplementation(() =>
+            Promise.resolve({ data: mockListingRecord, error: null })
+          )
+          query.upsert = vi.fn().mockReturnValue(query)
+          query.update = vi.fn().mockReturnValue(query)
+          return query
         }
         return {}
       }),
@@ -60,41 +52,62 @@ vi.mock('@/lib/supabase/server', () => ({
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: vi.fn().mockImplementation(() => ({
     from: vi.fn((table: string) => {
+      if (table === 'courses') {
+        const query: Record<string, unknown> = {}
+        query.select = vi.fn().mockReturnValue(query)
+        query.eq = vi.fn().mockReturnValue(query)
+        query.single = vi.fn().mockImplementation(() =>
+          Promise.resolve({ data: mockCourseRecord, error: mockCourseRecord ? null : new Error('Not found') })
+        )
+        query.update = vi.fn().mockReturnValue(query)
+        return query
+      }
       if (table === 'lessons') {
-        return {
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              eq: vi.fn().mockImplementation(() => {
-                const fakeLessons = Array.from({ length: mockLessonsCount }, (_, i) => ({
-                  id: i + 1,
-                  is_preview: i < mockPreviewCount,
-                }))
-                return Promise.resolve({ data: fakeLessons, error: null })
-              }),
-            }),
-          }),
+        const query: Record<string, unknown> = {}
+        query.select = vi.fn().mockReturnValue(query)
+        query.eq = vi.fn().mockReturnValue(query)
+        query.order = vi.fn().mockReturnValue(query)
+        query.then = (resolve: (val: unknown) => void) => {
+          const fakeLessons = Array.from({ length: mockLessonsCount }, (_, i) => ({
+            id: i + 1,
+            is_preview: i < mockPreviewCount,
+          }))
+          return resolve({ data: fakeLessons, error: null })
         }
+        return query
+      }
+      if (table === 'exercises' || table === 'exams') {
+        const query: Record<string, unknown> = {}
+        query.select = vi.fn().mockReturnValue(query)
+        query.eq = vi.fn().mockReturnValue(query)
+        query.then = (resolve: (val: unknown) => void) => resolve({ data: [], count: 1, error: null })
+        return query
       }
       if (table === 'marketplace_listings') {
-        return {
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              single: vi.fn().mockImplementation(() =>
-                Promise.resolve({ data: mockListingRecord, error: mockListingRecord ? null : new Error('Not found') })
-              ),
-            }),
-          }),
-          update: vi.fn().mockReturnValue({
-            eq: vi.fn().mockImplementation(() => Promise.resolve({ error: mockUpdateError })),
-          }),
-        }
+        const query: Record<string, unknown> = {}
+        query.select = vi.fn().mockReturnValue(query)
+        query.eq = vi.fn().mockReturnValue(query)
+        query.single = vi.fn().mockImplementation(() =>
+          Promise.resolve({ data: mockListingRecord, error: mockListingRecord ? null : new Error('Not found') })
+        )
+        query.maybeSingle = vi.fn().mockImplementation(() =>
+          Promise.resolve({ data: mockListingRecord, error: null })
+        )
+        query.upsert = vi.fn().mockReturnValue(query)
+        query.update = vi.fn().mockReturnValue(query)
+        return query
       }
-      if (table === 'courses') {
-        return {
-          update: vi.fn().mockReturnValue({
-            eq: vi.fn().mockImplementation(() => Promise.resolve({ error: null })),
-          }),
-        }
+      if (table === 'marketplace_review_snapshots' || table === 'marketplace_moderation_audit_log' || table === 'notifications' || table === 'user_notifications' || table === 'course_modules') {
+        const query: Record<string, unknown> = {}
+        query.select = vi.fn().mockReturnValue(query)
+        query.eq = vi.fn().mockReturnValue(query)
+        query.order = vi.fn().mockReturnValue(query)
+        query.limit = vi.fn().mockReturnValue(query)
+        query.single = vi.fn().mockResolvedValue({ data: { snapshot_id: 'snap-1' }, error: null })
+        query.maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null })
+        query.insert = vi.fn().mockReturnValue(query)
+        query.then = (resolve: (val: unknown) => void) => resolve({ data: [], error: null })
+        return query
       }
       return {}
     }),
@@ -107,6 +120,7 @@ describe('Marketplace Security, Approval Boundaries & Tenant Isolation', () => {
       course_id: 101,
       title: 'Advanced Operating Systems',
       description: 'Comprehensive OS design and kernel engineering.',
+      thumbnail_url: 'https://images.example.com/os.jpg',
       status: 'published',
       category_id: 1,
       learning_objectives: ['Kernel development', 'Memory management'],
@@ -126,8 +140,6 @@ describe('Marketplace Security, Approval Boundaries & Tenant Isolation', () => {
     }
     mockLessonsCount = 5
     mockPreviewCount = 1
-    mockUpsertError = null
-    mockUpdateError = null
     vi.clearAllMocks()
   })
 
@@ -153,7 +165,7 @@ describe('Marketplace Security, Approval Boundaries & Tenant Isolation', () => {
     })
 
     expect(result.success).toBe(false)
-    expect(result.error).toContain('Only published courses can be submitted')
+    expect(result.error).toContain('Institution Publication')
   })
 
   it('rejects marketplace submission if course has zero published lessons', async () => {
@@ -166,7 +178,7 @@ describe('Marketplace Security, Approval Boundaries & Tenant Isolation', () => {
     })
 
     expect(result.success).toBe(false)
-    expect(result.error).toContain('at least one published lesson')
+    expect(result.error).toContain('Curriculum Lessons')
   })
 
   it('super admin can approve marketplace listing and synchronizes review metadata', async () => {
@@ -190,7 +202,7 @@ describe('Marketplace Security, Approval Boundaries & Tenant Isolation', () => {
   })
 
   it('tenant instructor can withdraw their own listing from public marketplace', async () => {
-    const result = await withdrawMarketplaceListing(101, 'tenant-omega')
+    const result = await withdrawMarketplaceListing(101, 'tenant-omega', 'teacher-uuid-1')
 
     expect(result.success).toBe(true)
   })

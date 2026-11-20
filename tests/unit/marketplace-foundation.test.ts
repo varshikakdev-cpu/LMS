@@ -92,6 +92,7 @@ vi.mock('@/lib/supabase/server', () => ({
         const queryChain: Record<string, unknown> = {}
         queryChain.select = vi.fn().mockReturnValue(queryChain)
         queryChain.eq = vi.fn().mockReturnValue(queryChain)
+        queryChain.in = vi.fn().mockReturnValue(queryChain)
         queryChain.or = vi.fn().mockReturnValue(queryChain)
         queryChain.gte = vi.fn().mockReturnValue(queryChain)
         queryChain.gt = vi.fn().mockReturnValue(queryChain)

@@ -31,11 +31,11 @@ export async function getMarketplaceListings(
   const pageSize = Math.min(50, Math.max(1, params.pageSize || DEFAULT_PAGE_SIZE))
   const offset = (page - 1) * pageSize
 
-  // Build query on approved, published listings
+  // Build query on approved, published listings (including approved courses with revision pending)
   let query = supabase
     .from('marketplace_listings')
     .select('*', { count: 'exact' })
-    .eq('status', 'approved')
+    .in('status', ['approved', 'revision_pending'])
     .eq('is_published', true)
 
   // 1. Full-text / ilike search
@@ -145,7 +145,7 @@ export async function getMarketplaceListing(
   let query = supabase
     .from('marketplace_listings')
     .select('*')
-    .eq('status', 'approved')
+    .in('status', ['approved', 'revision_pending'])
     .eq('is_published', true)
 
   if (typeof slugOrId === 'number' || /^\d+$/.test(String(slugOrId))) {
@@ -202,7 +202,7 @@ export async function getFeaturedMarketplaceListings(limit = 6): Promise<Marketp
   const { data, error } = await supabase
     .from('marketplace_listings')
     .select('*')
-    .eq('status', 'approved')
+    .in('status', ['approved', 'revision_pending'])
     .eq('is_published', true)
     .order('featured', { ascending: false })
     .order('rating_count', { ascending: false })
