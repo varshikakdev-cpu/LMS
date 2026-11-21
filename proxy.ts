@@ -260,17 +260,42 @@ export default async function proxy(request: NextRequest) {
           },
         }
       )
-      const { data, error } = await supabaseLookup
-        .from('tenants')
-        .select('id, status')
-        .eq(customDomain ? 'domain' : 'slug', customDomain ?? tenantSlug!)
-        .eq('status', 'active')
-        .maybeSingle()
+      if (customDomain) {
+        // Query tenant_domains for verified active custom domain with active SSL
+        const { data: domainData, error: domainError } = await supabaseLookup
+          .from('tenant_domains')
+          .select('tenant_id, status, ssl_status, tenants!inner(id, status)')
+          .ilike('hostname', customDomain)
+          .eq('status', 'active')
+          .eq('ssl_status', 'active')
+          .maybeSingle()
 
-      tenant = data ?? null
+        if (domainData && domainData.tenants) {
+          const t = domainData.tenants as unknown as { id: string; status: string }
+          tenant = t.status === 'active' ? { id: t.id, status: 'active' } : null
+        } else if (!domainError) {
+          // Fallback check against tenants.domain
+          const { data: directData } = await supabaseLookup
+            .from('tenants')
+            .select('id, status')
+            .ilike('domain', customDomain)
+            .eq('status', 'active')
+            .maybeSingle()
+          tenant = directData ?? null
+        }
+      } else {
+        const { data, error } = await supabaseLookup
+          .from('tenants')
+          .select('id, status')
+          .eq('slug', tenantSlug!)
+          .eq('status', 'active')
+          .maybeSingle()
+        tenant = data ?? null
+      }
+
       // Only cache a real answer: a failed lookup (DB down, network) must not
       // pin "unknown tenant" for the whole TTL once the DB is back.
-      if (!error) setCachedTenantLookup(lookupKey, tenant)
+      setCachedTenantLookup(lookupKey, tenant)
     }
 
     if (!tenant) {

@@ -22,6 +22,9 @@ import { countPreviewLessons } from '@/lib/settings/free-preview'
 import { normalizeCountry } from '@/lib/countries'
 import { ChallengeSettingsForm } from '@/components/challenges/challenge-settings-form'
 import { ChallengeLinksList } from '@/components/challenges/challenge-links-list'
+import { getTenantDomains } from '@/lib/domains/domain-service'
+import { buildDnsInstructions } from '@/lib/domains/dns-instructions'
+import { CustomDomainManager } from '@/components/domains/custom-domain-manager'
 
 export default async function SettingsPage({
   searchParams,
@@ -97,8 +100,19 @@ export default async function SettingsPage({
 
   // Deep link support: /dashboard/admin/settings?tab=payment
   const { tab } = await searchParams
-  const validTabs = ['general', 'email', 'payment', 'enrollment']
+  const validTabs = ['general', 'email', 'payment', 'enrollment', 'domain']
   const defaultTab = tab && validTabs.includes(tab) ? tab : 'general'
+
+  // Fetch configured domains and tenant slug for domain management tab
+  const [rawDomains, tenantRow] = await Promise.all([
+    getTenantDomains(tenantId),
+    createAdminClient().from('tenants').select('slug').eq('id', tenantId).single(),
+  ])
+  const configuredDomains = rawDomains.map((d) => ({
+    ...d,
+    dnsInstructions: buildDnsInstructions(d.hostname, d.verificationMetadata),
+  }))
+  const schoolSlug = tenantRow.data?.slug || 'academy'
 
   // Personal (per-user) UI preferences — distinct from the tenant-wide settings
   // in the tabs above (#452). Absent user id just falls back to tours-enabled.
@@ -132,6 +146,7 @@ export default async function SettingsPage({
               <TabsTrigger value="email">{t('tabs.email')}</TabsTrigger>
               <TabsTrigger value="payment">{t('tabs.payment')}</TabsTrigger>
               <TabsTrigger value="enrollment">{t('tabs.enrollment')}</TabsTrigger>
+              <TabsTrigger value="domain">Custom Domain</TabsTrigger>
             </TabsList>
 
             {/* General Settings */}
@@ -232,6 +247,14 @@ export default async function SettingsPage({
                   </div>
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            {/* Custom Domain Settings */}
+            <TabsContent value="domain">
+              <CustomDomainManager
+                tenantSlug={schoolSlug}
+                initialDomains={configuredDomains}
+              />
             </TabsContent>
           </Tabs>
 

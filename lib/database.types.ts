@@ -8903,6 +8903,101 @@ export type Database = {
           }
         ]
       }
+      tenant_domains: {
+        Row: {
+          created_at: string
+          dns_status: 'pending' | 'verified' | 'failed'
+          domain_type: 'custom' | 'subdomain'
+          failure_reason: string | null
+          hostname: string
+          id: string
+          is_primary: boolean
+          last_verified_at: string | null
+          ownership_status: 'pending' | 'verified' | 'failed'
+          provider: 'cloudflare_saas' | 'mock'
+          provider_custom_hostname_id: string | null
+          ssl_status: 'pending_validation' | 'initializing' | 'active' | 'failed' | 'expired'
+          status:
+            | 'requested'
+            | 'pending_ownership'
+            | 'pending_dns'
+            | 'pending_certificate'
+            | 'ready'
+            | 'active'
+            | 'failed'
+            | 'suspended'
+            | 'removing'
+            | 'removed'
+          tenant_id: string
+          updated_at: string
+          verification_metadata: Json
+        }
+        Insert: {
+          created_at?: string
+          dns_status?: 'pending' | 'verified' | 'failed'
+          domain_type?: 'custom' | 'subdomain'
+          failure_reason?: string | null
+          hostname: string
+          id?: string
+          is_primary?: boolean
+          last_verified_at?: string | null
+          ownership_status?: 'pending' | 'verified' | 'failed'
+          provider?: 'cloudflare_saas' | 'mock'
+          provider_custom_hostname_id?: string | null
+          ssl_status?: 'pending_validation' | 'initializing' | 'active' | 'failed' | 'expired'
+          status?:
+            | 'requested'
+            | 'pending_ownership'
+            | 'pending_dns'
+            | 'pending_certificate'
+            | 'ready'
+            | 'active'
+            | 'failed'
+            | 'suspended'
+            | 'removing'
+            | 'removed'
+          tenant_id: string
+          updated_at?: string
+          verification_metadata?: Json
+        }
+        Update: {
+          created_at?: string
+          dns_status?: 'pending' | 'verified' | 'failed'
+          domain_type?: 'custom' | 'subdomain'
+          failure_reason?: string | null
+          hostname?: string
+          id?: string
+          is_primary?: boolean
+          last_verified_at?: string | null
+          ownership_status?: 'pending' | 'verified' | 'failed'
+          provider?: 'cloudflare_saas' | 'mock'
+          provider_custom_hostname_id?: string | null
+          ssl_status?: 'pending_validation' | 'initializing' | 'active' | 'failed' | 'expired'
+          status?:
+            | 'requested'
+            | 'pending_ownership'
+            | 'pending_dns'
+            | 'pending_certificate'
+            | 'ready'
+            | 'active'
+            | 'failed'
+            | 'suspended'
+            | 'removing'
+            | 'removed'
+          tenant_id?: string
+          updated_at?: string
+          verification_metadata?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_domains_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       ticket_messages: {
         Row: {
           created_at: string | null
