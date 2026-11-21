@@ -21,6 +21,8 @@ import { ActivityFeed, type ActivityEvent } from '@/components/admin/dashboard/a
 import { ShareSchool } from '@/components/admin/dashboard/share-school'
 import { DraftsNudge } from '@/components/admin/dashboard/drafts-nudge'
 import { PlanFooter } from '@/components/admin/dashboard/plan-footer'
+import { getInstitutionSeatUtilization } from '@/lib/institution/institution-service'
+import { SeatUtilizationWidget } from '@/components/institution/seat-utilization-widget'
 
 const DAY_MS = 86_400_000
 /**
@@ -91,6 +93,7 @@ export default async function AdminDashboardPage({
     uiState,
     joinUrl,
     aiEnabled,
+    seatUtilization,
   ] = await Promise.all([
     supabase.from('tenant_users').select('*', { count: 'exact', head: true }).eq('tenant_id', tenantId).eq('status', 'active'),
     supabase.from('courses').select('*', { count: 'exact', head: true }).eq('tenant_id', tenantId),
@@ -170,6 +173,7 @@ export default async function AdminDashboardPage({
     getUiState(userId),
     getSchoolJoinUrl(),
     getTenantAiEnabled(),
+    getInstitutionSeatUtilization(tenantId),
   ])
 
   const totalUsers = checked('members count', members).count
@@ -473,6 +477,7 @@ export default async function AdminDashboardPage({
           <ActivityFeed locale={locale} events={events} hadError={activityError} />
         </div>
         <aside className="space-y-4 lg:col-span-4">
+          <SeatUtilizationWidget seats={seatUtilization} />
           <ShareSchool
             joinUrl={joinUrl}
             siteUrl={siteUrl}

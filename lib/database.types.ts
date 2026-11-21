@@ -8752,19 +8752,28 @@ export type Database = {
           billing_mode: string
           billing_period_end: string | null
           billing_status: string | null
+          brand_font: string | null
+          brand_primary: string | null
+          brand_secondary: string | null
           comped_at: string | null
           comped_by: string | null
           comped_notice_sent: Json
           comped_reason: string | null
           comped_until: string | null
+          contact_email: string | null
+          contact_phone: string | null
           country: string | null
           created_at: string | null
+          departments: Json
+          description: string | null
           domain: string | null
           fee_percent_override: number | null
           id: string
           logo_url: string | null
           name: string
+          onboarding_step: string
           plan: string | null
+          seat_quota: number
           slug: string
           status: string | null
           stripe_account_id: string | null
@@ -8779,19 +8788,28 @@ export type Database = {
           billing_mode?: string
           billing_period_end?: string | null
           billing_status?: string | null
+          brand_font?: string | null
+          brand_primary?: string | null
+          brand_secondary?: string | null
           comped_at?: string | null
           comped_by?: string | null
           comped_notice_sent?: Json
           comped_reason?: string | null
           comped_until?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
           country?: string | null
           created_at?: string | null
+          departments?: Json
+          description?: string | null
           domain?: string | null
           fee_percent_override?: number | null
           id?: string
           logo_url?: string | null
           name: string
+          onboarding_step?: string
           plan?: string | null
+          seat_quota?: number
           slug: string
           status?: string | null
           stripe_account_id?: string | null
@@ -8806,19 +8824,28 @@ export type Database = {
           billing_mode?: string
           billing_period_end?: string | null
           billing_status?: string | null
+          brand_font?: string | null
+          brand_primary?: string | null
+          brand_secondary?: string | null
           comped_at?: string | null
           comped_by?: string | null
           comped_notice_sent?: Json
           comped_reason?: string | null
           comped_until?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
           country?: string | null
           created_at?: string | null
+          departments?: Json
+          description?: string | null
           domain?: string | null
           fee_percent_override?: number | null
           id?: string
           logo_url?: string | null
           name?: string
+          onboarding_step?: string
           plan?: string | null
+          seat_quota?: number
           slug?: string
           status?: string | null
           stripe_account_id?: string | null
@@ -8828,6 +8855,53 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      tenant_audit_logs: {
+        Row: {
+          action: string
+          actor_email: string | null
+          actor_id: string | null
+          created_at: string
+          details: Json
+          id: string
+          ip_address: string | null
+          resource_id: string | null
+          resource_type: string
+          tenant_id: string
+        }
+        Insert: {
+          action: string
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          id?: string
+          ip_address?: string | null
+          resource_id?: string | null
+          resource_type: string
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          id?: string
+          ip_address?: string | null
+          resource_id?: string | null
+          resource_type?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_audit_logs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       ticket_messages: {
         Row: {

@@ -4,6 +4,7 @@ import { invitationTemplate } from '@/lib/email/templates/invitation'
 import { getSchoolBrand } from '@/lib/themes/school-brand'
 import { getTenantSiteUrl } from '@/lib/platform/tenant-site-url'
 import { generateInviteToken, withInviteToken } from '@/lib/tenant/invitation-token'
+import { recordInstitutionAuditEvent } from '@/lib/institution/institution-service'
 
 /** How long an invitation link stays valid (`tenant_invitations.expires_at`). */
 export const INVITATION_TTL_DAYS = 14
@@ -77,6 +78,21 @@ export async function issueInvitation({
     .eq('status', 'pending')
     .maybeSingle()
 
+  // Pre-check seat quota before allocating a new pending seat
+  if (!existingInvite) {
+    const [tenantRes, activeCountRes, pendingCountRes] = await Promise.all([
+      admin.from('tenants').select('seat_quota').eq('id', tenantId).single(),
+      admin.from('tenant_users').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).eq('status', 'active'),
+      admin.from('tenant_invitations').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).eq('status', 'pending'),
+    ])
+    const quota = Math.max(1, tenantRes.data?.seat_quota ?? 50)
+    const active = activeCountRes.count ?? 0
+    const pending = pendingCountRes.count ?? 0
+    if (active + pending >= quota) {
+      return { ok: false, error: 'Seat quota reached for this institution', emailSent: false, joinUrl: '' }
+    }
+  }
+
   // The partial unique index (tenant_id, email) WHERE pending still guards a
   // concurrent insert.
   const { error: writeError } = existingInvite
@@ -97,8 +113,20 @@ export async function issueInvitation({
 
   if (writeError) {
     console.error('Failed to create invitation:', writeError)
-    return { ok: false, error: 'Failed to create invitation', emailSent: false, joinUrl: '' }
+    const errorMsg =
+      writeError.message?.includes('tenant_seat_quota_exceeded') || writeError.code === '54000'
+        ? 'Seat quota reached for this institution'
+        : 'Failed to create invitation'
+    return { ok: false, error: errorMsg, emailSent: false, joinUrl: '' }
   }
+
+  void recordInstitutionAuditEvent({
+    tenantId,
+    actorId: invitedBy,
+    action: 'staff.invited',
+    resourceType: 'invitation',
+    details: { email: normalizedEmail, role },
+  })
 
   const { data: tenant } = await admin.from('tenants').select('name, slug, domain').eq('id', tenantId).single()
   const joinUrl = withInviteToken(await buildJoinUrl(tenant?.slug, tenant?.domain), token)

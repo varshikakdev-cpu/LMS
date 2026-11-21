@@ -36,6 +36,19 @@ export const RESERVED_SLUGS: readonly string[] = [
   'docs',
   'blog',
   'help',
+  'marketplace',
+  'billing',
+  'root',
+  'portal',
+  'internal',
+  'sysadmin',
+  'oauth',
+  'webhook',
+  'webhooks',
+  'security',
+  'checkout',
+  'terms',
+  'privacy',
 ]
 
 const SLUG_SHAPE = /^[a-z0-9]+(-[a-z0-9]+)*$/

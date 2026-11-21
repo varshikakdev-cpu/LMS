@@ -9,6 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { hasPlanFeature } from '@/lib/plans/server'
 import { getUserRole } from '@/lib/supabase/get-user-role'
 import { getCurrentTenantId } from '@/lib/supabase/tenant'
+import { getInstitutionOverview } from '@/lib/institution/institution-service'
+import { InstitutionBrandingCard } from '@/components/institution/institution-branding-card'
 
 export default async function AppearancePage() {
   const role = await getUserRole()
@@ -17,7 +19,7 @@ export default async function AppearancePage() {
   }
 
   const tenantId = await getCurrentTenantId()
-  const [t, tSettings, tBreadcrumbs, stored, settingsResult, customBranding] = await Promise.all([
+  const [t, tSettings, tBreadcrumbs, stored, settingsResult, customBranding, institutionOverview] = await Promise.all([
     getTranslations('dashboard.admin.appearance'),
     getTranslations('dashboard.admin.settings'),
     getTranslations('dashboard.admin.breadcrumbs'),
@@ -27,6 +29,7 @@ export default async function AppearancePage() {
     // a custom hex is `custom_branding` (Business+), so this decides whether
     // the picker offers the hex field or the upgrade nudge.
     hasPlanFeature(tenantId, 'custom_branding'),
+    getInstitutionOverview(tenantId),
   ])
   const settings = settingsResult.success ? settingsResult.data : null
 
@@ -49,6 +52,10 @@ export default async function AppearancePage() {
       </header>
 
       <main className="mx-auto container flex flex-col gap-8 px-4 py-6 sm:px-6 lg:px-8">
+        {institutionOverview && (
+          <InstitutionBrandingCard initialBranding={institutionOverview.branding} />
+        )}
+
         <ThemeKitPicker stored={stored} customBranding={customBranding} variant="admin" />
 
         {settings && (
