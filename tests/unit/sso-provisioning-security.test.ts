@@ -72,7 +72,7 @@ describe('SSO Authoritative Identity Mapping & Provisioning Security (Milestone 
     it('allows access for existing active member and preserves authoritative role', async () => {
       vi.mocked(createAdminClient).mockReturnValue(
         createMockAdmin({
-          tenant: { id: tenantId, status: 'active', max_seats: 50 },
+          tenant: { id: tenantId, status: 'active', seat_quota: 50 },
           ssoProvider: { id: 'prov-1', tenant_id: tenantId, status: 'active', provisioning_policy: 'invitation_only' },
           membership: { id: 'mem-1', role: 'teacher', status: 'active' },
         }) as unknown as ReturnType<typeof createAdminClient>
@@ -90,7 +90,7 @@ describe('SSO Authoritative Identity Mapping & Provisioning Security (Milestone 
     it('denies access to suspended/revoked institution members (Cannot bypass ban via SSO)', async () => {
       vi.mocked(createAdminClient).mockReturnValue(
         createMockAdmin({
-          tenant: { id: tenantId, status: 'active', max_seats: 50 },
+          tenant: { id: tenantId, status: 'active', seat_quota: 50 },
           ssoProvider: { id: 'prov-1', tenant_id: tenantId, status: 'active', provisioning_policy: 'jit_student' },
           membership: { id: 'mem-banned', role: 'student', status: 'suspended' }, // Banned member
         }) as unknown as ReturnType<typeof createAdminClient>
@@ -121,7 +121,7 @@ describe('SSO Authoritative Identity Mapping & Provisioning Security (Milestone 
     it('denies access when user has no pre-existing invitation or membership', async () => {
       vi.mocked(createAdminClient).mockReturnValue(
         createMockAdmin({
-          tenant: { id: tenantId, status: 'active', max_seats: 50 },
+          tenant: { id: tenantId, status: 'active', seat_quota: 50 },
           ssoProvider: { id: 'prov-1', tenant_id: tenantId, status: 'active', provisioning_policy: 'invitation_only' },
           membership: null,
           invite: null,
@@ -139,7 +139,7 @@ describe('SSO Authoritative Identity Mapping & Provisioning Security (Milestone 
     it('consumes invitation and provisions user with invited role', async () => {
       vi.mocked(createAdminClient).mockReturnValue(
         createMockAdmin({
-          tenant: { id: tenantId, status: 'active', max_seats: 50 },
+          tenant: { id: tenantId, status: 'active', seat_quota: 50 },
           ssoProvider: { id: 'prov-1', tenant_id: tenantId, status: 'active', provisioning_policy: 'invitation_only' },
           membership: null,
           invite: { id: 'invite-99', role: 'teacher', status: 'pending', expires_at: new Date(Date.now() + 86400000).toISOString() },
@@ -161,7 +161,7 @@ describe('SSO Authoritative Identity Mapping & Provisioning Security (Milestone 
     it('denies JIT provisioning when seat quota is exceeded', async () => {
       vi.mocked(createAdminClient).mockReturnValue(
         createMockAdmin({
-          tenant: { id: tenantId, status: 'active', max_seats: 25 },
+          tenant: { id: tenantId, status: 'active', seat_quota: 25 },
           ssoProvider: { id: 'prov-1', tenant_id: tenantId, status: 'active', provisioning_policy: 'jit_student' },
           membership: null,
           memberCount: 25, // At capacity
@@ -179,7 +179,7 @@ describe('SSO Authoritative Identity Mapping & Provisioning Security (Milestone 
     it('provisions user as student when seat quota has capacity (JIT strictly student role)', async () => {
       vi.mocked(createAdminClient).mockReturnValue(
         createMockAdmin({
-          tenant: { id: tenantId, status: 'active', max_seats: 50 },
+          tenant: { id: tenantId, status: 'active', seat_quota: 50 },
           ssoProvider: { id: 'prov-1', tenant_id: tenantId, status: 'active', provisioning_policy: 'jit_student' },
           membership: null,
           memberCount: 10, // Capacity available

@@ -27,6 +27,8 @@ import { buildDnsInstructions } from '@/lib/domains/dns-instructions'
 import { CustomDomainManager } from '@/components/domains/custom-domain-manager'
 import { getTenantSsoProviders, getSpMetadata } from '@/lib/sso/sso-service'
 import { SsoSettingsTab } from '@/components/sso/sso-settings-tab'
+import { getTenantAuditEvents } from '@/lib/audit/audit-service'
+import { AuditLogViewer } from '@/components/audit/audit-log-viewer'
 
 export default async function SettingsPage({
   searchParams,
@@ -102,14 +104,15 @@ export default async function SettingsPage({
 
   // Deep link support: /dashboard/admin/settings?tab=payment
   const { tab } = await searchParams
-  const validTabs = ['general', 'email', 'payment', 'enrollment', 'domain', 'sso']
+  const validTabs = ['general', 'email', 'payment', 'enrollment', 'domain', 'sso', 'audit']
   const defaultTab = tab && validTabs.includes(tab) ? tab : 'general'
 
-  // Fetch configured domains, SSO providers, and tenant slug
-  const [rawDomains, tenantRow, ssoProviders] = await Promise.all([
+  // Fetch configured domains, SSO providers, audit events, and tenant slug
+  const [rawDomains, tenantRow, ssoProviders, auditEventsData] = await Promise.all([
     getTenantDomains(tenantId),
     createAdminClient().from('tenants').select('slug').eq('id', tenantId).single(),
     getTenantSsoProviders(tenantId),
+    getTenantAuditEvents(tenantId, { limit: 25 }).catch(() => ({ events: [], total: 0, hasMore: false })),
   ])
   const configuredDomains = rawDomains.map((d) => ({
     ...d,
@@ -152,6 +155,7 @@ export default async function SettingsPage({
               <TabsTrigger value="enrollment">{t('tabs.enrollment')}</TabsTrigger>
               <TabsTrigger value="domain">Custom Domain</TabsTrigger>
               <TabsTrigger value="sso">Single Sign-On (SSO)</TabsTrigger>
+              <TabsTrigger value="audit">Audit & Compliance</TabsTrigger>
             </TabsList>
 
             {/* General Settings */}
@@ -267,6 +271,15 @@ export default async function SettingsPage({
               <SsoSettingsTab
                 initialProviders={ssoProviders}
                 spMetadata={spMetadata}
+              />
+            </TabsContent>
+
+            {/* Audit & Compliance Settings */}
+            <TabsContent value="audit">
+              <AuditLogViewer
+                initialEvents={auditEventsData.events}
+                initialTotal={auditEventsData.total}
+                tenantId={tenantId}
               />
             </TabsContent>
           </Tabs>

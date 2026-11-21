@@ -9066,6 +9066,215 @@ export type Database = {
           }
         ]
       }
+      enterprise_audit_events: {
+        Row: {
+          action: string
+          actor_email: string | null
+          actor_id: string | null
+          actor_type: 'user' | 'admin' | 'super_admin' | 'system'
+          category: 'auth' | 'identity' | 'domain' | 'course' | 'assessment' | 'credential' | 'security' | 'billing' | 'admin'
+          classification: 'confidential' | 'internal' | 'public'
+          correlation_id: string | null
+          created_at: string
+          details: Json
+          id: string
+          integrity_hash: string
+          ip_address: string | null
+          outcome: 'success' | 'failure' | 'denied'
+          previous_hash: string | null
+          reason: string | null
+          resource_id: string | null
+          resource_type: string
+          schema_version: number
+          sequence_number: number
+          source_component: string
+          tenant_id: string
+          trace_id: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          action: string
+          actor_email?: string | null
+          actor_id?: string | null
+          actor_type?: 'user' | 'admin' | 'super_admin' | 'system'
+          category: 'auth' | 'identity' | 'domain' | 'course' | 'assessment' | 'credential' | 'security' | 'billing' | 'admin'
+          classification?: 'confidential' | 'internal' | 'public'
+          correlation_id?: string | null
+          created_at?: string
+          details?: Json
+          id?: string
+          integrity_hash: string
+          ip_address?: string | null
+          outcome?: 'success' | 'failure' | 'denied'
+          previous_hash?: string | null
+          reason?: string | null
+          resource_id?: string | null
+          resource_type: string
+          schema_version?: number
+          sequence_number?: number
+          source_component?: string
+          tenant_id: string
+          trace_id?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          action?: string
+          actor_email?: string | null
+          actor_id?: string | null
+          actor_type?: 'user' | 'admin' | 'super_admin' | 'system'
+          category?: 'auth' | 'identity' | 'domain' | 'course' | 'assessment' | 'credential' | 'security' | 'billing' | 'admin'
+          classification?: 'confidential' | 'internal' | 'public'
+          correlation_id?: string | null
+          created_at?: string
+          details?: Json
+          id?: string
+          integrity_hash?: string
+          ip_address?: string | null
+          outcome?: 'success' | 'failure' | 'denied'
+          previous_hash?: string | null
+          reason?: string | null
+          resource_id?: string | null
+          resource_type?: string
+          schema_version?: number
+          sequence_number?: number
+          source_component?: string
+          tenant_id?: string
+          trace_id?: string | null
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enterprise_audit_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      tenant_siem_destinations: {
+        Row: {
+          auth_secret_encrypted: string | null
+          auth_type: 'bearer_token' | 'api_key' | 'basic' | 'none'
+          created_at: string
+          destination_type: 'https_webhook' | 'opentelemetry' | 'splunk_hec' | 'sentinel' | 'elastic'
+          endpoint_url: string
+          failure_count: number
+          id: string
+          last_delivery_at: string | null
+          last_error: string | null
+          name: string
+          selected_categories: string[]
+          signing_secret: string
+          status: 'active' | 'disabled' | 'failing'
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          auth_secret_encrypted?: string | null
+          auth_type?: 'bearer_token' | 'api_key' | 'basic' | 'none'
+          created_at?: string
+          destination_type?: 'https_webhook' | 'opentelemetry' | 'splunk_hec' | 'sentinel' | 'elastic'
+          endpoint_url: string
+          failure_count?: number
+          id?: string
+          last_delivery_at?: string | null
+          last_error?: string | null
+          name: string
+          selected_categories?: string[]
+          signing_secret?: string
+          status?: 'active' | 'disabled' | 'failing'
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          auth_secret_encrypted?: string | null
+          auth_type?: 'bearer_token' | 'api_key' | 'basic' | 'none'
+          created_at?: string
+          destination_type?: 'https_webhook' | 'opentelemetry' | 'splunk_hec' | 'sentinel' | 'elastic'
+          endpoint_url?: string
+          failure_count?: number
+          id?: string
+          last_delivery_at?: string | null
+          last_error?: string | null
+          name?: string
+          selected_categories?: string[]
+          signing_secret?: string
+          status?: 'active' | 'disabled' | 'failing'
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_siem_destinations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      tenant_siem_export_queue: {
+        Row: {
+          attempts: number
+          created_at: string
+          delivered_at: string | null
+          destination_id: string
+          event_id: string
+          id: string
+          last_error: string | null
+          next_retry_at: string
+          status: 'pending' | 'delivered' | 'retry' | 'dead_letter'
+          tenant_id: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          delivered_at?: string | null
+          destination_id: string
+          event_id: string
+          id?: string
+          last_error?: string | null
+          next_retry_at?: string
+          status?: 'pending' | 'delivered' | 'retry' | 'dead_letter'
+          tenant_id: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          delivered_at?: string | null
+          destination_id?: string
+          event_id?: string
+          id?: string
+          last_error?: string | null
+          next_retry_at?: string
+          status?: 'pending' | 'delivered' | 'retry' | 'dead_letter'
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_siem_export_queue_destination_id_fkey"
+            columns: ["destination_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_siem_destinations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_siem_export_queue_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "enterprise_audit_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_siem_export_queue_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       ticket_messages: {
         Row: {
           created_at: string | null

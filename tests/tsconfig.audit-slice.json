@@ -1,0 +1,33 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "incremental": false,
+    "plugins": []
+  },
+  "include": [
+    "../next-env.d.ts",
+    "../lib/audit/types.ts",
+    "../lib/audit/privacy-filter.ts",
+    "../lib/audit/ssrf-validator.ts",
+    "../lib/audit/integrity-hasher.ts",
+    "../lib/audit/audit-service.ts",
+    "../lib/audit/siem-service.ts",
+    "../lib/audit/siem-dispatcher.ts",
+    "../components/audit/audit-log-viewer.tsx",
+    "../app/api/audit/events/route.ts",
+    "../app/api/audit/events/[id]/verify/route.ts",
+    "../app/api/audit/export/route.ts",
+    "../app/api/audit/siem/route.ts",
+    "../app/api/audit/siem/[id]/route.ts",
+    "../app/api/audit/siem/[id]/test/route.ts",
+    "../app/api/audit/siem/queue/route.ts",
+    "../app/[locale]/dashboard/admin/settings/page.tsx",
+    "../lib/institution/institution-service.ts",
+    "../lib/sso/provisioning-service.ts",
+    "../tests/unit/audit-privacy-sanitization.test.ts",
+    "../tests/unit/audit-integrity-chaining.test.ts",
+    "../tests/unit/audit-ssrf-validation.test.ts",
+    "../tests/unit/audit-siem-delivery-queue.test.ts",
+    "../tests/playwright/enterprise-audit-siem.spec.ts"
+  ]
+}

@@ -1,4 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { recordEnterpriseAuditEvent } from '@/lib/audit/audit-service'
+import type { AuditCategory } from '@/lib/audit/types'
 import {
   isValidHexColor,
   isSafeAssetUrl,
@@ -92,6 +94,49 @@ export async function recordInstitutionAuditEvent(params: {
       console.error('[audit-log] Failed to insert audit event:', error.message)
       return null
     }
+
+    // Mirror to canonical enterprise audit logs
+    try {
+      let category: AuditCategory = 'admin'
+      const lowerAction = params.action.toLowerCase()
+      if (lowerAction.includes('auth.') || lowerAction.includes('login')) {
+        category = 'auth'
+      } else if (lowerAction.includes('sso.') || lowerAction.includes('identity')) {
+        category = 'identity'
+      } else if (lowerAction.includes('domain.')) {
+        category = 'domain'
+      } else if (lowerAction.includes('course.')) {
+        category = 'course'
+      } else if (lowerAction.includes('exam.') || lowerAction.includes('grade.') || lowerAction.includes('assessment.')) {
+        category = 'assessment'
+      } else if (lowerAction.includes('cert.') || lowerAction.includes('credential.') || lowerAction.includes('badge.')) {
+        category = 'credential'
+      } else if (lowerAction.includes('ban') || lowerAction.includes('role') || lowerAction.includes('security.')) {
+        category = 'security'
+      } else if (lowerAction.includes('billing.') || lowerAction.includes('quota.')) {
+        category = 'billing'
+      }
+
+      await recordEnterpriseAuditEvent({
+        tenantId: params.tenantId,
+        category,
+        action: params.action,
+        actorId: params.actorId,
+        actorEmail: params.actorEmail,
+        actorType: 'admin',
+        resourceType: params.resourceType,
+        resourceId: params.resourceId,
+        outcome: 'success',
+        sourceComponent: 'institution_service',
+        details: params.details,
+        ipAddress: params.ipAddress,
+      }).catch((mirrorErr) => {
+        console.error('[audit-log] Failed to mirror enterprise audit event:', mirrorErr)
+      })
+    } catch {
+      // Non-blocking mirror
+    }
+
     return data?.id ?? null
   } catch (err) {
     console.error('[audit-log] Unexpected error inserting audit log:', err)

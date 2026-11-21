@@ -28,7 +28,7 @@ export async function handleSsoUserProvisioning(
   // 1. Verify tenant is active
   const { data: tenant, error: tenantError } = await admin
     .from('tenants')
-    .select('id, status, max_seats')
+    .select('id, status, seat_quota')
     .eq('id', tenantId)
     .single()
 
@@ -165,7 +165,8 @@ export async function handleSsoUserProvisioning(
     }
 
     const currentSeats = currentMemberCount ?? 0
-    const maxSeats = tenant.max_seats ?? 50
+    const tenantRecord = tenant as unknown as { seat_quota?: number; max_seats?: number }
+    const maxSeats = tenantRecord.seat_quota ?? tenantRecord.max_seats ?? 50
 
     if (currentSeats >= maxSeats) {
       await recordInstitutionAuditEvent({
