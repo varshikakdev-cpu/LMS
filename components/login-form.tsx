@@ -17,7 +17,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, Shield } from 'lucide-react'
 import {
   InputGroup,
   InputGroupInput,
@@ -40,6 +40,7 @@ export function LoginForm({ className, tenantId, ...props }: LoginFormProps) {
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [isSocialLoading, setIsSocialLoading] = useState(false)
+  const [isSsoLoading, setIsSsoLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const router = useRouter()
   const analytics = useAnalytics()
@@ -150,6 +151,30 @@ export function LoginForm({ className, tenantId, ...props }: LoginFormProps) {
     }
   }
 
+  const handleSsoLogin = async () => {
+    setIsSsoLoading(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/auth/sso/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tenantId,
+          redirectTo: nextPath || '/dashboard/student',
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || 'Failed to initiate Single Sign-On')
+      }
+      window.location.href = data.url
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : t('common.error')
+      setError(message)
+      setIsSsoLoading(false)
+    }
+  }
+
   return (
     <div className={cn('flex flex-col gap-6', className)} {...props}>
       <Card>
@@ -158,6 +183,31 @@ export function LoginForm({ className, tenantId, ...props }: LoginFormProps) {
           <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
         <CardContent>
+          {tenantId && tenantId !== '00000000-0000-0000-0000-000000000001' && (
+            <div className="mb-6 space-y-4">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full flex items-center justify-center gap-2 border-primary/20 hover:border-primary"
+                disabled={isLoading || isSocialLoading || isSsoLoading}
+                onClick={handleSsoLogin}
+                data-testid="login-sso-button"
+              >
+                <Shield className="w-4 h-4 text-primary" />
+                {isSsoLoading ? 'Connecting to SSO...' : 'Sign in with Institutional SSO'}
+              </Button>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-2 text-muted-foreground">{t('orContinueWith')}</span>
+                </div>
+              </div>
+            </div>
+          )}
+
           <form onSubmit={handleLogin}>
             <div className="flex flex-col gap-6">
               <div className="grid gap-2">

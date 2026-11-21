@@ -8998,6 +8998,74 @@ export type Database = {
           }
         ]
       }
+      tenant_sso_providers: {
+        Row: {
+          attribute_mapping: Json
+          created_at: string
+          created_by: string | null
+          email_domains: string[]
+          failure_reason: string | null
+          id: string
+          issuer: string
+          last_verified_at: string | null
+          metadata_url: string | null
+          metadata_xml: string | null
+          protocol_type: 'saml' | 'oidc'
+          provider_id: string | null
+          provider_name: string
+          provisioning_policy: 'invitation_only' | 'jit_student'
+          status: 'requested' | 'pending_approval' | 'active' | 'disabled' | 'failed' | 'removed'
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          attribute_mapping?: Json
+          created_at?: string
+          created_by?: string | null
+          email_domains?: string[]
+          failure_reason?: string | null
+          id?: string
+          issuer: string
+          last_verified_at?: string | null
+          metadata_url?: string | null
+          metadata_xml?: string | null
+          protocol_type?: 'saml' | 'oidc'
+          provider_id?: string | null
+          provider_name: string
+          provisioning_policy?: 'invitation_only' | 'jit_student'
+          status?: 'requested' | 'pending_approval' | 'active' | 'disabled' | 'failed' | 'removed'
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          attribute_mapping?: Json
+          created_at?: string
+          created_by?: string | null
+          email_domains?: string[]
+          failure_reason?: string | null
+          id?: string
+          issuer?: string
+          last_verified_at?: string | null
+          metadata_url?: string | null
+          metadata_xml?: string | null
+          protocol_type?: 'saml' | 'oidc'
+          provider_id?: string | null
+          provider_name?: string
+          provisioning_policy?: 'invitation_only' | 'jit_student'
+          status?: 'requested' | 'pending_approval' | 'active' | 'disabled' | 'failed' | 'removed'
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_sso_providers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       ticket_messages: {
         Row: {
           created_at: string | null

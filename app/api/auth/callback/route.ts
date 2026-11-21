@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import { getCurrentTenantId } from '@/lib/supabase/tenant'
 import { getSafeNextPath } from '@/lib/auth/safe-next-path'
 import { joinSchoolPath } from '@/lib/auth/route-access'
+import { handleSsoUserProvisioning } from '@/lib/sso/provisioning-service'
+import { getActiveSsoProviderForTenant } from '@/lib/sso/sso-service'
 
 /** Single-tenant fallback: the platform itself, which nobody is enrolled into. */
 const DEFAULT_TENANT_ID = '00000000-0000-0000-0000-000000000001'
@@ -52,18 +54,35 @@ export async function GET(request: Request) {
         // joined silently and who is asked.
         const tenantId = await getCurrentTenantId()
         if (tenantId !== DEFAULT_TENANT_ID) {
-          // RLS lets a user read their own rows in any tenant ("Users can view
-          // own memberships"), so this is reliable even before the claim exists.
-          const { data: membership } = await supabase
-            .from('tenant_users')
-            .select('id')
-            .eq('user_id', session.user.id)
-            .eq('tenant_id', tenantId)
-            .eq('status', 'active')
-            .maybeSingle()
+          // Check if this tenant has an active SSO provider
+          const activeSso = await getActiveSsoProviderForTenant(tenantId)
+          if (activeSso) {
+            const ssoResult = await handleSsoUserProvisioning(tenantId, {
+              userId: session.user.id,
+              email: session.user.email || '',
+              firstName: session.user.user_metadata?.first_name,
+              lastName: session.user.user_metadata?.last_name,
+            })
 
-          if (!membership) {
-            return NextResponse.redirect(`${origin}${joinSchoolPath(next)}`)
+            if (!ssoResult.ok) {
+              const errCode = ssoResult.error || 'sso_not_provisioned'
+              return NextResponse.redirect(`${origin}/auth/error?error=${encodeURIComponent(errCode)}`)
+            }
+          } else {
+            // Non-SSO tenant join flow
+            // RLS lets a user read their own rows in any tenant ("Users can view
+            // own memberships"), so this is reliable even before the claim exists.
+            const { data: membership } = await supabase
+              .from('tenant_users')
+              .select('id')
+              .eq('user_id', session.user.id)
+              .eq('tenant_id', tenantId)
+              .eq('status', 'active')
+              .maybeSingle()
+
+            if (!membership) {
+              return NextResponse.redirect(`${origin}${joinSchoolPath(next)}`)
+            }
           }
         }
 
