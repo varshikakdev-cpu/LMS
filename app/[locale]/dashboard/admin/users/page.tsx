@@ -1,10 +1,12 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
+import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   IconUser,
   IconShield,
+  IconFileSpreadsheet,
 } from '@tabler/icons-react'
 import { UsersTable } from '@/components/admin/users-table'
 import { InviteUserDialog } from '@/components/admin/invite-user-dialog'
@@ -85,7 +87,16 @@ export default async function AdminUsersPage() {
           <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">{t('description')}</p>
         </div>
-        <InviteUserDialog joinUrl={joinUrl} />
+        <div className="flex items-center gap-2">
+          <Link
+            href="/dashboard/admin/onboarding"
+            className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-medium rounded-md border border-input bg-background hover:bg-secondary/80 text-foreground transition-colors"
+          >
+            <IconFileSpreadsheet className="h-4 w-4 text-primary" />
+            Bulk Onboarding & Cohorts
+          </Link>
+          <InviteUserDialog joinUrl={joinUrl} />
+        </div>
       </div>
 
       <div className="grid gap-3 md:grid-cols-3">

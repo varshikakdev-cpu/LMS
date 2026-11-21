@@ -225,6 +225,7 @@ export function AppSidebar({ userRole, challengesEnabled = false, ...props }: Ap
                 {
                     title: t('people'), href: "/dashboard/admin/users", icon: IconUsers,
                     items: [
+                        { title: 'Onboarding & Cohorts', href: "/dashboard/admin/onboarding" },
                         { title: t('community'), href: "/dashboard/admin/community", badgeKey: 'community' },
                     ],
                 },
