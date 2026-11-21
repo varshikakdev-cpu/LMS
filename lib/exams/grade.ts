@@ -364,7 +364,15 @@ export async function runExamAiGrader(args: {
   metadata: Record<string, string>
 }): Promise<ExamGradingOutput> {
   const result = await propagateAttributes(
-    { metadata: args.metadata },
+    {
+      metadata: {
+        tenantId: args.metadata.tenantId || '',
+        feature: args.metadata.feature || 'exam_grader',
+        provider: args.metadata.provider || args.grader.providerId,
+        modelId: args.metadata.modelId || args.grader.modelId,
+        ...args.metadata,
+      },
+    },
     () => generateText({
       model: args.grader.model,
       output: Output.object({ schema: examGradingSchema }),

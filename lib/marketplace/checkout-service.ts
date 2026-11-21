@@ -240,7 +240,7 @@ export async function getMarketplaceOrder(
 
   const [coursesRes, tenantsRes] = await Promise.all([
     admin.from('courses').select('course_id, title').in('course_id', courseIds),
-    admin.from('tenants').select('id, name').in('id', tenantIds),
+    admin.from('tenants').select('id, name').in('id', tenantIds).limit(100),
   ])
 
   const courseTitleMap = new Map((coursesRes.data || []).map((c) => [c.course_id, c.title]))

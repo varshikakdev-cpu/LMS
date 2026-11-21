@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   validateSiemEndpoint,
+  validateSiemEndpointDns,
   isPrivateOrReservedIpv4,
   isPrivateOrReservedIpv6,
 } from '@/lib/audit/ssrf-validator'
@@ -143,6 +144,25 @@ describe('SIEM Endpoint SSRF & Network Validation Engine', () => {
         expect(res.valid).toBe(false)
         expect(res.reason).toContain('Target port')
       }
+    })
+  })
+
+  describe('validateSiemEndpointDns (DNS Rebinding Defense)', () => {
+    it('approves endpoints that resolve to public IPs', async () => {
+      const res = await validateSiemEndpointDns('https://1.1.1.1/events')
+      expect(res.valid).toBe(true)
+    })
+
+    it('rejects endpoints resolving to private IP ranges', async () => {
+      const res = await validateSiemEndpointDns('https://10.254.1.1/events')
+      expect(res.valid).toBe(false)
+      expect(res.reason).toContain('private, link-local, or reserved network')
+    })
+
+    it('rejects localhost in non-test mode', async () => {
+      const res = await validateSiemEndpointDns('https://localhost/events', { allowLocalhostInTest: false })
+      expect(res.valid).toBe(false)
+      expect(res.reason).toContain('Loopback address localhost is strictly forbidden in production')
     })
   })
 })

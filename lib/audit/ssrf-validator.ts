@@ -137,7 +137,9 @@ export function validateSiemEndpoint(
   }
 
   const isTest =
-    process.env.NODE_ENV === 'test' || options?.allowLocalhostInTest === true
+    options?.allowLocalhostInTest !== undefined
+      ? options.allowLocalhostInTest
+      : process.env.NODE_ENV === 'test'
 
   // Protocol check: Only HTTPS allowed (HTTP permitted for localhost during automated testing)
   if (parsed.protocol === 'http:') {
@@ -213,3 +215,81 @@ export function validateSiemEndpoint(
 
   return { valid: true }
 }
+
+/**
+ * Asynchronously validates destination URL and resolves DNS to protect against DNS rebinding (FIND-M5-07).
+ */
+export async function validateSiemEndpointDns(
+  urlString: string,
+  options?: { allowLocalhostInTest?: boolean }
+): Promise<SsrfValidationResult> {
+  const syncCheck = validateSiemEndpoint(urlString, options)
+  if (!syncCheck.valid) return syncCheck
+
+  const isTest =
+    options?.allowLocalhostInTest !== undefined
+      ? options.allowLocalhostInTest
+      : process.env.NODE_ENV === 'test'
+
+  try {
+    const parsed = new URL(urlString)
+    const hostname = parsed.hostname.toLowerCase()
+
+    // If it's already an IP address, the synchronous check was authoritative
+    if (/^(\d{1,3}\.){3}\d{1,3}$/.test(hostname) || hostname.startsWith('[')) {
+      return { valid: true }
+    }
+
+    if (hostname === 'localhost') {
+      if (isTest) return { valid: true }
+      return { valid: false, reason: 'Loopback address localhost is strictly forbidden in production' }
+    }
+
+    // Resolve all DNS records (A and AAAA)
+    let records
+    try {
+      const dns = await import('dns')
+      records = await dns.promises.lookup(hostname, { all: true })
+    } catch (err: unknown) {
+      if (isTest) {
+        // In test environments, fictitious mock hostnames (e.g. siem.college.edu) won't resolve.
+        return { valid: true }
+      }
+      const msg = err instanceof Error ? err.message : 'DNS lookup error'
+      return { valid: false, reason: `DNS lookup failed for destination: ${msg}` }
+    }
+
+    if (!records || records.length === 0) {
+      if (isTest) return { valid: true }
+      return { valid: false, reason: `DNS resolution failed for ${hostname}` }
+    }
+
+    for (const record of records) {
+      if (record.family === 4) {
+        if (isPrivateOrReservedIpv4(record.address)) {
+          if (!(isTest && record.address === '127.0.0.1')) {
+            return {
+              valid: false,
+              reason: `Target hostname ${hostname} resolved to private IP ${record.address} (DNS rebinding prevention)`,
+            }
+          }
+        }
+      } else if (record.family === 6) {
+        if (isPrivateOrReservedIpv6(record.address)) {
+          if (!(isTest && record.address === '::1')) {
+            return {
+              valid: false,
+              reason: `Target hostname ${hostname} resolved to private IPv6 ${record.address} (DNS rebinding prevention)`,
+            }
+          }
+        }
+      }
+    }
+
+    return { valid: true }
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'DNS lookup error'
+    return { valid: false, reason: `DNS lookup failed for destination: ${msg}` }
+  }
+}
+

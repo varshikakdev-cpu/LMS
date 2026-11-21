@@ -284,7 +284,7 @@ export function ExamTaker({
                 </span>
                 <Progress value={progressPercent} className="h-1.5 w-24" />
                 {lastAutosaved && (
-                  <span className="hidden sm:flex items-center gap-1 text-[11px] text-muted-foreground/80">
+                  <span className="hidden sm:flex items-center gap-1 text-[11px] text-muted-foreground">
                     <IconDeviceFloppy size={12} />
                     Saved {lastAutosaved}
                   </span>

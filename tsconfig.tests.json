@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false,
+    "plugins": []
+  },
+  "include": [
+    "next-env.d.ts",
+    "tests/**/*"
+  ],
+  "exclude": [
+    "node_modules",
+    "supabase/functions",
+    "mcp-server",
+    "scripts",
+    "docs/evidence"
+  ]
+}

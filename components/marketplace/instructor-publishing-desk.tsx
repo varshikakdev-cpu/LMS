@@ -18,7 +18,10 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
-import { submitCourseForMarketplace, withdrawMarketplaceListing } from '@/lib/marketplace/listing-management'
+import {
+  submitCourseForMarketplaceAction as submitCourseForMarketplace,
+  withdrawMarketplaceListingAction as withdrawMarketplaceListing,
+} from '@/app/actions/marketplace-publishing'
 import type {
   MarketplaceListing,
   MarketplaceQualityChecklist,

@@ -326,7 +326,7 @@ export function LessonExplorer({
             <span className="min-w-0 flex-1">
               <span className="line-clamp-2 text-sm font-medium">{lesson.title}</span>
               {lesson.lockReason && (
-                <span className="mt-0.5 block truncate text-xs text-muted-foreground/80">
+                <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                   {lesson.lockReason}
                 </span>
               )}

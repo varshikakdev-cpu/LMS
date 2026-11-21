@@ -59,6 +59,10 @@
     {
       "path": "/api/cron/deliver-webhooks",
       "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/deliver-siem",
+      "schedule": "* * * * *"
     }
   ]
 }

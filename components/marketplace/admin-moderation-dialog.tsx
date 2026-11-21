@@ -21,7 +21,10 @@ import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { moderateMarketplaceListing, claimMarketplaceReview } from '@/lib/marketplace/listing-management'
+import {
+  moderateMarketplaceListingAction as moderateMarketplaceListing,
+  claimMarketplaceReviewAction as claimMarketplaceReview,
+} from '@/app/actions/marketplace-publishing'
 import type { MarketplaceListing, ModerationAction } from '@/lib/marketplace/types'
 
 interface AdminModerationDialogProps {

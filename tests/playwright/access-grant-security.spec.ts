@@ -87,10 +87,11 @@ let alice: SupabaseClient
 let anonA: SupabaseClient
 let anonB: SupabaseClient
 
-async function must<T>(p: PromiseLike<{ data: T; error: { message: string } | null }>, what: string): Promise<T> {
+async function must<T>(p: PromiseLike<{ data: T; error: { message: string } | null }>, what: string): Promise<NonNullable<T>> {
   const { data, error } = await p
   if (error) throw new Error(`fixture ${what}: ${error.message}`)
-  return data
+  if (!data) throw new Error(`fixture ${what}: data is missing`)
+  return data as NonNullable<T>
 }
 
 async function entitlementsOf(userId: string, courseIds: number[]) {

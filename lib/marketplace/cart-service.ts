@@ -56,12 +56,13 @@ export async function getCart(userId: string): Promise<MarketplaceCartSummary> {
   const [listingsRes, coursesRes, tenantsRes, entitlementsRes] = await Promise.all([
     admin.from('marketplace_listings').select('*').in('listing_id', listingIds),
     admin.from('courses').select('course_id, title, slug, thumbnail_url, status, deleted_at').in('course_id', courseIds),
-    admin.from('tenants').select('id, name, slug'),
+    admin.from('tenants').select('id, name, slug').limit(100),
     admin.from('entitlements')
       .select('course_id, status, expires_at')
       .eq('user_id', userId)
       .in('course_id', courseIds)
-      .eq('status', 'active'),
+      .eq('status', 'active')
+      .limit(100),
   ])
 
   const listingsMap = new Map<string, MarketplaceListing>()

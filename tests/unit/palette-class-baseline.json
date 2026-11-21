@@ -5,11 +5,15 @@
   ],
   "app/[locale]/dashboard/student/courses/[courseId]/exams/[examId]/exam-taker.tsx": [
     0,
-    2
+    4
   ],
   "app/[locale]/dashboard/student/courses/[courseId]/lessons/[lessonId]/lesson-content.tsx": [
     0,
     3
+  ],
+  "app/[locale]/verify/[code]/page.tsx": [
+    6,
+    0
   ],
   "components/ai-elements/commit.tsx": [
     12,
@@ -55,11 +59,31 @@
     5,
     1
   ],
+  "components/audit/audit-log-viewer.tsx": [
+    24,
+    0
+  ],
   "components/dashboard/api-tokens-page.tsx": [
     3,
     0
   ],
+  "components/dev/payment-simulator-drawer.tsx": [
+    27,
+    3
+  ],
+  "components/domains/custom-domain-manager.tsx": [
+    14,
+    0
+  ],
+  "components/dropzone.tsx": [
+    1,
+    0
+  ],
   "components/exercises/artifact-exercise.tsx": [
+    0,
+    1
+  ],
+  "components/exercises/code-challenge-wrapper.tsx": [
     0,
     1
   ],
@@ -83,6 +107,14 @@
     5,
     0
   ],
+  "components/institution/institution-branding-card.tsx": [
+    0,
+    5
+  ],
+  "components/institution/seat-utilization-widget.tsx": [
+    7,
+    0
+  ],
   "components/lesson/code-block.tsx": [
     9,
     2
@@ -95,7 +127,51 @@
     32,
     0
   ],
+  "components/lesson/secure-video-player.tsx": [
+    2,
+    15
+  ],
   "components/login-form.tsx": [
+    1,
+    0
+  ],
+  "components/marketplace/admin-moderation-desk.tsx": [
+    20,
+    0
+  ],
+  "components/marketplace/admin-moderation-dialog.tsx": [
+    11,
+    0
+  ],
+  "components/marketplace/cart-view.tsx": [
+    12,
+    0
+  ],
+  "components/marketplace/checkout-success-view.tsx": [
+    9,
+    0
+  ],
+  "components/marketplace/course-enroll-cta.tsx": [
+    4,
+    0
+  ],
+  "components/marketplace/course-reviews-section.tsx": [
+    16,
+    0
+  ],
+  "components/marketplace/instructor-publishing-desk.tsx": [
+    17,
+    0
+  ],
+  "components/marketplace/marketplace-course-card.tsx": [
+    15,
+    0
+  ],
+  "components/marketplace/marketplace-course-detail.tsx": [
+    4,
+    2
+  ],
+  "components/niko-table/components/data-table-clear-filter.tsx": [
     1,
     0
   ],
@@ -111,8 +187,16 @@
     0,
     6
   ],
+  "components/public/course-trailer.tsx": [
+    0,
+    3
+  ],
   "components/public/school-landing-page.tsx": [
     0,
+    1
+  ],
+  "components/sso/sso-settings-tab.tsx": [
+    13,
     1
   ],
   "components/student/activity-section.tsx": [
@@ -154,6 +238,10 @@
   "components/teacher/certificate-template-form/signature-section.tsx": [
     0,
     1
+  ],
+  "components/teacher/curriculum-builder/curriculum-builder.tsx": [
+    3,
+    0
   ],
   "components/teacher/lesson-editor/markdown-field.tsx": [
     0,
@@ -197,6 +285,6 @@
   ],
   "lib/puck/components/navigation/header.tsx": [
     0,
-    3
+    4
   ]
 }

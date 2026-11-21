@@ -109,11 +109,13 @@ vi.mock('@/lib/supabase/admin', () => ({
       }
 
       if (table === 'tenants') {
+        const res = {
+          data: mockTenants,
+          error: null,
+          limit: vi.fn().mockImplementation(() => res),
+        }
         return {
-          select: vi.fn().mockReturnValue({
-            data: mockTenants,
-            error: null,
-          }),
+          select: vi.fn().mockReturnValue(res),
         }
       }
 
@@ -122,10 +124,14 @@ vi.mock('@/lib/supabase/admin', () => ({
           select: vi.fn().mockReturnValue({
             eq: vi.fn().mockImplementation((col: string, val: any) => ({
               in: vi.fn().mockImplementation(() => ({
-                eq: vi.fn().mockImplementation(() => ({
-                  data: mockEntitlements.filter((e) => e.user_id === val),
-                  error: null,
-                })),
+                eq: vi.fn().mockImplementation(() => {
+                  const res = {
+                    data: mockEntitlements.filter((e) => e.user_id === val),
+                    error: null,
+                    limit: vi.fn().mockImplementation(() => res),
+                  }
+                  return res
+                }),
               })),
               eq: vi.fn().mockImplementation((col2: string, val2: any) => ({
                 eq: vi.fn().mockImplementation(() => ({

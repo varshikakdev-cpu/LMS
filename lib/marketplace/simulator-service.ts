@@ -8,6 +8,7 @@
 
 import 'server-only'
 import { assertSimulatorAllowed } from '@/lib/payments/simulator/guard'
+import { assertSalesOpen } from '@/lib/billing/sales-gate'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fulfillMarketplaceOrder } from './fulfillment-service'
 import { refundMarketplaceOrder } from './refund-service'
@@ -74,6 +75,14 @@ export async function executeMarketplacePaymentSimulation(
           newOrderStatus: order.status as MarketplaceOrderStatus,
           error: `Cannot simulate payment for order in state "${order.status}".`,
         }
+      }
+
+      if (order.tenant_id) {
+        await assertSalesOpen(order.tenant_id, {
+          kind: 'transaction',
+          userId: order.buyer_id,
+          paymentProvider: 'simulator',
+        }, admin)
       }
 
       // Create a transaction record in transactions table

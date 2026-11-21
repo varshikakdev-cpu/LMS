@@ -295,7 +295,9 @@ export default async function proxy(request: NextRequest) {
 
       // Only cache a real answer: a failed lookup (DB down, network) must not
       // pin "unknown tenant" for the whole TTL once the DB is back.
-      setCachedTenantLookup(lookupKey, tenant)
+      if (tenant !== undefined) {
+        setCachedTenantLookup(lookupKey, tenant)
+      }
     }
 
     if (!tenant) {

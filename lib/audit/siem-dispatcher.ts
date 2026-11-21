@@ -5,7 +5,7 @@
 
 import { createHmac } from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { validateSiemEndpoint } from './ssrf-validator'
+import { validateSiemEndpoint, validateSiemEndpointDns } from './ssrf-validator'
 import type {
   SiemDestinationRecord,
   EnterpriseAuditEvent,
@@ -60,8 +60,8 @@ export async function deliverEventToDestination(
   attempt = 1,
   fetchFn: typeof fetch = fetch
 ): Promise<SiemDeliveryResult> {
-  // Re-verify SSRF before actual outbound socket opening
-  const ssrfCheck = validateSiemEndpoint(destination.endpointUrl)
+  // Re-verify SSRF before actual outbound socket opening (including DNS resolution)
+  const ssrfCheck = await validateSiemEndpointDns(destination.endpointUrl)
   if (!ssrfCheck.valid) {
     return {
       ok: false,
@@ -98,6 +98,7 @@ export async function deliverEventToDestination(
       headers,
       body: payloadString,
       signal: controller.signal,
+      redirect: 'error',
     })
 
     clearTimeout(timer)

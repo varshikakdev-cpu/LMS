@@ -12,6 +12,7 @@
  */
 
 import 'server-only'
+import { assertSalesOpen } from '@/lib/billing/sales-gate'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getNextStatus, canTransition, IllegalStateTransitionError, RefundValidationError } from './transitions'
 import type {
@@ -159,6 +160,14 @@ export async function createTransactionSession(params: {
     },
     transaction_date: new Date().toISOString(),
   }
+
+  await assertSalesOpen(tenantId, {
+    kind: 'transaction',
+    userId,
+    productId: pricing.itemType === 'product' ? pricing.itemId : null,
+    planId: pricing.itemType === 'plan' ? pricing.itemId : null,
+    paymentProvider,
+  }, supabase)
 
   const { data: tx, error: txError } = await supabase
     .from('transactions')

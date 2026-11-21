@@ -13,7 +13,7 @@ import { ChallengeClaimSlot } from '@/components/challenges/challenge-page-slots
 import { ClaimResult } from '@/components/challenges/claim-result'
 
 const render = (node: React.ReactElement) =>
-  renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: 'en', messages: en }, node))
+  renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: 'en', messages: en, children: node }))
 
 const ctx = { token: 't', exerciseId: 5, guestScore: 66, guestPassed: false, challengerScore: null, challengerName: null, title: 'Ex' }
 
