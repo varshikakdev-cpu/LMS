@@ -51,6 +51,7 @@ const nextConfig: NextConfig = {
   // growing past 14 GB and killed `next build` locally. One check, in one place.
   typescript: { ignoreBuildErrors: true },
   experimental: {
+    agentUpgrade: 'security',
     // Both are used repo-wide via barrel named imports (672 files each);
     // this lets Next.js rewrite them to per-icon imports at build time.
     optimizePackageImports: ['@tabler/icons-react', 'lucide-react'],
