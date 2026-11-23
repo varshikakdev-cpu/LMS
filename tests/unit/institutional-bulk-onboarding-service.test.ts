@@ -9,6 +9,7 @@ import {
   createImportJob,
   approveAndQueueImportJob,
   cancelImportJob,
+  processImportJob,
 } from '@/lib/onboarding/onboarding-service'
 import type { ImportJobStatus } from '@/lib/onboarding/types'
 
@@ -24,6 +25,15 @@ vi.mock('@/lib/supabase/admin', () => ({
 
 vi.mock('@/lib/institution/institution-service', () => ({
   recordInstitutionAuditEvent: vi.fn().mockResolvedValue({ id: 'audit-1' }),
+}))
+
+vi.mock('@/lib/tenant/invitations', () => ({
+  issueInvitation: vi.fn().mockImplementation(async ({ email }: { email: string }) => {
+    if (email === 'fail@college.edu') {
+      return { ok: false, error: 'Database error', emailSent: false, joinUrl: '' }
+    }
+    return { ok: true, emailSent: false, joinUrl: 'https://test.edu/join-school' }
+  }),
 }))
 
 describe('Institutional Bulk Onboarding State Machine & Service (Slice 5.5)', () => {
@@ -296,6 +306,168 @@ student1@college.edu,Alex Duplicate
       expect(res.summary?.validRows).toBe(1)
       expect(res.summary?.duplicatesInFile).toBe(1)
       expect(res.summary?.seatsRequired).toBe(1)
+    })
+  })
+
+  describe('Worker Recovery & Partial Failure Retries', () => {
+    it('processes queued job and transitions to partially_completed when some rows fail', async () => {
+      const updateJobMock = vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) })
+      const updateRowMock = vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) })
+
+      mockAdmin.from.mockImplementation((table: string) => {
+        if (table === 'institutional_import_jobs') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  single: vi.fn().mockResolvedValue({
+                    data: { id: 'job-part', tenant_id: 'tenant-1', status: 'queued' },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+            update: updateJobMock,
+          }
+        }
+        if (table === 'institutional_import_rows') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                in: vi.fn().mockReturnValue({
+                  order: vi.fn().mockResolvedValue({
+                    data: [
+                      {
+                        id: 'row-1',
+                        job_id: 'job-part',
+                        row_number: 1,
+                        normalized_email: 'success@college.edu',
+                        resolved_role: 'student',
+                        validation_status: 'valid',
+                        processing_status: 'pending',
+                      },
+                      {
+                        id: 'row-2',
+                        job_id: 'job-part',
+                        row_number: 2,
+                        normalized_email: 'fail@college.edu',
+                        resolved_role: 'student',
+                        validation_status: 'valid',
+                        processing_status: 'pending',
+                      },
+                    ],
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+            update: updateRowMock,
+          }
+        }
+        if (table === 'tenant_invitations') {
+          return {
+            insert: vi.fn().mockImplementation((payload: { email: string }) => {
+              if (payload.email === 'fail@college.edu') {
+                return { select: vi.fn().mockResolvedValue({ data: null, error: { message: 'Database error' } }) }
+              }
+              return { select: vi.fn().mockResolvedValue({ data: [{ id: 'inv-1' }], error: null }) }
+            }),
+          }
+        }
+        if (table === 'profiles') {
+          return { select: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ maybeSingle: vi.fn().mockResolvedValue({ data: null }) }) }) }
+        }
+        return { select: vi.fn().mockReturnThis() }
+      })
+
+      const result = await processImportJob({
+        jobId: 'job-part',
+        tenantId: 'tenant-1',
+        actorId: 'admin-1',
+        sendEmails: false,
+      })
+
+      expect(result.jobId).toBe('job-part')
+      expect(result.successfulRows).toBe(1)
+      expect(result.failedRows).toBe(1)
+      expect(result.status).toBe('partially_completed')
+      expect(updateJobMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: 'partially_completed',
+          successful_row_count: 1,
+          failed_row_count: 1,
+        })
+      )
+    })
+
+    it('allows retrying partially_completed job and only processes pending/failed rows', async () => {
+      const inMock = vi.fn().mockReturnValue({
+        order: vi.fn().mockResolvedValue({
+          data: [
+            {
+              id: 'row-2',
+              job_id: 'job-part',
+              row_number: 2,
+              normalized_email: 'retry_success@college.edu',
+              resolved_role: 'student',
+              validation_status: 'valid',
+              processing_status: 'failed',
+            },
+          ],
+          error: null,
+        }),
+      })
+
+      mockAdmin.from.mockImplementation((table: string) => {
+        if (table === 'institutional_import_jobs') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  single: vi.fn().mockResolvedValue({
+                    data: { id: 'job-part', tenant_id: 'tenant-1', status: 'partially_completed' },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+            update: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }),
+          }
+        }
+        if (table === 'institutional_import_rows') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                in: inMock,
+              }),
+            }),
+            update: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }),
+          }
+        }
+        if (table === 'tenant_invitations') {
+          return {
+            insert: vi.fn().mockReturnValue({
+              select: vi.fn().mockResolvedValue({ data: [{ id: 'inv-retried' }], error: null }),
+            }),
+          }
+        }
+        if (table === 'profiles') {
+          return { select: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ maybeSingle: vi.fn().mockResolvedValue({ data: null }) }) }) }
+        }
+        return { select: vi.fn().mockReturnThis() }
+      })
+
+      const result = await processImportJob({
+        jobId: 'job-part',
+        tenantId: 'tenant-1',
+        actorId: 'admin-1',
+        sendEmails: false,
+      })
+
+      expect(inMock).toHaveBeenCalledWith('processing_status', ['pending', 'failed'])
+      expect(result.successfulRows).toBe(1)
+      expect(result.failedRows).toBe(0)
+      expect(result.status).toBe('completed')
     })
   })
 })
