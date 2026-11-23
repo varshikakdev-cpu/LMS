@@ -38,7 +38,7 @@ test.describe('Milestone 5 Slice 5.6 — Institutional Website & Puck Visual Pag
     const { data: page, error } = await supabase
       .from('landing_pages')
       .insert({
-        tenant_id: CODE_ACADEMY_TENANT.id,
+        tenant_id: CODE_ACADEMY_TENANT,
         title: PAGE_TITLE,
         slug: PAGE_SLUG,
         page_type: 'custom',
@@ -193,7 +193,7 @@ test.describe('Milestone 5 Slice 5.6 — Institutional Website & Puck Visual Pag
     // Snapshot V1 in institutional_page_versions
     await supabase.from('institutional_page_versions').insert({
       page_id: createdPageId,
-      tenant_id: CODE_ACADEMY_TENANT.id,
+      tenant_id: CODE_ACADEMY_TENANT,
       version: 1,
       puck_data: {
         root: { props: {} },
