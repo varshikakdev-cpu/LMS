@@ -305,7 +305,7 @@ describe('Institutional Page Publishing Lifecycle & Versioning (Slice 5.6)', () 
 
   it('enforces optimistic concurrency control (CAS) on conflicting saves', async () => {
     const created = await createLandingPage('Admissions', SAMPLE_PUCK_DRAFT, 'admissions')
-    if (!created.success) throw new Error('create failed')
+    if (!created.success || !('data' in created) || !created.data) throw new Error('create failed')
     const pageId = created.data.id
     const originalUpdatedAt = created.data.updated_at
 
@@ -323,6 +323,32 @@ describe('Institutional Page Publishing Lifecycle & Versioning (Slice 5.6)', () 
     expect(conflictRes.success).toBe(false)
     if (conflictRes.success) return
     expect(conflictRes.code).toBe('conflict')
+  })
+
+  it('enforces monotonic revision CAS on conflicting draft versions', async () => {
+    const created = await createLandingPage('Research Hub', SAMPLE_PUCK_DRAFT, 'research')
+    if (!created.success || !('data' in created) || !created.data) throw new Error('create failed')
+    const pageId = created.data.id
+
+    // First admin saves revision 1 -> becomes revision 2
+    const firstSave = await updateLandingPage(
+      pageId,
+      { puck_data: SAMPLE_PUCK_V2 },
+      { expectedDraftVersion: 1 }
+    )
+    expect(firstSave.success).toBe(true)
+    if (!firstSave.success || !('data' in firstSave) || !firstSave.data) return
+    expect(firstSave.data.draft_version).toBe(2)
+
+    // Second admin tries to save with stale expectedDraftVersion 1 (even if updated_at was omitted)
+    const secondSave = await updateLandingPage(
+      pageId,
+      { puck_data: SAMPLE_PUCK_DRAFT },
+      { expectedDraftVersion: 1 }
+    )
+    expect(secondSave.success).toBe(false)
+    if (secondSave.success) return
+    expect(secondSave.code).toBe('conflict')
   })
 
   it('unpublishes a page and emits unpublish audit event', async () => {

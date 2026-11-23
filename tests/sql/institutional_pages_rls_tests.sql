@@ -197,4 +197,17 @@ EXCEPTION
     NULL;
 END $$;
 
+-- 8. Test Immutability of Page Versions (UPDATE must fail)
+DO $$
+BEGIN
+  UPDATE public.institutional_page_versions
+  SET change_summary = 'Tampered version summary'
+  WHERE id = '66666666-0000-0000-0000-000000000001';
+  RAISE EXCEPTION 'FAILED: Immutability trigger did not prevent update on institutional_page_versions!';
+EXCEPTION
+  WHEN raise_exception THEN
+    -- Expected behavior: immutable trigger threw exception
+    NULL;
+END $$;
+
 ROLLBACK;

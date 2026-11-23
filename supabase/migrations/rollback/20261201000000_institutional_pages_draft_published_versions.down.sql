@@ -3,7 +3,11 @@
 -- Description: Rollback of Milestone 5 Slice 5.6 landing page draft/published separation & versioning
 -- ==============================================================================
 
--- 1. Drop public view policy
+-- 1. Drop trigger and function
+DROP TRIGGER IF EXISTS trg_immutable_page_versions ON public.institutional_page_versions;
+DROP FUNCTION IF EXISTS public.prevent_page_version_mutation();
+
+-- 2. Drop public view policy
 DROP POLICY IF EXISTS "Public can view published landing pages" ON public.landing_pages;
 
 -- 2. Restore legacy member view policy on landing_pages

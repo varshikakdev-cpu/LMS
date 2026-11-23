@@ -105,3 +105,17 @@ DROP POLICY IF EXISTS "Public can view published landing pages" ON public.landin
 CREATE POLICY "Public can view published landing pages" ON public.landing_pages
   FOR SELECT TO anon, authenticated
   USING (is_published = true);
+
+-- 8. Enforce immutability of historical page versions
+CREATE OR REPLACE FUNCTION public.prevent_page_version_mutation()
+RETURNS TRIGGER AS $$
+BEGIN
+  RAISE EXCEPTION 'Institutional page versions are immutable and cannot be updated.';
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_immutable_page_versions ON public.institutional_page_versions;
+CREATE TRIGGER trg_immutable_page_versions
+  BEFORE UPDATE ON public.institutional_page_versions
+  FOR EACH ROW
+  EXECUTE FUNCTION public.prevent_page_version_mutation();

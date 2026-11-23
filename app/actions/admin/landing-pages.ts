@@ -324,6 +324,11 @@ export interface UpdateLandingPageOptions {
    * `null`/omitted writes unconditionally (the editor's explicit "Overwrite").
    */
   expectedUpdatedAt?: string | null
+  /**
+   * Monotonic draft revision CAS: guarantees strict sequence ordering across concurrent
+   * write operations even under identical sub-second timestamps.
+   */
+  expectedDraftVersion?: number | null
 }
 
 export async function updateLandingPage(
@@ -378,12 +383,16 @@ export async function updateLandingPage(
       .eq('page_id', id)
       .eq('tenant_id', tenantId)
     if (options.expectedUpdatedAt) query = query.eq('updated_at', options.expectedUpdatedAt)
+    if (options.expectedDraftVersion !== undefined && options.expectedDraftVersion !== null) {
+      query = query.eq('draft_version', options.expectedDraftVersion)
+    }
     const { data, error } = await query.select()
     if (error) throw error
     // No row back = the CAS predicate missed (or the page vanished): never report success.
     const row = Array.isArray(data) ? data[0] : null
     if (!row) {
-      return options.expectedUpdatedAt
+      const isCasCheck = Boolean(options.expectedUpdatedAt || options.expectedDraftVersion != null)
+      return isCasCheck
         ? { success: false, error: 'This page was changed somewhere else after you opened it.', code: 'conflict' }
         : { success: false, error: 'Landing page not found', code: 'not_found' }
     }
