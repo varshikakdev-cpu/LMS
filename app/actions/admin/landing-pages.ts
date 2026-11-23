@@ -5,6 +5,7 @@ import { verifyAdminAccess, createAdminClient, type ActionResult } from '@/lib/s
 import { getCurrentTenantId, getCurrentUserId } from '@/lib/supabase/tenant'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/events'
 import { track, safeAnalytics } from '@/lib/analytics/server'
+import { recordEnterpriseAuditEvent } from '@/lib/audit/audit-service'
 import type { Data } from '@measured/puck'
 import { summarizeValidationErrors, validateLandingPuckData } from './landing-page-validation'
 
@@ -24,11 +25,29 @@ export interface LandingPage {
   tenant_id: string
   name: string      // mapped from title
   slug: string
-  puck_data: Data
+  page_type: 'homepage' | 'about' | 'courses' | 'contact' | 'faq' | 'custom'
+  puck_data: Data   // current draft data
+  published_data: Data | null // immutable snapshot rendered publicly
   is_active: boolean // mapped from is_published
   status: 'draft' | 'published' // derived from is_published
+  draft_version: number
+  published_version: number | null
+  published_at: string | null
+  published_by: string | null
+  schema_version: number
   created_at: string
   updated_at: string
+}
+
+export interface InstitutionalPageVersion {
+  id: string
+  page_id: string
+  tenant_id: string
+  version: number
+  puck_data: Data
+  change_summary: string | null
+  published_by: string | null
+  created_at: string
 }
 
 export interface LandingPageTemplate {
@@ -43,16 +62,23 @@ export interface LandingPageTemplate {
 
 // ─── Row mapping ─────────────────────────────────────────────────────────────
 
-/** Map a DB row (page_id, title, is_published) to our LandingPage interface */
+/** Map a DB row to our LandingPage interface with full draft/published separation */
 function mapRow(row: Record<string, unknown>): LandingPage {
   return {
     id: row.page_id as string,
     tenant_id: row.tenant_id as string,
     name: row.title as string,
     slug: row.slug as string,
+    page_type: (row.page_type as LandingPage['page_type']) || (row.slug === 'home' ? 'homepage' : 'custom'),
     puck_data: row.puck_data as Data,
+    published_data: (row.published_data as Data) || null,
     is_active: row.is_published as boolean,
     status: (row.is_published as boolean) ? 'published' : 'draft',
+    draft_version: typeof row.draft_version === 'number' ? row.draft_version : 1,
+    published_version: typeof row.published_version === 'number' ? row.published_version : null,
+    published_at: (row.published_at as string) || null,
+    published_by: (row.published_by as string) || null,
+    schema_version: typeof row.schema_version === 'number' ? row.schema_version : 1,
     created_at: row.created_at as string,
     updated_at: row.updated_at as string,
   }
@@ -249,18 +275,41 @@ export async function createLandingPage(
     const limitError = await checkFreePlanPageLimit(adminClient, tenantId)
     if (limitError) return { success: false, error: limitError }
 
+    const pageType: LandingPage['page_type'] = pageSlug === 'home' ? 'homepage' : 'custom'
+
     const { data, error } = await adminClient
       .from('landing_pages')
       .insert({
         tenant_id: tenantId,
         title: name.trim().slice(0, MAX_NAME_LENGTH),
         slug: pageSlug,
+        page_type: pageType,
         puck_data: page,
+        published_data: null,
+        draft_version: 1,
+        published_version: null,
+        schema_version: 1,
         is_published: false,
       })
       .select()
       .single()
     if (error) throw error
+
+    const userId = await getCurrentUserId().catch(() => null)
+    safeAnalytics(async () => {
+      await recordEnterpriseAuditEvent({
+        tenantId,
+        category: 'admin',
+        action: 'landing_page.created',
+        actorId: userId,
+        actorType: 'admin',
+        resourceType: 'landing_page',
+        resourceId: data.page_id,
+        outcome: 'success',
+        details: { title: name, slug: pageSlug, page_type: pageType },
+      })
+    }, 'landing_page_created_audit')
+
     revalidatePath('/[locale]/dashboard/admin/landing-page', 'page')
     return { success: true, data: mapRow(data) }
   } catch (err) {
@@ -292,10 +341,10 @@ export async function updateLandingPage(
       if (nameError) return { success: false, error: nameError }
     }
 
-    // Verify ownership
+    // Verify ownership and fetch current draft version
     const { data: existing } = await adminClient
       .from('landing_pages')
-      .select('tenant_id')
+      .select('tenant_id, draft_version, slug, is_published, published_version')
       .eq('page_id', id)
       .eq('tenant_id', tenantId)
       .maybeSingle()
@@ -317,7 +366,10 @@ export async function updateLandingPage(
       if (!check.ok) {
         return { success: false, error: summarizeValidationErrors(check.errors), code: 'invalid', details: check.errors }
       }
+      // Draft saves write strictly to puck_data and increment draft_version.
+      // published_data is NEVER mutated here.
       sanitized.puck_data = updates.puck_data
+      sanitized.draft_version = (existing.draft_version ?? 1) + 1
     }
 
     let query = adminClient
@@ -335,6 +387,27 @@ export async function updateLandingPage(
         ? { success: false, error: 'This page was changed somewhere else after you opened it.', code: 'conflict' }
         : { success: false, error: 'Landing page not found', code: 'not_found' }
     }
+
+    if (updates.puck_data !== undefined) {
+      const userId = await getCurrentUserId().catch(() => null)
+      safeAnalytics(async () => {
+        await recordEnterpriseAuditEvent({
+          tenantId,
+          category: 'admin',
+          action: 'landing_page.updated',
+          actorId: userId,
+          actorType: 'admin',
+          resourceType: 'landing_page',
+          resourceId: id,
+          outcome: 'success',
+          details: {
+            draft_version: sanitized.draft_version,
+            slug: existing.slug,
+          },
+        })
+      }, 'landing_page_updated_audit')
+    }
+
     revalidatePath('/[locale]/dashboard/admin/landing-page', 'page')
     return { success: true, data: mapRow(row) }
   } catch (err) {
@@ -342,7 +415,10 @@ export async function updateLandingPage(
   }
 }
 
-export async function publishLandingPage(id: string): Promise<ActionResult<LandingPage>> {
+export async function publishLandingPage(
+  id: string,
+  changeSummary?: string
+): Promise<ActionResult<LandingPage>> {
   try {
     await verifyAdminAccess()
     const tenantId = await getCurrentTenantId()
@@ -350,25 +426,75 @@ export async function publishLandingPage(id: string): Promise<ActionResult<Landi
 
     const { data: existing } = await adminClient
       .from('landing_pages')
-      .select('tenant_id, slug, is_published')
+      .select('tenant_id, slug, is_published, puck_data, published_version, draft_version')
       .eq('page_id', id)
+      .eq('tenant_id', tenantId)
       .single()
     if (!existing || existing.tenant_id !== tenantId) throw new Error('Access denied')
 
+    const now = new Date().toISOString()
+    const userId = await getCurrentUserId().catch(() => null)
+    const newVersion = (existing.published_version ?? 0) + 1
+    const summary = changeSummary?.trim() || `Publication version ${newVersion}`
+
+    // 1. Update landing_pages: copy puck_data snapshot to published_data, set is_published = true
     const { data, error } = await adminClient
       .from('landing_pages')
-      .update({ is_published: true, updated_at: new Date().toISOString() })
+      .update({
+        is_published: true,
+        published_data: existing.puck_data,
+        published_version: newVersion,
+        published_at: now,
+        published_by: userId,
+        updated_at: now,
+      })
       .eq('page_id', id)
+      .eq('tenant_id', tenantId)
       .select()
       .single()
     if (error) throw error
 
+    // 2. Insert immutable historical snapshot into institutional_page_versions
+    const { error: versionError } = await adminClient
+      .from('institutional_page_versions')
+      .insert({
+        page_id: id,
+        tenant_id: tenantId,
+        version: newVersion,
+        puck_data: existing.puck_data,
+        change_summary: summary,
+        published_by: userId,
+        created_at: now,
+      })
+    if (versionError) {
+      console.error('[publishLandingPage] Failed to record page version snapshot:', versionError)
+    }
+
+    // 3. Emit analytics and tamper-evident enterprise audit log
     await trackLandingPagePublished({
       tenantId,
       page: data,
       wasPublished: existing.is_published,
       via: 'publish',
     })
+
+    safeAnalytics(async () => {
+      await recordEnterpriseAuditEvent({
+        tenantId,
+        category: 'admin',
+        action: 'landing_page.published',
+        actorId: userId,
+        actorType: 'admin',
+        resourceType: 'landing_page',
+        resourceId: id,
+        outcome: 'success',
+        details: {
+          slug: existing.slug,
+          version: newVersion,
+          summary,
+        },
+      })
+    }, 'landing_page_published_audit')
 
     revalidatePath('/[locale]/dashboard/admin/landing-page', 'page')
     revalidatePath('/[locale]', 'page')
@@ -382,50 +508,7 @@ export async function publishLandingPage(id: string): Promise<ActionResult<Landi
 }
 
 export async function activateLandingPage(id: string): Promise<ActionResult<LandingPage>> {
-  try {
-    await verifyAdminAccess()
-    const tenantId = await getCurrentTenantId()
-    const adminClient = createAdminClient()
-
-    // Read the prior state so the shared emitter can tell a real publish from a
-    // re-activation of a page that was already live.
-    //
-    // Guarded: this read serves the event alone, and it runs BEFORE the update —
-    // unguarded, a transient failure would abort the activation itself. `null`
-    // means the read failed, and the emitter below treats that as "already
-    // published" so an unknowable prior state suppresses the event rather than
-    // double-counting the Loop B numerator.
-    const existingRead = await Promise.resolve(
-      adminClient
-        .from('landing_pages')
-        .select('is_published')
-        .eq('page_id', id)
-        .eq('tenant_id', tenantId)
-        .maybeSingle()
-    ).catch(() => null)
-
-    const { data, error } = await adminClient
-      .from('landing_pages')
-      .update({ is_published: true, updated_at: new Date().toISOString() })
-      .eq('page_id', id)
-      .eq('tenant_id', tenantId)
-      .select()
-      .single()
-    if (error) throw error
-
-    await trackLandingPagePublished({
-      tenantId,
-      page: data,
-      wasPublished: existingRead ? (existingRead.data?.is_published ?? false) : true,
-      via: 'activate',
-    })
-
-    revalidatePath('/[locale]/dashboard/admin/landing-page', 'page')
-    revalidatePath('/[locale]', 'page')
-    return { success: true, data: mapRow(data) }
-  } catch (err) {
-    return { success: false, error: friendlyDbError(err) } as ActionResult<LandingPage>
-  }
+  return publishLandingPage(id, 'Page activated')
 }
 
 export async function deactivateLandingPage(id: string): Promise<ActionResult> {
@@ -441,11 +524,28 @@ export async function deactivateLandingPage(id: string): Promise<ActionResult> {
       .single()
     if (!existing || existing.tenant_id !== tenantId) throw new Error('Access denied')
 
+    const now = new Date().toISOString()
     const { error } = await adminClient
       .from('landing_pages')
-      .update({ is_published: false })
+      .update({ is_published: false, updated_at: now })
       .eq('page_id', id)
+      .eq('tenant_id', tenantId)
     if (error) throw error
+
+    const userId = await getCurrentUserId().catch(() => null)
+    safeAnalytics(async () => {
+      await recordEnterpriseAuditEvent({
+        tenantId,
+        category: 'admin',
+        action: 'landing_page.unpublished',
+        actorId: userId,
+        actorType: 'admin',
+        resourceType: 'landing_page',
+        resourceId: id,
+        outcome: 'success',
+        details: { slug: existing.slug },
+      })
+    }, 'landing_page_unpublished_audit')
 
     revalidatePath('/[locale]/dashboard/admin/landing-page', 'page')
     revalidatePath('/[locale]', 'page')
@@ -458,6 +558,145 @@ export async function deactivateLandingPage(id: string): Promise<ActionResult> {
   }
 }
 
+export const unpublishLandingPage = deactivateLandingPage
+
+export async function rollbackPageVersion(
+  pageId: string,
+  targetVersion: number
+): Promise<ActionResult<LandingPage>> {
+  try {
+    await verifyAdminAccess()
+    const tenantId = await getCurrentTenantId()
+    const adminClient = createAdminClient()
+
+    // 1. Verify target version exists for this tenant and page
+    const { data: targetRecord, error: fetchErr } = await adminClient
+      .from('institutional_page_versions')
+      .select('*')
+      .eq('page_id', pageId)
+      .eq('tenant_id', tenantId)
+      .eq('version', targetVersion)
+      .maybeSingle()
+
+    if (fetchErr || !targetRecord) {
+      return { success: false, error: `Page version ${targetVersion} not found.` } as ActionResult<LandingPage>
+    }
+
+    const { data: existingPage, error: pageErr } = await adminClient
+      .from('landing_pages')
+      .select('published_version, draft_version, slug')
+      .eq('page_id', pageId)
+      .eq('tenant_id', tenantId)
+      .single()
+
+    if (pageErr || !existingPage) {
+      return { success: false, error: 'Landing page not found.' } as ActionResult<LandingPage>
+    }
+
+    const now = new Date().toISOString()
+    const userId = await getCurrentUserId().catch(() => null)
+    const newPublishedVersion = (existingPage.published_version ?? 0) + 1
+    const newDraftVersion = (existingPage.draft_version ?? 1) + 1
+    const rollbackSummary = `Rollback to version ${targetVersion}`
+
+    // 2. Restore published_data and puck_data from the target version
+    const { data: updatedPage, error: updateErr } = await adminClient
+      .from('landing_pages')
+      .update({
+        puck_data: targetRecord.puck_data,
+        published_data: targetRecord.puck_data,
+        is_published: true,
+        published_version: newPublishedVersion,
+        draft_version: newDraftVersion,
+        published_at: now,
+        published_by: userId,
+        updated_at: now,
+      })
+      .eq('page_id', pageId)
+      .eq('tenant_id', tenantId)
+      .select()
+      .single()
+
+    if (updateErr) throw updateErr
+
+    // 3. Record the new version snapshot resulting from the rollback
+    await adminClient
+      .from('institutional_page_versions')
+      .insert({
+        page_id: pageId,
+        tenant_id: tenantId,
+        version: newPublishedVersion,
+        puck_data: targetRecord.puck_data,
+        change_summary: rollbackSummary,
+        published_by: userId,
+        created_at: now,
+      })
+
+    // 4. Emit tamper-evident enterprise audit log
+    safeAnalytics(async () => {
+      await recordEnterpriseAuditEvent({
+        tenantId,
+        category: 'admin',
+        action: 'landing_page.rolled_back',
+        actorId: userId,
+        actorType: 'admin',
+        resourceType: 'landing_page',
+        resourceId: pageId,
+        outcome: 'success',
+        details: {
+          target_version: targetVersion,
+          new_version: newPublishedVersion,
+          slug: existingPage.slug,
+        },
+      })
+    }, 'landing_page_rollback_audit')
+
+    revalidatePath('/[locale]/dashboard/admin/landing-page', 'page')
+    revalidatePath('/[locale]', 'page')
+    if (existingPage.slug !== 'home') {
+      revalidatePath(`/[locale]/p/${existingPage.slug}`, 'page')
+    }
+
+    return { success: true, data: mapRow(updatedPage) }
+  } catch (err) {
+    return { success: false, error: friendlyDbError(err) } as ActionResult<LandingPage>
+  }
+}
+
+export async function getPageVersions(
+  pageId: string
+): Promise<ActionResult<InstitutionalPageVersion[]>> {
+  try {
+    await verifyAdminAccess()
+    const tenantId = await getCurrentTenantId()
+    const adminClient = createAdminClient()
+
+    const { data, error } = await adminClient
+      .from('institutional_page_versions')
+      .select('*')
+      .eq('page_id', pageId)
+      .eq('tenant_id', tenantId)
+      .order('version', { ascending: false })
+
+    if (error) throw error
+
+    const versions: InstitutionalPageVersion[] = (data ?? []).map((row) => ({
+      id: row.id,
+      page_id: row.page_id,
+      tenant_id: row.tenant_id,
+      version: row.version,
+      puck_data: row.puck_data as Data,
+      change_summary: row.change_summary,
+      published_by: row.published_by,
+      created_at: row.created_at,
+    }))
+
+    return { success: true, data: versions }
+  } catch (err) {
+    return { success: false, error: friendlyDbError(err) } as ActionResult<InstitutionalPageVersion[]>
+  }
+}
+
 export async function deleteLandingPage(id: string): Promise<ActionResult> {
   try {
     await verifyAdminAccess()
@@ -466,7 +705,7 @@ export async function deleteLandingPage(id: string): Promise<ActionResult> {
 
     const { data: existing } = await adminClient
       .from('landing_pages')
-      .select('tenant_id, is_published')
+      .select('tenant_id, is_published, slug')
       .eq('page_id', id)
       .single()
     if (!existing || existing.tenant_id !== tenantId) throw new Error('Access denied')
@@ -476,7 +715,24 @@ export async function deleteLandingPage(id: string): Promise<ActionResult> {
       .from('landing_pages')
       .delete()
       .eq('page_id', id)
+      .eq('tenant_id', tenantId)
     if (error) throw error
+
+    const userId = await getCurrentUserId().catch(() => null)
+    safeAnalytics(async () => {
+      await recordEnterpriseAuditEvent({
+        tenantId,
+        category: 'admin',
+        action: 'landing_page.deleted',
+        actorId: userId,
+        actorType: 'admin',
+        resourceType: 'landing_page',
+        resourceId: id,
+        outcome: 'success',
+        details: { slug: existing.slug },
+      })
+    }, 'landing_page_deleted_audit')
+
     revalidatePath('/[locale]/dashboard/admin/landing-page', 'page')
     return { success: true }
   } catch (err) {
@@ -514,7 +770,12 @@ export async function duplicateLandingPage(id: string, newName: string): Promise
         tenant_id: tenantId,
         title: newName.trim().slice(0, MAX_NAME_LENGTH),
         slug: dupSlug,
+        page_type: original.page_type || 'custom',
         puck_data: original.puck_data,
+        published_data: null,
+        draft_version: 1,
+        published_version: null,
+        schema_version: 1,
         is_published: false,
       })
       .select()

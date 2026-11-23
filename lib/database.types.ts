@@ -4618,6 +4618,61 @@ export type Database = {
           },
         ]
       }
+      institutional_page_versions: {
+        Row: {
+          change_summary: string | null
+          created_at: string
+          id: string
+          page_id: string
+          published_by: string | null
+          puck_data: Json
+          tenant_id: string
+          version: number
+        }
+        Insert: {
+          change_summary?: string | null
+          created_at?: string
+          id?: string
+          page_id: string
+          published_by?: string | null
+          puck_data: Json
+          tenant_id: string
+          version: number
+        }
+        Update: {
+          change_summary?: string | null
+          created_at?: string
+          id?: string
+          page_id?: string
+          published_by?: string | null
+          puck_data?: Json
+          tenant_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "institutional_page_versions_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "landing_pages"
+            referencedColumns: ["page_id"]
+          },
+          {
+            foreignKeyName: "institutional_page_versions_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "institutional_page_versions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoices: {
         Row: {
           amount: number
@@ -4824,9 +4879,16 @@ export type Database = {
       landing_pages: {
         Row: {
           created_at: string
+          draft_version: number
           is_published: boolean
           page_id: string
+          page_type: string
           puck_data: Json
+          published_at: string | null
+          published_by: string | null
+          published_data: Json | null
+          published_version: number | null
+          schema_version: number
           slug: string
           tenant_id: string
           title: string
@@ -4834,9 +4896,16 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          draft_version?: number
           is_published?: boolean
           page_id?: string
+          page_type?: string
           puck_data?: Json
+          published_at?: string | null
+          published_by?: string | null
+          published_data?: Json | null
+          published_version?: number | null
+          schema_version?: number
           slug: string
           tenant_id: string
           title: string
@@ -4844,15 +4913,29 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          draft_version?: number
           is_published?: boolean
           page_id?: string
+          page_type?: string
           puck_data?: Json
+          published_at?: string | null
+          published_by?: string | null
+          published_data?: Json | null
+          published_version?: number | null
+          schema_version?: number
           slug?: string
           tenant_id?: string
           title?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "landing_pages_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "landing_pages_tenant_id_fkey"
             columns: ["tenant_id"]

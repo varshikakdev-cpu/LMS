@@ -23,12 +23,13 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   if (tenantId !== DEFAULT_TENANT_ID) {
     const { data: home } = await createAdminClient()
       .from('landing_pages')
-      .select('puck_data')
+      .select('published_data, puck_data')
       .eq('tenant_id', tenantId)
       .eq('slug', 'home')
       .eq('is_published', true)
       .maybeSingle()
-    const meta = readRootMeta(home?.puck_data)
+    const content = home?.published_data ?? home?.puck_data
+    const meta = readRootMeta(content)
     if (meta.title || meta.description || meta.image) {
       return buildPageMetadata({
         title: meta.title ?? t('home.title'),
@@ -58,17 +59,18 @@ export default async function LandingPage() {
       const adminClient = createAdminClient()
       const { data: customPage } = await adminClient
         .from('landing_pages')
-        .select('puck_data')
+        .select('published_data, puck_data')
         .eq('tenant_id', tenantId)
         .eq('slug', 'home')
         .eq('is_published', true)
         .maybeSingle()
-      if (customPage?.puck_data && typeof customPage.puck_data === 'object') {
-        const landingData = await getLandingData(tenantId, { puckData: customPage.puck_data })
+      const renderContent = customPage?.published_data ?? customPage?.puck_data
+      if (renderContent && typeof renderContent === 'object') {
+        const landingData = await getLandingData(tenantId, { puckData: renderContent })
         return (
           <>
             <JsonLd data={orgStructuredData} />
-            <PuckPageRenderer data={customPage.puck_data as unknown as Data} landingData={landingData} />
+            <PuckPageRenderer data={renderContent as unknown as Data} landingData={landingData} />
           </>
         )
       }

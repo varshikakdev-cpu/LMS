@@ -24,14 +24,15 @@ async function getPageData(slug: string) {
   const adminClient = createAdminClient()
   const { data: page } = await adminClient
     .from('landing_pages')
-    .select('puck_data, title')
+    .select('published_data, puck_data, title')
     .eq('tenant_id', tenantId)
     .eq('slug', slug)
     .eq('is_published', true)
     .maybeSingle()
 
-  if (!page?.puck_data || typeof page.puck_data !== 'object') return null
-  return { page, tenant, tenantId }
+  const renderContent = page?.published_data ?? page?.puck_data
+  if (!renderContent || typeof renderContent !== 'object') return null
+  return { page: { ...page, puck_data: renderContent }, tenant, tenantId }
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
