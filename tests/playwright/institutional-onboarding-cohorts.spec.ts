@@ -37,12 +37,11 @@ test.describe('Institutional Bulk Onboarding & Cohorts (Slice 5.5)', () => {
       await page.goto(`${TENANT_BASE}/dashboard/admin/onboarding`)
 
       // Step 1: Select Type & Template
-      await expect(page.getByText('Step 1 of 4: Select Roster Type & Download Template')).toBeVisible()
-      await expect(page.getByText('Learner Roster')).toBeVisible()
-      await expect(page.getByText('Staff & Faculty Invitations')).toBeVisible()
+      await expect(page.getByText('Student Roster Import')).toBeVisible()
+      await expect(page.getByText('Staff & Faculty Invitation')).toBeVisible()
 
       // Verify template download buttons exist
-      const downloadTemplateBtn = page.getByRole('button', { name: /Download Sample Template/i })
+      const downloadTemplateBtn = page.getByRole('button', { name: /Download.*Template/i })
       await expect(downloadTemplateBtn).toBeVisible()
 
       // Proceed to Step 2
@@ -51,13 +50,13 @@ test.describe('Institutional Bulk Onboarding & Cohorts (Slice 5.5)', () => {
       await continueBtn.click()
 
       // Step 2: Upload CSV File
-      await expect(page.getByText('Step 2 of 4: Upload CSV File')).toBeVisible()
+      await expect(page.getByText('Choose CSV Roster File')).toBeVisible()
       const backBtn = page.getByRole('button', { name: /Back/i })
       await expect(backBtn).toBeVisible()
       await backBtn.click()
 
       // Should return to Step 1
-      await expect(page.getByText('Step 1 of 4: Select Roster Type & Download Template')).toBeVisible()
+      await expect(page.getByText('Student Roster Import')).toBeVisible()
     })
 
     test('admin manages academic cohorts and course distribution modal', async ({ page }) => {
@@ -94,9 +93,9 @@ test.describe('Institutional Bulk Onboarding & Cohorts (Slice 5.5)', () => {
       // Verify Seat Utilization Card
       await expect(page.getByText('Institutional Seat Allocation & Utilization')).toBeVisible()
       await expect(page.getByText(/Utilization:/i)).toBeVisible()
-      await expect(page.getByText('Active')).toBeVisible()
-      await expect(page.getByText('Pending')).toBeVisible()
-      await expect(page.getByText('Quota')).toBeVisible()
+      await expect(page.getByText('Active', { exact: true })).toBeVisible()
+      await expect(page.getByText('Pending', { exact: true })).toBeVisible()
+      await expect(page.getByText('Quota', { exact: true })).toBeVisible()
     })
   })
 
