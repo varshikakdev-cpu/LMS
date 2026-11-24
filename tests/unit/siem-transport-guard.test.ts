@@ -5,6 +5,10 @@
 
 import { describe, it, expect, afterAll, beforeAll } from 'vitest'
 import http from 'http'
+import https from 'https'
+import tls from 'tls'
+import fs from 'fs'
+import { execSync } from 'child_process'
 import {
   guardedFetch,
   resolveAndValidateDestinationIp,
@@ -17,7 +21,15 @@ describe('SIEM Guarded Transport Engine (FIND-M5-07)', () => {
   let mockServer: http.Server
   let mockServerPort: number
 
+  let mockHttpsServer: https.Server
+  let mockHttpsServerPort: number
+  let testTlsCert: string
+  let testTlsKey: string
+  let lastServernameSeen = ''
+  let lastRemoteAddressSeen = ''
+
   beforeAll(async () => {
+    // 1. Plain HTTP mock server
     mockServer = http.createServer((req, res) => {
       if (req.url === '/ok') {
         res.writeHead(200, { 'Content-Type': 'application/json' })
@@ -54,12 +66,58 @@ describe('SIEM Guarded Transport Engine (FIND-M5-07)', () => {
         resolve()
       })
     })
+
+    // 2. Mock TLS / HTTPS server for SNI, certificate validation & remoteAddress testing
+    try {
+      execSync(
+        "openssl req -x509 -newkey rsa:2048 -nodes -sha256 -subj '/CN=siem.test.internal' -days 1 -keyout /tmp/siem-guard-key.pem -out /tmp/siem-guard-cert.pem 2>/dev/null"
+      )
+      testTlsCert = fs.readFileSync('/tmp/siem-guard-cert.pem', 'utf8')
+      testTlsKey = fs.readFileSync('/tmp/siem-guard-key.pem', 'utf8')
+
+      mockHttpsServer = https.createServer({ key: testTlsKey, cert: testTlsCert }, (req, res) => {
+        const socket = req.socket as tls.TLSSocket
+        lastServernameSeen = socket.servername || ''
+        lastRemoteAddressSeen = req.socket.remoteAddress || ''
+        res.writeHead(200, { 'Content-Type': 'application/json' })
+        res.end(
+          JSON.stringify({
+            ok: true,
+            servername: lastServernameSeen,
+            remoteAddress: lastRemoteAddressSeen,
+          })
+        )
+      })
+
+      await new Promise<void>((resolve) => {
+        mockHttpsServer.listen(0, '127.0.0.1', () => {
+          const addr = mockHttpsServer.address()
+          if (typeof addr === 'object' && addr !== null) {
+            mockHttpsServerPort = addr.port
+          }
+          resolve()
+        })
+      })
+    } catch {
+      // Fallback if openssl unavailable in environment
+    }
   })
 
   afterAll(async () => {
     await new Promise<void>((resolve) => {
       mockServer.close(() => resolve())
     })
+    if (mockHttpsServer) {
+      await new Promise<void>((resolve) => {
+        mockHttpsServer.close(() => resolve())
+      })
+    }
+    try {
+      if (fs.existsSync('/tmp/siem-guard-key.pem')) fs.unlinkSync('/tmp/siem-guard-key.pem')
+      if (fs.existsSync('/tmp/siem-guard-cert.pem')) fs.unlinkSync('/tmp/siem-guard-cert.pem')
+    } catch {
+      // Ignore cleanup error
+    }
   })
 
   describe('DNS Resolution & SSRF IP Defense (resolveAndValidateDestinationIp)', () => {
@@ -185,6 +243,45 @@ describe('SIEM Guarded Transport Engine (FIND-M5-07)', () => {
       await expect(
         guardedFetch('https://10.200.1.1/events')
       ).rejects.toThrow(SiemSsrfError)
+    })
+
+    it('strictly enforces TLS certificate validation (rejects untrusted self-signed cert)', async () => {
+      if (!mockHttpsServerPort) return
+      const targetUrl = `https://siem.test.internal:${mockHttpsServerPort}/test`
+      await expect(
+        guardedFetch(targetUrl, {
+          allowLocalhostInTest: true,
+          lookupFn: async () => [{ address: '127.0.0.1', family: 4 }],
+        })
+      ).rejects.toThrow(/self-signed certificate|UNABLE_TO_VERIFY_LEAF_SIGNATURE/)
+    })
+
+    it('verifies TLS SNI servername, certificate validation, and socket.remoteAddress', async () => {
+      if (!mockHttpsServerPort) return
+      const targetUrl = `https://siem.test.internal:${mockHttpsServerPort}/test`
+      const res = await guardedFetch(targetUrl, {
+        allowLocalhostInTest: true,
+        lookupFn: async () => [{ address: '127.0.0.1', family: 4 }],
+        ca: testTlsCert,
+      })
+
+      expect(res.status).toBe(200)
+      const data = await res.json()
+      expect(data.ok).toBe(true)
+      expect(lastServernameSeen).toBe('siem.test.internal')
+      expect(lastRemoteAddressSeen).toBe('127.0.0.1')
+    })
+
+    it('rejects connection when certificate hostname does not match requested hostname', async () => {
+      if (!mockHttpsServerPort) return
+      const targetUrl = `https://wrong.test.internal:${mockHttpsServerPort}/test`
+      await expect(
+        guardedFetch(targetUrl, {
+          allowLocalhostInTest: true,
+          lookupFn: async () => [{ address: '127.0.0.1', family: 4 }],
+          ca: testTlsCert,
+        })
+      ).rejects.toThrow(/ERR_TLS_CERT_ALTNAME_INVALID|does not match/)
     })
   })
 

@@ -29,6 +29,7 @@ export interface GuardedFetchOptions extends RequestInit {
   maxResponseBytes?: number
   allowLocalhostInTest?: boolean
   lookupFn?: (hostname: string) => Promise<{ address: string; family: number }[]>
+  ca?: string | Buffer
 }
 
 export class SiemSsrfError extends Error {
@@ -265,6 +266,8 @@ export async function guardedFetch(
       headers,
       // For HTTPS: pass original hostname for TLS SNI and server certificate hostname verification
       servername: isHttps ? parsedUrl.hostname : undefined,
+      rejectUnauthorized: true,
+      ca: init?.ca,
     }
 
     const transport = isHttps ? https : http
