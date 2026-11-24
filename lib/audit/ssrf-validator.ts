@@ -205,11 +205,16 @@ export function validateSiemEndpoint(
   }
 
   // Port check
+  const allowLocalhost = Boolean(options?.allowLocalhostInTest)
   const port = parsed.port || (parsed.protocol === 'https:' ? '443' : '80')
-  if (!ALLOWED_PORTS.has(port) && !(isTest && (port === '80' || port === '3000' || port === '8080'))) {
-    return {
-      valid: false,
-      reason: `Target port ${port} is not permitted for SIEM webhook delivery`,
+  if (!ALLOWED_PORTS.has(port)) {
+    const isAllowedTestPort =
+      isTest && (port === '80' || port === '3000' || port === '8080' || allowLocalhost)
+    if (!isAllowedTestPort) {
+      return {
+        valid: false,
+        reason: `Target port ${port} is not permitted for SIEM webhook delivery`,
+      }
     }
   }
 

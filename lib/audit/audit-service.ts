@@ -323,13 +323,23 @@ export async function exportAuditLogs(
   return [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
 }
 
-export interface AuditChainCheckpoint {
-  tenantId: string
-  sequenceNumber: number
-  checkpointHash: string
-  checkpointTimestamp: string
-  totalEventsVerified: number
-  signature?: string
+import {
+  AuditChainCheckpoint,
+  AuditCheckpointStore,
+  FileAuditCheckpointStore,
+  S3ObjectLockCheckpointStore,
+  verifyAuditChainAgainstCheckpoint,
+  signCheckpoint,
+  verifyCheckpointSignature,
+} from './checkpoint-store'
+
+export type { AuditChainCheckpoint, AuditCheckpointStore }
+export {
+  FileAuditCheckpointStore,
+  S3ObjectLockCheckpointStore,
+  verifyAuditChainAgainstCheckpoint,
+  signCheckpoint,
+  verifyCheckpointSignature,
 }
 
 /**
@@ -339,7 +349,8 @@ export interface AuditChainCheckpoint {
  */
 export async function publishAuditChainCheckpoint(
   tenantId: string,
-  signingKey?: string
+  signingKey?: string,
+  store?: AuditCheckpointStore
 ): Promise<AuditChainCheckpoint> {
   const admin = createAdminClient()
 
@@ -367,7 +378,7 @@ export async function publishAuditChainCheckpoint(
     signature = createHmac('sha256', signingKey).update(payload).digest('hex')
   }
 
-  return {
+  const checkpoint: AuditChainCheckpoint = {
     tenantId,
     sequenceNumber,
     checkpointHash,
@@ -375,5 +386,11 @@ export async function publishAuditChainCheckpoint(
     totalEventsVerified: sequenceNumber,
     signature,
   }
+
+  if (store) {
+    await store.saveCheckpoint(checkpoint)
+  }
+
+  return checkpoint
 }
 

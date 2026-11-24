@@ -35,6 +35,14 @@ BEGIN
     (v_tenant_c, 'school-c', 'School C', 'pro', 'active')
   ON CONFLICT (id) DO NOTHING;
 
+  -- Insert mock auth users if not present
+  INSERT INTO auth.users (id, email)
+  VALUES
+    (v_user_alice, 'alice@test.internal'),
+    (v_user_bob, 'bob@test.internal'),
+    (v_user_mallory, 'mallory@test.internal')
+  ON CONFLICT (id) DO NOTHING;
+
   -- Setup Alice: Student in Tenant A, Admin in Tenant B
   INSERT INTO public.tenant_users (tenant_id, user_id, role, status)
   VALUES

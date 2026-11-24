@@ -5,7 +5,8 @@
 
 import { createHmac } from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { validateSiemEndpoint, validateSiemEndpointDns } from './ssrf-validator'
+import { validateSiemEndpointDns } from './ssrf-validator'
+import { guardedFetch } from './guarded-fetch'
 import type {
   SiemDestinationRecord,
   EnterpriseAuditEvent,
@@ -58,7 +59,7 @@ export async function deliverEventToDestination(
   destination: SiemDestinationRecord,
   event: EnterpriseAuditEvent,
   attempt = 1,
-  fetchFn: typeof fetch = fetch
+  fetchFn?: typeof fetch
 ): Promise<SiemDeliveryResult> {
   // Re-verify SSRF before actual outbound socket opening (including DNS resolution)
   const ssrfCheck = await validateSiemEndpointDns(destination.endpointUrl)
@@ -89,11 +90,13 @@ export async function deliverEventToDestination(
     headers['Authorization'] = `Splunk ${destination.signingSecret}`
   }
 
+  const activeFetch = fetchFn && fetchFn !== fetch ? fetchFn : guardedFetch
+
   try {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), DELIVERY_TIMEOUT_MS)
 
-    const res = await fetchFn(destination.endpointUrl, {
+    const res = await activeFetch(destination.endpointUrl, {
       method: 'POST',
       headers,
       body: payloadString,
