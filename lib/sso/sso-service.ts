@@ -382,12 +382,12 @@ export async function initiateSsoLogin(
 
     const location = ssoRes.headers.get('location')
     if ((ssoRes.status === 302 || ssoRes.status === 303) && location) {
-      return { ok: true, url: location }
+      return { ok: true, url: location, providerId: provider.providerId }
     }
   } catch (err) {
     console.warn('[sso] Failed to initiate GoTrue SSO POST, falling back to direct URL', err)
   }
 
   const ssoUrl = `${supabaseUrl}/auth/v1/sso?provider_id=${encodeURIComponent(provider.providerId)}&redirect_to=${encodeURIComponent(redirectTo)}`
-  return { ok: true, url: ssoUrl }
+  return { ok: true, url: ssoUrl, providerId: provider.providerId }
 }

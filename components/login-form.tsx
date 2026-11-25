@@ -164,8 +164,20 @@ export function LoginForm({ className, tenantId, ...props }: LoginFormProps) {
         }),
       })
       const data = await res.json()
-      if (!res.ok || !data.url) {
+      if (!res.ok || (!data.url && !data.providerId)) {
         throw new Error(data.error || 'Failed to initiate Single Sign-On')
+      }
+      if (data.providerId && data.callbackUrl) {
+        const supabase = createClient()
+        await supabase.auth.signOut({ scope: 'local' })
+        const { error: ssoError } = await supabase.auth.signInWithSSO({
+          providerId: data.providerId,
+          options: {
+            redirectTo: data.callbackUrl,
+          },
+        })
+        if (ssoError) throw ssoError
+        return
       }
       window.location.href = data.url
     } catch (err: unknown) {

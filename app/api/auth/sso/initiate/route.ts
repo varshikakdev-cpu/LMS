@@ -31,5 +31,6 @@ export async function POST(request: Request) {
   return NextResponse.json({
     ok: true,
     url: result.url,
+    ...(result.providerId ? { providerId: result.providerId, callbackUrl } : {}),
   })
 }

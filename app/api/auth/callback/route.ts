@@ -52,22 +52,29 @@ export async function GET(request: Request) {
         // app_metadata claim and the preferred tenant together. Same hop
         // `/auth/confirm` makes for the email path, so the two agree on who is
         // joined silently and who is asked.
+        let ssoRole: 'student' | 'teacher' | 'admin' | undefined
         const tenantId = await getCurrentTenantId()
         if (tenantId !== DEFAULT_TENANT_ID) {
           // Check if this tenant has an active SSO provider
           const activeSso = await getActiveSsoProviderForTenant(tenantId)
           if (activeSso) {
+            const customClaims = session.user.user_metadata?.custom_claims as
+              | { first_name?: string; last_name?: string }
+              | undefined
             const ssoResult = await handleSsoUserProvisioning(tenantId, {
               userId: session.user.id,
               email: session.user.email || '',
-              firstName: session.user.user_metadata?.first_name,
-              lastName: session.user.user_metadata?.last_name,
+              firstName: session.user.user_metadata?.first_name ?? customClaims?.first_name,
+              lastName: session.user.user_metadata?.last_name ?? customClaims?.last_name,
             })
 
             if (!ssoResult.ok) {
+              // Fail closed: clear the Supabase auth cookies if institutional provisioning/membership was denied
+              await supabase.auth.signOut({ scope: 'local' })
               const errCode = ssoResult.error || 'sso_not_provisioned'
               return NextResponse.redirect(`${origin}/auth/error?error=${encodeURIComponent(errCode)}`)
             }
+            ssoRole = ssoResult.role
           } else {
             // Non-SSO tenant join flow
             // RLS lets a user read their own rows in any tenant ("Users can view
@@ -86,9 +93,9 @@ export async function GET(request: Request) {
           }
         }
 
-        let userRole = 'student'
+        let userRole = ssoRole || 'student'
 
-        if (session?.access_token) {
+        if (!ssoRole && session?.access_token) {
           try {
             const payload = JSON.parse(atob(session.access_token.split('.')[1]))
             userRole = payload.tenant_role || payload.user_role || 'student'

@@ -73,6 +73,7 @@ export interface SpMetadataDetails {
 export interface SsoInitiateResult {
   ok: boolean
   url?: string
+  providerId?: string | null
   error?: string
 }
 
