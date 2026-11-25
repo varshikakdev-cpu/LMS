@@ -364,7 +364,30 @@ export async function initiateSsoLogin(
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://auth.preciopana.com'
-  const ssoUrl = `${supabaseUrl}/auth/v1/sso?provider_id=${encodeURIComponent(provider.providerId)}&redirect_to=${encodeURIComponent(redirectTo)}`
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_OR_ANON_KEY || ''
 
+  try {
+    const ssoRes = await fetch(`${supabaseUrl}/auth/v1/sso`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: anonKey,
+      },
+      body: JSON.stringify({
+        provider_id: provider.providerId,
+        redirect_to: redirectTo,
+      }),
+    })
+
+    const location = ssoRes.headers.get('location')
+    if ((ssoRes.status === 302 || ssoRes.status === 303) && location) {
+      return { ok: true, url: location }
+    }
+  } catch (err) {
+    console.warn('[sso] Failed to initiate GoTrue SSO POST, falling back to direct URL', err)
+  }
+
+  const ssoUrl = `${supabaseUrl}/auth/v1/sso?provider_id=${encodeURIComponent(provider.providerId)}&redirect_to=${encodeURIComponent(redirectTo)}`
   return { ok: true, url: ssoUrl }
 }
