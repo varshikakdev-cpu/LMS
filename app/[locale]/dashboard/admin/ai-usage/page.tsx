@@ -9,6 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { isAiFeature } from '@/lib/ai/features'
 import { getAiUsageReport, isRangeDays, USAGE_RANGES, type AiUsageReport } from '@/lib/ai/usage-report'
+import { getTenantAiGovernanceSnapshot } from '@/app/actions/admin/ai-governance'
+import { EnterpriseAiAnalyticsSection } from '@/components/admin/ai/enterprise-ai-governance-panel'
 import { getUserRole } from '@/lib/supabase/get-user-role'
 import { getCurrentTenantId } from '@/lib/supabase/tenant'
 
@@ -43,6 +45,7 @@ export default async function AiUsagePage({
   const days = isRangeDays(requested) ? requested : 30
 
   let report: AiUsageReport | null = null
+  const govSnapshot = await getTenantAiGovernanceSnapshot(days)
   try {
     report = await getAiUsageReport(tenantId, days)
   } catch (e) {
@@ -91,7 +94,8 @@ export default async function AiUsagePage({
     return (
       <div className="min-h-screen bg-background" data-testid="ai-usage-page">
         {header}
-        <main className="mx-auto container px-4 py-6 sm:px-6 lg:px-8">
+        <main className="mx-auto container space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+          {govSnapshot.ok && <EnterpriseAiAnalyticsSection snapshot={govSnapshot.data} />}
           <Alert variant="destructive">
             <IconAlertTriangle aria-hidden />
             <AlertTitle>{t('loadError')}</AlertTitle>
@@ -110,7 +114,8 @@ export default async function AiUsagePage({
     return (
       <div className="min-h-screen bg-background" data-testid="ai-usage-page">
         {header}
-        <main className="mx-auto container px-4 py-6 sm:px-6 lg:px-8">
+        <main className="mx-auto container space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+          {govSnapshot.ok && <EnterpriseAiAnalyticsSection snapshot={govSnapshot.data} />}
           <Card>
             <CardHeader>
               <CardTitle>{t('empty.title')}</CardTitle>
@@ -126,6 +131,7 @@ export default async function AiUsagePage({
     <div className="min-h-screen bg-background" data-testid="ai-usage-page">
       {header}
       <main className="mx-auto container space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        {govSnapshot.ok && <EnterpriseAiAnalyticsSection snapshot={govSnapshot.data} />}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label={t('cards.cost')} value={money(totals.costUsd)} hint={totals.hasUnpriced ? '+' : undefined} />
           <Stat label={t('cards.calls')} value={nf.format(totals.calls)} />

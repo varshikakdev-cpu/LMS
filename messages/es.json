@@ -11320,5 +11320,67 @@
       "error": "No pudimos cargar los grupos.",
       "retry": "Reintentar"
     }
+  },
+  "aiGovernance": {
+    "title": "Gobernanza de IA Empresarial",
+    "description": "Políticas institucionales, modos permitidos, límites de gasto y controles de seguridad.",
+    "status": {
+      "active": "Activo",
+      "emergencyStopped": "Detención de Emergencia"
+    },
+    "controls": {
+      "emergencyStop": "Detención de Emergencia de IA",
+      "emergencyStopDesc": "Bloquea inmediatamente todas las solicitudes del tutor de IA en la institución.",
+      "tutorEnabled": "Habilitar Tutor de IA",
+      "tutorEnabledDesc": "Interruptor principal para el tutor Aristóteles en todos los cursos.",
+      "allowedModes": "Modos de Aprendizaje Permitidos",
+      "budgetsTitle": "Límites de Gasto (USD)",
+      "userDailyCap": "Límite Diario Usuario ($)",
+      "userMonthlyCap": "Límite Mensual Usuario ($)",
+      "tenantDailyCap": "Límite Diario Institución ($)",
+      "tenantMonthlyCap": "Límite Mensual Institución ($)",
+      "minorSafeMode": "Modo Seguro para Menores",
+      "strictIntegrity": "Integridad Académica Estricta",
+      "retentionLabel": "Retención",
+      "retentionEphemeral": "Efímero (pendiente de aprobación)",
+      "retentionSessionOnly": "Solo Sesión",
+      "courseOverrideId": "ID de Curso",
+      "courseEnabled": "IA Habilitada en Curso",
+      "courseDisabled": "IA Deshabilitada en Curso",
+      "savePolicy": "Guardar Política"
+    },
+    "modes": {
+      "tutor_assistance": "Tutor del Curso",
+      "coding_guidance": "Guía de Código",
+      "assessment_feedback": "Revisión de Evaluación",
+      "course_discovery": "Explorar Cursos"
+    },
+    "audit": {
+      "title": "Registro de Auditoría de IA",
+      "description": "Registro inmutable y redactado de cambios de políticas e intentos denegados.",
+      "empty": "Aún no hay eventos de auditoría registrados.",
+      "action": "Acción",
+      "resource": "Recurso",
+      "outcome": "Resultado",
+      "timestamp": "Fecha"
+    },
+    "analytics": {
+      "title": "Analítica de Gobernanza de IA",
+      "description": "Libro contable en PostgreSQL que separa el gasto real del uso simulado.",
+      "exportCsv": "Exportar CSV",
+      "realSpend": "Gasto Facturado Real",
+      "realTurns": "{count} turnos facturados",
+      "simulatedSpend": "Uso Simulado Sin Conexión",
+      "simulatedTurns": "{count} turnos simulados",
+      "activeLearners": "Estudiantes Activos",
+      "sessions": "{count} sesiones",
+      "deniedRequests": "Solicitudes Denegadas"
+    },
+    "toast": {
+      "saved": "Política de gobernanza guardada",
+      "saveFailed": "No se pudo guardar la política",
+      "emergencyEnabled": "Detención de emergencia activada",
+      "emergencyCleared": "Detención de emergencia desactivada"
+    }
   }
 }

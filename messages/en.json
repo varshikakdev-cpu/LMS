@@ -11320,5 +11320,67 @@
       "error": "We could not load the groups.",
       "retry": "Try again"
     }
+  },
+  "aiGovernance": {
+    "title": "Enterprise AI Governance",
+    "description": "Institution-wide AI Tutor policies, mode controls, spending caps, and safety guardrails.",
+    "status": {
+      "active": "Active",
+      "emergencyStopped": "Emergency Stopped"
+    },
+    "controls": {
+      "emergencyStop": "Emergency AI Disable",
+      "emergencyStopDesc": "Immediately blocks all AI Tutor requests across the institution.",
+      "tutorEnabled": "Enable AI Tutor for Institution",
+      "tutorEnabledDesc": "Master switch for Aristotle AI Tutor across all courses.",
+      "allowedModes": "Permitted Learning Modes",
+      "budgetsTitle": "Spending Caps (USD)",
+      "userDailyCap": "User Daily Cap ($)",
+      "userMonthlyCap": "User Monthly Cap ($)",
+      "tenantDailyCap": "Institution Daily Cap ($)",
+      "tenantMonthlyCap": "Institution Monthly Cap ($)",
+      "minorSafeMode": "Minor-Safe Mode",
+      "strictIntegrity": "Strict Academic Integrity",
+      "retentionLabel": "Retention",
+      "retentionEphemeral": "Ephemeral (pending sponsor approval)",
+      "retentionSessionOnly": "Session Only",
+      "courseOverrideId": "Course ID Override",
+      "courseEnabled": "Course AI Enabled",
+      "courseDisabled": "Course AI Disabled",
+      "savePolicy": "Save Governance Policy"
+    },
+    "modes": {
+      "tutor_assistance": "Course Tutor",
+      "coding_guidance": "Coding Guidance",
+      "assessment_feedback": "Assessment Feedback",
+      "course_discovery": "Course Discovery"
+    },
+    "audit": {
+      "title": "AI Governance Audit Trail",
+      "description": "Immutable, redacted record of policy updates and denied access attempts.",
+      "empty": "No governance audit events recorded yet.",
+      "action": "Action",
+      "resource": "Resource",
+      "outcome": "Outcome",
+      "timestamp": "Timestamp"
+    },
+    "analytics": {
+      "title": "Enterprise AI Governance Analytics",
+      "description": "PostgreSQL-backed ledger separating real billed spend from simulated offline usage.",
+      "exportCsv": "Export CSV",
+      "realSpend": "Real Billed Spend",
+      "realTurns": "{count} billed turns",
+      "simulatedSpend": "Simulated Offline Spend",
+      "simulatedTurns": "{count} simulated turns",
+      "activeLearners": "Active AI Learners",
+      "sessions": "{count} sessions",
+      "deniedRequests": "Denied Requests"
+    },
+    "toast": {
+      "saved": "AI governance policy saved",
+      "saveFailed": "Failed to save AI governance policy",
+      "emergencyEnabled": "Emergency AI stop enabled",
+      "emergencyCleared": "Emergency AI stop cleared"
+    }
   }
 }

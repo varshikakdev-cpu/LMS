@@ -11320,5 +11320,67 @@
       "error": "We could not load the groups.",
       "retry": "Try again"
     }
+  },
+  "aiGovernance": {
+    "title": "நிறுவன AI ஆளுகை",
+    "description": "நிறுவன அளவிலான AI வழிகாட்டி கொள்கைகள், செலவு வரம்புகள் மற்றும் பாதுகாப்பு கட்டுப்பாடுகள்.",
+    "status": {
+      "active": "செயலில்",
+      "emergencyStopped": "அவசர நிறுத்தம்"
+    },
+    "controls": {
+      "emergencyStop": "அவசர AI நிறுத்தம்",
+      "emergencyStopDesc": "நிறுவனம் முழுவதும் அனைத்து AI வழிகாட்டி கோரிக்கைகளையும் உடனடியாகத் தடுக்கிறது.",
+      "tutorEnabled": "நிறுவனத்திற்கு AI வழிகாட்டியை இயக்கு",
+      "tutorEnabledDesc": "அனைத்து பாடங்களுக்கும் அரிஸ்டாட்டில் AI வழிகாட்டி முதன்மை நிலைமாற்றி.",
+      "allowedModes": "அனுமதிக்கப்பட்ட கற்றல் முறைகள்",
+      "budgetsTitle": "செலவு வரம்புகள் (USD)",
+      "userDailyCap": "பயனர் தினசரி வரம்பு ($)",
+      "userMonthlyCap": "பயனர் மாதாந்திர வரம்பு ($)",
+      "tenantDailyCap": "நிறுவன தினசரி வரம்பு ($)",
+      "tenantMonthlyCap": "நிறுவன மாதாந்திர வரம்பு ($)",
+      "minorSafeMode": "சிறுவர் பாதுகாப்பு முறை",
+      "strictIntegrity": "கடுமையான கல்வி நேர்மை",
+      "retentionLabel": "சேமிப்பு காலம்",
+      "retentionEphemeral": "தற்காலிகம் (ஒப்புதல் நிலுவையில்)",
+      "retentionSessionOnly": "அமர்வு மட்டும்",
+      "courseOverrideId": "பாட எண் (Course ID)",
+      "courseEnabled": "பாட AI இயக்கப்பட்டது",
+      "courseDisabled": "பாட AI முடக்கப்பட்டது",
+      "savePolicy": "கொள்கையை சேமி"
+    },
+    "modes": {
+      "tutor_assistance": "பாட வழிகாட்டி",
+      "coding_guidance": "நிரலாக்க உதவி",
+      "assessment_feedback": "மதிப்பீட்டு கருத்து",
+      "course_discovery": "பாடத் தேடல்"
+    },
+    "audit": {
+      "title": "AI ஆளுகை தணிக்கை பதிவு",
+      "description": "கொள்கை மாற்றங்கள் மற்றும் மறுக்கப்பட்ட அணுகல்களின் மாற்ற முடியாத பதிவு.",
+      "empty": "இதுவரை தணிக்கை நிகழ்வுகள் எதுவும் இல்லை.",
+      "action": "செயல்",
+      "resource": "வளம்",
+      "outcome": "முடிவு",
+      "timestamp": "நேரம்"
+    },
+    "analytics": {
+      "title": "நிறுவன AI பயன்பாட்டு பகுப்பாய்வு",
+      "description": "உண்மையான செலவையும் மாதிரி ஆஃப்லைன் பயன்பாட்டையும் பிரிக்கும் PostgreSQL கணக்கு.",
+      "exportCsv": "CSV ஏற்றுமதி",
+      "realSpend": "உண்மையான செலவு",
+      "realTurns": "{count} உண்மையான பரிமாற்றங்கள்",
+      "simulatedSpend": "மாதிரி ஆஃப்லைன் செலவு",
+      "simulatedTurns": "{count} மாதிரி பரிமாற்றங்கள்",
+      "activeLearners": "செயலில் உள்ள கற்பவர்கள்",
+      "sessions": "{count} அமர்வுகள்",
+      "deniedRequests": "மறுக்கப்பட்ட கோரிக்கைகள்"
+    },
+    "toast": {
+      "saved": "AI ஆளுகை கொள்கை சேமிக்கப்பட்டது",
+      "saveFailed": "கொள்கையை சேமிக்க முடியவில்லை",
+      "emergencyEnabled": "அவசர AI நிறுத்தம் இயக்கப்பட்டது",
+      "emergencyCleared": "அவசர AI நிறுத்தம் நீக்கப்பட்டது"
+    }
   }
 }

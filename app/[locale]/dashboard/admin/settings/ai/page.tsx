@@ -3,6 +3,8 @@ import { getTranslations } from 'next-intl/server'
 import { IconAlertTriangle, IconSparkles } from '@tabler/icons-react'
 
 import { getAiSettingsDTO } from '@/app/actions/admin/ai-settings'
+import { getTenantAiGovernanceSnapshot } from '@/app/actions/admin/ai-governance'
+import { EnterpriseAiGovernancePanel } from '@/components/admin/ai/enterprise-ai-governance-panel'
 import { AdminBreadcrumb } from '@/components/admin/admin-breadcrumb'
 import { AdvancedFeatures } from '@/components/admin/ai/advanced-features'
 import { AuditHistory } from '@/components/admin/ai/audit-history'
@@ -18,10 +20,11 @@ export default async function AiSettingsPage() {
   const role = await getUserRole()
   if (role !== 'admin') redirect('/dashboard/admin')
 
-  const [t, tBreadcrumbs, result] = await Promise.all([
+  const [t, tBreadcrumbs, result, govResult] = await Promise.all([
     getTranslations('aiSettings'),
     getTranslations('dashboard.admin.breadcrumbs'),
     getAiSettingsDTO(),
+    getTenantAiGovernanceSnapshot(),
   ])
 
   const header = (
@@ -46,7 +49,7 @@ export default async function AiSettingsPage() {
     return (
       <div className="min-h-screen bg-background" data-testid="ai-settings-page">
         {header}
-        <main className="mx-auto container px-4 py-6 sm:px-6 lg:px-8">
+        <main className="mx-auto container space-y-6 px-4 py-6 sm:px-6 lg:px-8">
           <Alert variant="destructive" data-testid="ai-settings-error">
             <IconAlertTriangle aria-hidden />
             <AlertTitle>{t('loadError.title')}</AlertTitle>
@@ -54,6 +57,7 @@ export default async function AiSettingsPage() {
               {result.error === 'server_misconfigured' ? t('errors.server_misconfigured') : t('loadError.description')}
             </AlertDescription>
           </Alert>
+          {govResult.ok && <EnterpriseAiGovernancePanel snapshot={govResult.data} />}
         </main>
       </div>
     )
@@ -103,6 +107,8 @@ export default async function AiSettingsPage() {
         <BillingModeCard mode={settings.mode} />
 
         <TraceContentCard enabled={settings.traceContent} />
+
+        {govResult.ok && <EnterpriseAiGovernancePanel snapshot={govResult.data} />}
 
         <AuditHistory rows={settings.recentAudit} />
       </main>

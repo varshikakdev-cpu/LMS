@@ -12,6 +12,7 @@ import { track } from '@/lib/analytics/server'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/events'
 import { AI_CHAT_TURNS_PER_MINUTE, aiChatLimiter } from '@/lib/rate-limit'
 import { aiChatRateLimitedResponse, aiChatUsageLimitResponse, checkAiChatUsage } from '@/lib/ai/chat-usage'
+import { evaluateAiGovernancePolicy, recordGovernanceAuditEvent } from '@/lib/ai/governance/policy-engine'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 
@@ -56,6 +57,25 @@ export async function POST(req: Request) {
     // Verify access (entitlements model)
     if (!(await hasCourseAccess(supabase, user.id, numericCourseId))) {
         return new Response('Not enrolled', { status: 403 })
+    }
+
+    const governance = await evaluateAiGovernancePolicy({
+        supabase,
+        tenantId,
+        courseId: numericCourseId,
+        mode: 'tutor_assistance',
+    })
+    if (!governance.allowed) {
+        await recordGovernanceAuditEvent(supabase, {
+            tenantId,
+            actorId: user.id,
+            actorRole: 'student',
+            action: 'access_denied',
+            targetResource: `course:${numericCourseId}:chat`,
+            afterState: { reason: governance.reason },
+            outcome: 'denied',
+        })
+        return new Response('AI tutor is disabled by institution policy', { status: 403 })
     }
 
     // Fetch tutor config

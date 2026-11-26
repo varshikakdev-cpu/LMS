@@ -15,6 +15,10 @@ import {
   DeterministicTestTutorAdapter,
   FailClosedUnconfiguredAdapter,
 } from '@/lib/ai/rag/provider-adapter'
+import {
+  evaluateAiGovernancePolicy,
+  recordGovernanceAuditEvent,
+} from '@/lib/ai/governance/policy-engine'
 
 const tutorRequestSchema = z.object({
   courseId: z.coerce.number().int().positive(),
@@ -82,6 +86,35 @@ export async function POST(req: Request) {
   const adapter = isSimulated
     ? new DeterministicTestTutorAdapter()
     : new FailClosedUnconfiguredAdapter()
+
+  const governance = await evaluateAiGovernancePolicy({
+    supabase,
+    tenantId,
+    courseId,
+    mode,
+    providerId: adapter.providerId,
+    modelId: adapter.modelId,
+  })
+
+  if (!governance.allowed) {
+    await recordGovernanceAuditEvent(supabase, {
+      tenantId,
+      actorId: user.id,
+      actorRole: 'student',
+      action: 'access_denied',
+      targetResource: `course:${courseId}:mode:${mode}`,
+      afterState: { reason: governance.reason },
+      outcome: 'denied',
+    })
+    return NextResponse.json(
+      {
+        status: 'UNAUTHORIZED',
+        error: governance.reason ?? 'AI tutor is disabled by institution policy.',
+        isSimulated,
+      },
+      { status: 403 }
+    )
+  }
 
   const systemPrompt = [
     'You are Aristotle, the MAKT course tutor.',
