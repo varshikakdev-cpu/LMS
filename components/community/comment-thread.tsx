@@ -20,6 +20,7 @@ import {
   IconMessageCircle,
   IconCircleCheck,
   IconBulb,
+  IconAward,
 } from '@tabler/icons-react'
 import { useTranslations, useLocale } from 'next-intl'
 import { cn } from '@/lib/utils'
@@ -32,6 +33,7 @@ import {
   blockUser,
   createComment,
   deleteComment,
+  endorseAnswer,
   getComments,
   setAcceptedAnswer,
   toggleReaction,
@@ -68,8 +70,10 @@ interface Comment {
 /** A question thread's state (#875); null for every other kind of post. */
 interface QuestionState {
   acceptedCommentId: string | null
+  endorsedCommentId: string | null
   /** The viewer may accept / un-accept (the author or staff). */
   canAccept: boolean
+  canEndorse: boolean
   viewerHelpful: Set<string>
 }
 
@@ -213,11 +217,13 @@ export function CommentThread({
         isQuestion
           ? {
               acceptedCommentId: meta.acceptedCommentId,
+              endorsedCommentId: meta.endorsedCommentId ?? null,
               canAccept: canAcceptAnswers({
                 viewerId: userId,
                 viewerRole: userRole,
                 questionAuthorId: meta.postAuthorId,
               }),
+              canEndorse: userRole === 'teacher' || userRole === 'admin',
               viewerHelpful: new Set(meta.viewerHelpful),
             }
           : null
@@ -330,6 +336,24 @@ export function CommentThread({
       }
       toast.success(commentId ? t('questions.accepted') : t('questions.unaccepted'))
       onAcceptedChange?.(commentId)
+      await loadComments({ silent: true })
+    } catch {
+      toast.error(t('errorPosting'))
+    } finally {
+      setAccepting(false)
+    }
+  }
+
+  async function handleEndorse(commentId: string | null) {
+    if (accepting) return
+    setAccepting(true)
+    try {
+      const result = await endorseAnswer(postId, commentId)
+      if (!result.success) {
+        toast.error(result.error || t('errorPosting'))
+        return
+      }
+      toast.success(commentId ? 'Answer endorsed by instructor' : 'Endorsement removed')
       await loadComments({ silent: true })
     } catch {
       toast.error(t('errorPosting'))
@@ -482,6 +506,7 @@ export function CommentThread({
               question={question}
               accepting={accepting}
               onAccept={handleAccept}
+              onEndorse={handleEndorse}
               onHelpful={handleHelpful}
             />
           ))}
@@ -583,6 +608,7 @@ interface CommentItemProps {
   question: QuestionState | null
   accepting: boolean
   onAccept: (commentId: string | null) => void
+  onEndorse: (commentId: string | null) => void
   onHelpful: (commentId: string) => void
 }
 
@@ -607,6 +633,7 @@ function CommentItem({
   question,
   accepting,
   onAccept,
+  onEndorse,
   onHelpful,
 }: CommentItemProps) {
   const isOwn = userId === comment.author_id
@@ -616,6 +643,7 @@ function CommentItem({
   // Only a top-level comment answers a question; replies are follow-ups.
   const isAnswer = question !== null && depth === 0
   const isAccepted = isAnswer && question.acceptedCommentId === comment.id
+  const isEndorsed = isAnswer && question.endorsedCommentId === comment.id
   const authorIsStaff = comment.authorRole === 'teacher' || comment.authorRole === 'admin'
   const markedHelpful = isAnswer && question.viewerHelpful.has(comment.id)
 
@@ -647,6 +675,7 @@ function CommentItem({
       question={question}
       accepting={accepting}
       onAccept={onAccept}
+      onEndorse={onEndorse}
       onHelpful={onHelpful}
     />
   )
@@ -659,9 +688,10 @@ function CommentItem({
       tabIndex={isFocused ? -1 : undefined}
       data-focused={isFocused ? '' : undefined}
       data-accepted={isAccepted ? '' : undefined}
+      data-endorsed={isEndorsed ? '' : undefined}
       className={cn(
         'flex gap-2.5 group/comment scroll-mt-24 outline-none',
-        isAccepted && 'rounded-lg border border-success/40 bg-success/5 p-3',
+        (isAccepted || isEndorsed) && 'rounded-lg border border-success/40 bg-success/5 p-3',
         isFocused && 'rounded-md bg-muted p-2 ring-1 ring-ring/40'
       )}
     >
@@ -695,6 +725,17 @@ function CommentItem({
           >
             <IconCircleCheck size={isLearner ? 16 : 12} aria-hidden />
             {t('questions.acceptedAnswer')}
+          </p>
+        )}
+        {isEndorsed && (
+          <p
+            className={cn(
+              'flex items-center gap-1 font-medium text-warning',
+              isLearner ? 'text-sm' : 'text-[11px]'
+            )}
+          >
+            <IconAward size={isLearner ? 16 : 12} aria-hidden />
+            Instructor Endorsed
           </p>
         )}
         <div className="flex items-center justify-between">
@@ -823,6 +864,24 @@ function CommentItem({
               >
                 <IconCircleCheck size={isLearner ? 16 : 12} className="mr-1" />
                 {isAccepted ? t('questions.unaccept') : t('questions.accept')}
+              </Button>
+            )}
+            {isAnswer && question.canEndorse && (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={accepting}
+                className={cn(
+                  'hover:bg-transparent',
+                  isEndorsed
+                    ? 'text-muted-foreground hover:text-foreground'
+                    : 'text-warning hover:text-warning',
+                  isLearner ? 'min-h-10 px-0 text-sm' : 'h-auto px-0 py-0.5 text-[11px]'
+                )}
+                onClick={() => onEndorse(isEndorsed ? null : comment.id)}
+              >
+                <IconAward size={isLearner ? 16 : 12} className="mr-1" />
+                {isEndorsed ? 'Remove Endorsement' : 'Endorse Answer'}
               </Button>
             )}
           </div>

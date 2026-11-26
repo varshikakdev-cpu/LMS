@@ -97,6 +97,7 @@ export async function getFeedPage({
   after,
   postId,
   questionFilter = null,
+  search,
 }: {
   tenantId: string
   viewerId: string
@@ -107,6 +108,7 @@ export async function getFeedPage({
   after?: string
   postId?: string
   questionFilter?: QuestionFilter | null
+  search?: string
 }): Promise<{ posts: CommunityPost[]; hasMore: boolean }> {
   const admin = createAdminClient()
   const blockedIds = await getBlockedAuthorIds(viewerId)
@@ -119,6 +121,11 @@ export async function getFeedPage({
     query = query.eq('post_type', 'question')
     if (questionFilter === 'unanswered') query = query.is('accepted_comment_id', null)
     if (questionFilter === 'answered') query = query.not('accepted_comment_id', 'is', null)
+  }
+
+  const sanitizedSearch = search?.trim().slice(0, 100).replace(/[%_,()]/g, ' ').trim()
+  if (sanitizedSearch) {
+    query = query.or(`title.ilike.%${sanitizedSearch}%,content.ilike.%${sanitizedSearch}%`)
   }
 
   if (cursor) {
@@ -146,6 +153,7 @@ export async function getFeedPage({
     { data: reactions },
     { data: pollOptions },
     { data: pollVotes },
+    { data: endorsements },
     viewerGrades,
   ] = await Promise.all([
       admin.from('profiles').select('id, full_name, avatar_url').in('id', authorIds),
@@ -161,9 +169,17 @@ export async function getFeedPage({
         .in('post_id', postIds)
         .order('sort_order'),
       admin.from('community_poll_votes').select('post_id, option_id').eq('user_id', viewerId).in('post_id', postIds),
+      admin
+        .from('community_answer_endorsements')
+        .select('post_id, comment_id')
+        .eq('tenant_id', tenantId)
+        .is('revoked_at', null)
+        .in('post_id', postIds),
       // #873: the viewer's OWN grades on graded prompts (staff have none).
       getViewerPromptGrades(admin, { tenantId, viewerId, postIds: gradedPromptIds }),
     ])
+
+  const endorsementMap = new Map((endorsements ?? []).map((e) => [e.post_id, e.comment_id]))
 
   const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]))
   const roleMap = new Map((members ?? []).map((m) => [m.user_id, m.role as string]))
@@ -198,6 +214,7 @@ export async function getFeedPage({
         poll_options: pollOptionsMap.get(post.id),
         user_voted_option: pollVotesMap.get(post.id) ?? null,
         viewer_grade: viewerGrades.get(post.id) ?? null,
+        endorsed_comment_id: endorsementMap.get(post.id) ?? null,
       }
     }),
     hasMore: posts.length >= FEED_PAGE_SIZE,

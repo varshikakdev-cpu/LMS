@@ -6,6 +6,8 @@ import { getUserRole } from '@/lib/supabase/get-user-role'
 import { canPinInCourse } from '@/lib/community/access'
 import { revalidatePath } from 'next/cache'
 import { isCommunitySettingKey, type CommunitySettingKey } from '@/lib/community/setting-keys'
+import { insertIdempotentCommunityNotification } from '@/lib/community/notifications'
+import { recordInstitutionAuditEvent } from '@/lib/institution/institution-service'
 
 /**
  * Who may pin or unpin a post (#868): an admin anywhere in the school, or the
@@ -405,6 +407,133 @@ export async function reviewFlag(
     return {
       success: false,
       error: err instanceof Error ? err.message : 'Failed to review flag',
+    }
+  }
+}
+
+/**
+ * Moderate a flagged post or comment with mandatory reason, private moderator
+ * notes (never exposed to reporters), content hide/restore, immutable audit
+ * logging, and redacted idempotent notification.
+ */
+export async function moderateFlag(input: {
+  flagId: string
+  action: 'dismissed' | 'hidden' | 'restored'
+  reason: string
+  moderatorNote?: string
+}): Promise<ActionResult> {
+  try {
+    await verifyAdminAccess()
+    const tenantId = await getCurrentTenantId()
+    const reviewerUserId = await getCurrentUserId()
+    if (!reviewerUserId) return { success: false, error: 'Not authenticated' }
+
+    const reason = input.reason?.trim() ?? ''
+    if (!reason || reason.length > 1000) {
+      return { success: false, error: 'Moderation reason is required (1–1000 characters)' }
+    }
+
+    const adminClient = createAdminClient()
+
+    const { data: membership } = await adminClient
+      .from('tenant_users')
+      .select('status, role')
+      .eq('tenant_id', tenantId)
+      .eq('user_id', reviewerUserId)
+      .maybeSingle()
+
+    if (!membership || membership.status !== 'active' || membership.role !== 'admin') {
+      return { success: false, error: 'Active moderator privileges required' }
+    }
+
+    const { data: flag, error: fetchError } = await adminClient
+      .from('community_flags')
+      .select('id, tenant_id, post_id, comment_id, reporter_id, status')
+      .eq('id', input.flagId)
+      .maybeSingle()
+
+    if (fetchError || !flag || flag.tenant_id !== tenantId) {
+      return { success: false, error: 'Flag not found' }
+    }
+
+    const targetType = flag.post_id ? 'post' : 'comment'
+    const targetId = (flag.post_id ?? flag.comment_id) as string
+    const nextStatus = input.action === 'dismissed' ? 'dismissed' : 'reviewed'
+    const note = input.moderatorNote?.trim().slice(0, 1000) || null
+    const nowIso = new Date().toISOString()
+
+    if (input.action === 'hidden' || input.action === 'restored') {
+      const targetTable = targetType === 'post' ? 'community_posts' : 'community_comments'
+      const { error: targetErr } = await adminClient
+        .from(targetTable)
+        .update({ is_hidden: input.action === 'hidden', updated_at: nowIso })
+        .eq('id', targetId)
+        .eq('tenant_id', tenantId)
+      if (targetErr) throw targetErr
+    }
+
+    const { error: flagErr } = await adminClient
+      .from('community_flags')
+      .update({
+        status: nextStatus,
+        resolution_action: input.action,
+        moderator_note: note,
+        reviewed_by: reviewerUserId,
+        reviewed_at: nowIso,
+      })
+      .eq('id', flag.id)
+      .eq('tenant_id', tenantId)
+
+    if (flagErr) throw flagErr
+
+    await adminClient.from('community_moderation_actions').insert({
+      tenant_id: tenantId,
+      flag_id: flag.id,
+      target_type: targetType,
+      target_id: targetId,
+      action: input.action,
+      reason,
+      moderator_note: note,
+      actor_id: reviewerUserId,
+    })
+
+    void recordInstitutionAuditEvent({
+      tenantId,
+      actorId: reviewerUserId,
+      action: `community.moderation.${input.action}`,
+      resourceType: targetType === 'post' ? 'community_post' : 'community_comment',
+      resourceId: targetId,
+      details: { flag_id: flag.id, reason },
+    })
+
+    if (flag.reporter_id && flag.reporter_id !== reviewerUserId) {
+      await insertIdempotentCommunityNotification(adminClient, {
+        tenantId,
+        recipientId: flag.reporter_id,
+        actorId: reviewerUserId,
+        postId: flag.post_id ?? null,
+        title: 'Community report reviewed',
+        content: `Your community report has been reviewed (${input.action}).`,
+        idempotencyKey: `mod:${flag.id}:${input.action}:${flag.reporter_id}`,
+        metadata: {
+          kind: 'community_moderation_outcome',
+          post_id: flag.post_id ?? targetId,
+          outcome: input.action,
+          target_type: targetType,
+          actor_id: reviewerUserId,
+          actor_role: 'admin',
+        },
+      })
+    }
+
+    revalidatePath('/dashboard/admin/community')
+    revalidatePath('/dashboard/admin/community/moderation')
+    return { success: true }
+  } catch (err) {
+    console.error('Failed to moderate flag:', err)
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to moderate flag',
     }
   }
 }

@@ -46,6 +46,8 @@ export interface CommunityPost {
   milestone_data: unknown
   /** A question's accepted answer (#875); null for everything else. */
   accepted_comment_id: string | null
+  /** An instructor-endorsed answer (M6.2); null when none. */
+  endorsed_comment_id?: string | null
   /** A graded prompt's optional due date (#873). */
   due_at: string | null
   /** The VIEWER's own grade on a graded prompt (#873); never anyone else's. */

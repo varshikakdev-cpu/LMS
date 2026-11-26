@@ -19,6 +19,8 @@ export const COMMUNITY_NOTIFICATION_KINDS = [
   'community_reply',
   'community_prompt',
   'community_answer_accepted',
+  'community_answer_endorsed',
+  'community_moderation_outcome',
   'community_prompt_graded',
   'community_mention',
 ] as const
@@ -62,6 +64,18 @@ export interface CommunityAnswerAcceptedMeta extends CommunityNotificationBase {
   snippet: string | null
 }
 
+export interface CommunityAnswerEndorsedMeta extends CommunityNotificationBase {
+  kind: 'community_answer_endorsed'
+  commentId: string | null
+  snippet: string | null
+}
+
+export interface CommunityModerationOutcomeMeta extends CommunityNotificationBase {
+  kind: 'community_moderation_outcome'
+  outcome: 'dismissed' | 'hidden' | 'restored' | 'reviewed'
+  targetType: 'post' | 'comment'
+}
+
 /** #873: a teacher graded the recipient's answer to a graded prompt. */
 export interface CommunityPromptGradedMeta extends CommunityNotificationBase {
   kind: 'community_prompt_graded'
@@ -83,6 +97,8 @@ export type CommunityNotificationMeta =
   | CommunityReplyMeta
   | CommunityPromptMeta
   | CommunityAnswerAcceptedMeta
+  | CommunityAnswerEndorsedMeta
+  | CommunityModerationOutcomeMeta
   | CommunityPromptGradedMeta
   | CommunityMentionMeta
 
@@ -165,6 +181,18 @@ export function parseCommunityNotificationMeta(metadata: unknown): CommunityNoti
       return { ...base, kind: 'community_prompt', courseTitle: optionalString(m.course_title) }
     case 'community_answer_accepted':
       return { ...base, kind: 'community_answer_accepted', commentId, snippet: optionalString(m.snippet) }
+    case 'community_answer_endorsed':
+      return { ...base, kind: 'community_answer_endorsed', commentId, snippet: optionalString(m.snippet) }
+    case 'community_moderation_outcome':
+      return {
+        ...base,
+        kind: 'community_moderation_outcome',
+        outcome:
+          m.outcome === 'hidden' || m.outcome === 'restored' || m.outcome === 'dismissed'
+            ? m.outcome
+            : 'reviewed',
+        targetType: m.target_type === 'comment' ? 'comment' : 'post',
+      }
     case 'community_prompt_graded':
       return { ...base, kind: 'community_prompt_graded', score: optionalScore(m.score) }
     case 'community_mention':
@@ -202,7 +230,11 @@ export function communityNotificationHref(meta: CommunityNotificationMeta, role:
   }
 
   const commentId =
-    meta.kind === 'community_prompt' || meta.kind === 'community_prompt_graded' ? null : meta.commentId
+    meta.kind === 'community_prompt' ||
+    meta.kind === 'community_prompt_graded' ||
+    meta.kind === 'community_moderation_outcome'
+      ? null
+      : meta.commentId
   const hash = commentId && UUID.test(commentId) ? `#comment-${commentId}` : ''
   return `${path}?post=${meta.postId}${hash}`
 }
@@ -214,6 +246,8 @@ export type CommunityMessageKey =
   | 'prompt'
   | 'promptNoCourse'
   | 'answerAccepted'
+  | 'answerEndorsed'
+  | 'moderationOutcome'
   | 'promptGraded'
   | 'promptGradedNoScore'
   | 'mentionInPost'
@@ -247,6 +281,10 @@ export function communityNotificationMessage(meta: CommunityNotificationMeta, fa
         : { key: 'promptNoCourse', values: {} }
     case 'community_answer_accepted':
       return { key: 'answerAccepted', values: {} }
+    case 'community_answer_endorsed':
+      return { key: 'answerEndorsed', values: { name: meta.actorName ?? fallbackName } }
+    case 'community_moderation_outcome':
+      return { key: 'moderationOutcome', values: { outcome: meta.outcome } }
     case 'community_prompt_graded':
       return meta.score === null
         ? { key: 'promptGradedNoScore', values: {} }
@@ -329,4 +367,60 @@ export const BADGE_CAP = 99
 
 export function formatBadgeCount(count: number): string {
   return count > BADGE_CAP ? `${BADGE_CAP}+` : String(count)
+}
+
+/**
+ * Inserts a tenant-scoped community notification idempotently using
+ * `notifications.idempotency_key`. Duplicate retries (SQLSTATE 23505) are
+ * safely ignored without emitting duplicate user_notifications rows.
+ */
+export async function insertIdempotentCommunityNotification(
+  adminClient: { from: (table: string) => unknown },
+  params: {
+    tenantId: string
+    recipientId: string
+    actorId: string
+    postId: string | null
+    title: string
+    content: string
+    idempotencyKey: string
+    metadata: Record<string, unknown>
+  }
+): Promise<void> {
+  try {
+    if (typeof adminClient?.from !== 'function') return
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const client = adminClient as any
+    const { data: inserted, error } = await client
+      .from('notifications')
+      .insert({
+        tenant_id: params.tenantId,
+        title: params.title,
+        content: params.content,
+        notification_type: COMMUNITY_NOTIFICATION_TYPE,
+        priority: 'normal',
+        target_type: 'user',
+        target_user_ids: [params.recipientId],
+        status: 'sent',
+        sent_at: new Date().toISOString(),
+        created_by: params.actorId,
+        community_post_id: params.postId,
+        idempotency_key: params.idempotencyKey,
+        metadata: params.metadata,
+      })
+      .select('id')
+      .maybeSingle()
+
+    if (error || !inserted?.id) {
+      return
+    }
+
+    await client.from('user_notifications').insert({
+      user_id: params.recipientId,
+      notification_id: inserted.id,
+      tenant_id: params.tenantId,
+    })
+  } catch {
+    // Non-fatal: notification delivery must not break core community mutations
+  }
 }

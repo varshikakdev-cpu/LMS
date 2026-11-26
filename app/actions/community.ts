@@ -24,6 +24,7 @@ import {
   resolveOrCreateCommunitySpace,
   validateCommunityText,
 } from '@/lib/community/security'
+import { insertIdempotentCommunityNotification } from '@/lib/community/notifications'
 import { recordInstitutionAuditEvent } from '@/lib/institution/institution-service'
 import type { Database } from '@/lib/database.types'
 
@@ -42,6 +43,7 @@ type ThreadMeta = {
   postType: string
   postAuthorId: string
   acceptedCommentId: string | null
+  endorsedCommentId: string | null
   /** Author roles in THIS school, for the Teacher badge. */
   roles: Record<string, string>
   /** `helpful` reactions per comment, for ranking a question's answers. */
@@ -1167,28 +1169,57 @@ export async function uploadCommunityAsset(
   }
 }
 
+const FLAG_CATEGORIES = ['spam', 'harassment', 'inappropriate', 'child_safety', 'misinformation', 'other'] as const
+export type FlagReasonCategory = (typeof FLAG_CATEGORIES)[number]
+
 /**
- * Create a flag (report) on a post or comment
+ * Create a flag (report) on a reachable post or comment via RLS.
  */
 export async function createFlag(
   targetType: 'post' | 'comment',
   targetId: string,
-  reason: string
+  reason: string,
+  reasonCategory: FlagReasonCategory = 'other'
 ): Promise<ActionResult> {
   try {
-    const { userId } = await getAuthenticatedUser()
+    const { supabase, userId } = await getAuthenticatedUser()
     const tenantId = await getCurrentTenantId()
+    const role = await getActiveMemberRole()
 
-    if (!reason.trim() || reason.length > 1000) {
+    const trimmedReason = reason.trim()
+    if (!trimmedReason || trimmedReason.length > 1000) {
       return { success: false, error: 'Reason is required and must be under 1000 characters' }
     }
 
+    const category: FlagReasonCategory = (FLAG_CATEGORIES as readonly string[]).includes(reasonCategory)
+      ? reasonCategory
+      : 'other'
+
     const adminClient = createAdminClient()
+    let targetPostId = targetId
+    if (targetType === 'comment') {
+      const { data: comment } = await adminClient
+        .from('community_comments')
+        .select('id, post_id, is_hidden')
+        .eq('id', targetId)
+        .eq('tenant_id', tenantId)
+        .maybeSingle()
+      if (!comment || comment.is_hidden) {
+        return { success: false, error: 'Comment not found' }
+      }
+      targetPostId = comment.post_id
+    }
+
+    const post = await resolveReachablePost(targetPostId, tenantId, userId, role)
+    if (typeof post === 'string') {
+      return { success: false, error: post }
+    }
 
     const insertData: Record<string, unknown> = {
       tenant_id: tenantId,
       reporter_id: userId,
-      reason: reason.trim(),
+      reason: trimmedReason,
+      reason_category: category,
     }
 
     if (targetType === 'post') {
@@ -1197,9 +1228,14 @@ export async function createFlag(
       insertData.comment_id = targetId
     }
 
-    const { error } = await adminClient.from('community_flags').insert(insertData)
+    const { error } = await supabase.from('community_flags').insert(insertData)
 
-    if (error) throw error
+    if (error) {
+      if (error.code === '23505') {
+        return { success: false, error: 'You have already reported this content' }
+      }
+      throw error
+    }
 
     return { success: true }
   } catch (err) {
@@ -1330,9 +1366,21 @@ export async function getComments(
       postType: post.post_type,
       postAuthorId: post.author_id,
       acceptedCommentId: post.accepted_comment_id,
+      endorsedCommentId: null,
       roles: {},
       helpfulCounts: {},
       viewerHelpful: [],
+    }
+
+    if (post.post_type === 'question') {
+      const { data: endorsement } = await adminClient
+        .from('community_answer_endorsements')
+        .select('comment_id')
+        .eq('tenant_id', tenantId)
+        .eq('post_id', postId)
+        .is('revoked_at', null)
+        .maybeSingle()
+      meta.endorsedCommentId = endorsement?.comment_id ?? null
     }
 
     if (!commentsData || commentsData.length === 0) {
@@ -1484,11 +1532,165 @@ async function checkFeedAccess(
  * Tenant and viewer come from the request, never the client, and a course
  * feed re-checks access (`checkFeedAccess`).
  */
+/**
+ * Endorse (or clear endorsement of) a top-level answer as an authorized
+ * course/cohort instructor or tenant admin (M6.2).
+ * Restrictive single-endorsement policy: at most one active endorsed answer
+ * per question (`UNIQUE (post_id) WHERE revoked_at IS NULL`).
+ */
+export async function endorseAnswer(
+  postId: string,
+  commentId: string | null
+): Promise<ActionResult<{ endorsedCommentId: string | null }>> {
+  try {
+    const { supabase, userId } = await getAuthenticatedUser()
+    const tenantId = await getCurrentTenantId()
+    const role = await getActiveMemberRole()
+
+    if (role !== 'teacher' && role !== 'admin') {
+      return { success: false, error: 'Only authorized instructors and admins can endorse answers' }
+    }
+
+    const post = await resolveReachablePost(postId, tenantId, userId, role)
+    if (typeof post === 'string') return { success: false, error: post }
+    if (post.post_type !== 'question') {
+      return { success: false, error: 'Only questions can have instructor-endorsed answers' }
+    }
+    if (await isUserMuted(tenantId, userId)) {
+      return { success: false, error: 'You are currently muted' }
+    }
+
+    const adminClient = createAdminClient()
+
+    if (role === 'teacher') {
+      let authorizedInstructor = false
+      if (post.course_id !== null) {
+        const { data: course } = await adminClient
+          .from('courses')
+          .select('author_id')
+          .eq('course_id', post.course_id)
+          .eq('tenant_id', tenantId)
+          .maybeSingle()
+        authorizedInstructor = course?.author_id === userId
+      } else if (post.cohort_id !== null) {
+        const { data: cohortInst } = await adminClient
+          .from('tenant_cohort_instructors')
+          .select('instructor_id')
+          .eq('cohort_id', post.cohort_id)
+          .eq('tenant_id', tenantId)
+          .eq('instructor_id', userId)
+          .maybeSingle()
+        authorizedInstructor = Boolean(cohortInst)
+      }
+      if (!authorizedInstructor) {
+        return { success: false, error: 'You do not have instructor authority for this course or cohort' }
+      }
+    }
+
+    const { data: current } = await adminClient
+      .from('community_answer_endorsements')
+      .select('id, comment_id')
+      .eq('tenant_id', tenantId)
+      .eq('post_id', postId)
+      .is('revoked_at', null)
+      .maybeSingle()
+
+    if ((current?.comment_id ?? null) === commentId) {
+      return { success: true, data: { endorsedCommentId: commentId } }
+    }
+
+    let commentAuthorId: string | null = null
+    let commentSnippet: string | null = null
+    if (commentId) {
+      const { data: comment } = await adminClient
+        .from('community_comments')
+        .select('id, author_id, content')
+        .eq('id', commentId)
+        .eq('post_id', postId)
+        .eq('tenant_id', tenantId)
+        .is('parent_comment_id', null)
+        .eq('is_hidden', false)
+        .maybeSingle()
+      if (!comment) return { success: false, error: 'That answer is no longer available' }
+      commentAuthorId = comment.author_id
+      commentSnippet = comment.content.slice(0, 120)
+    }
+
+    if (current?.id) {
+      const { error: revokeErr } = await supabase
+        .from('community_answer_endorsements')
+        .update({ revoked_by: userId, revoked_at: new Date().toISOString() })
+        .eq('id', current.id)
+        .eq('tenant_id', tenantId)
+      if (revokeErr) throw revokeErr
+    }
+
+    if (commentId) {
+      const { error: insertErr } = await supabase
+        .from('community_answer_endorsements')
+        .insert({
+          tenant_id: tenantId,
+          post_id: postId,
+          comment_id: commentId,
+          endorsed_by: userId,
+        })
+      if (insertErr) throw insertErr
+    }
+
+    void recordInstitutionAuditEvent({
+      tenantId,
+      actorId: userId,
+      action: commentId ? 'community.answer.endorsed' : 'community.answer.unendorsed',
+      resourceType: 'community_post',
+      resourceId: postId,
+      details: { comment_id: commentId, previous_comment_id: current?.comment_id ?? null },
+    })
+
+    if (commentId && commentAuthorId && commentAuthorId !== userId) {
+      const { data: actorProfile } = await adminClient
+        .from('profiles')
+        .select('full_name')
+        .eq('id', userId)
+        .maybeSingle()
+
+      await insertIdempotentCommunityNotification(adminClient, {
+        tenantId,
+        recipientId: commentAuthorId,
+        actorId: userId,
+        postId,
+        title: 'Instructor endorsed your answer',
+        content: 'An instructor endorsed your answer in the course Q&A.',
+        idempotencyKey: `endorse:${postId}:${commentId}:${commentAuthorId}`,
+        metadata: {
+          kind: 'community_answer_endorsed',
+          post_id: postId,
+          course_id: post.course_id,
+          comment_id: commentId,
+          actor_id: userId,
+          actor_name: actorProfile?.full_name ?? null,
+          actor_role: role,
+          snippet: commentSnippet,
+        },
+      })
+    }
+
+    revalidatePath('/dashboard')
+    return { success: true, data: { endorsedCommentId: commentId } }
+  } catch (err) {
+    console.error('Failed to endorse answer:', err)
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to endorse answer',
+    }
+  }
+}
+
 export async function loadMorePosts(
   scope: 'school' | 'course',
   cursor: string, // created_at of last post
   courseId?: number,
-  questionFilter?: string | null
+  questionFilter?: string | null,
+  search?: string
 ): Promise<ActionResult<{ posts: CommunityPost[]; hasMore: boolean }>> {
   try {
     const { userId } = await getAuthenticatedUser()
@@ -1509,6 +1711,7 @@ export async function loadMorePosts(
       courseId,
       cursor,
       questionFilter: parseQuestionFilter(questionFilter),
+      search,
     })
     return { success: true, data: page }
   } catch (err) {

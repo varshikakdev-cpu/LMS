@@ -29,7 +29,7 @@ export default async function CommunityModerationPage() {
   const [{ data: flags }, { data: mutedUsers }] = await Promise.all([
     supabase
       .from('community_flags')
-      .select('id, post_id, comment_id, reporter_id, reason, status, created_at')
+      .select('id, post_id, comment_id, reporter_id, reason, reason_category, status, resolution_action, created_at')
       .eq('tenant_id', tenantId)
       .eq('status', 'pending')
       .order('created_at', { ascending: false })
@@ -41,6 +41,29 @@ export default async function CommunityModerationPage() {
       .order('created_at', { ascending: false })
       .limit(50),
   ])
+
+  const flaggedPostIds = (flags ?? []).map((f) => f.post_id).filter(Boolean) as string[]
+  const flaggedCommentIds = (flags ?? []).map((f) => f.comment_id).filter(Boolean) as string[]
+
+  const [{ data: flaggedPosts }, { data: flaggedComments }] = await Promise.all([
+    flaggedPostIds.length > 0
+      ? supabase
+          .from('community_posts')
+          .select('id, title, content, is_hidden')
+          .eq('tenant_id', tenantId)
+          .in('id', flaggedPostIds)
+      : { data: [] },
+    flaggedCommentIds.length > 0
+      ? supabase
+          .from('community_comments')
+          .select('id, content, is_hidden')
+          .eq('tenant_id', tenantId)
+          .in('id', flaggedCommentIds)
+      : { data: [] },
+  ])
+
+  const postPreviewMap = new Map((flaggedPosts ?? []).map((p) => [p.id, p]))
+  const commentPreviewMap = new Map((flaggedComments ?? []).map((c) => [c.id, c]))
 
   // Collect user IDs for profile lookups
   const allUserIds = [
@@ -58,10 +81,18 @@ export default async function CommunityModerationPage() {
   const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]))
 
   // Enrich flags
-  const enrichedFlags = (flags ?? []).map((flag) => ({
-    ...flag,
-    reporter: profileMap.get(flag.reporter_id) ?? { id: flag.reporter_id, full_name: null, avatar_url: null },
-  }))
+  const enrichedFlags = (flags ?? []).map((flag) => {
+    const postPreview = flag.post_id ? postPreviewMap.get(flag.post_id) : undefined
+    const commentPreview = flag.comment_id ? commentPreviewMap.get(flag.comment_id) : undefined
+    return {
+      ...flag,
+      targetPreview: postPreview
+        ? `${postPreview.title ? `${postPreview.title}: ` : ''}${postPreview.content}`
+        : commentPreview?.content ?? null,
+      targetHidden: Boolean(postPreview?.is_hidden ?? commentPreview?.is_hidden ?? false),
+      reporter: profileMap.get(flag.reporter_id) ?? { id: flag.reporter_id, full_name: null, avatar_url: null },
+    }
+  })
 
   // Enrich muted users
   const enrichedMutedUsers = (mutedUsers ?? []).map((mute) => ({
