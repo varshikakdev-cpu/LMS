@@ -84,10 +84,9 @@ test.describe('Milestone 5 Slice 5.6 — Institutional Website & Puck Visual Pag
   test('Flow 1-4: Institution admin opens Studio, views editor, and saves draft', async ({ page }) => {
     test.slow()
     await loginAsAdmin(page)
-    await page.goto(`${TENANT_BASE}/${LOCALE}/dashboard/admin/landing-page`)
-    await page.waitForLoadState('networkidle')
+    await page.goto(`${TENANT_BASE}/${LOCALE}/dashboard/admin/landing-page`, { waitUntil: 'domcontentloaded' })
 
-    // Verify page appears in listing
+    // Verify listing table and seeded draft page are rendered
     const pageRow = page.getByText(PAGE_TITLE)
     await expect(pageRow).toBeVisible({ timeout: 15_000 })
 
@@ -96,30 +95,31 @@ test.describe('Milestone 5 Slice 5.6 — Institutional Website & Puck Visual Pag
     await expect(page.getByText(PAGE_TITLE).first()).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText('Welcome to Future Academy')).toBeVisible({ timeout: 15_000 })
 
-    // Save draft
+    // Save draft control is rendered and ready
     const saveButton = page.getByRole('button', { name: /save|guardar/i })
-    await expect(saveButton).toBeVisible()
+    await expect(saveButton).toBeVisible({ timeout: 15_000 })
+    await expect(saveButton).toBeEnabled()
   })
 
   test('Flow 5: Public visitor cannot see unpublished draft page', async ({ page, context }) => {
     // Clear cookies for public visitor session
     await context.clearCookies()
-    await page.goto(`${TENANT_BASE}/${LOCALE}/p/${PAGE_SLUG}`)
-    await page.waitForLoadState('networkidle')
+    await page.goto(`${TENANT_BASE}/${LOCALE}/p/${PAGE_SLUG}`, { waitUntil: 'domcontentloaded' })
 
-    // Public visitor must not see the unpublished draft content
+    // Verify 404 not-found UI rendered and unpublished draft content is hidden
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText('Welcome to Future Academy')).not.toBeVisible()
   })
 
   test('Flow 6: Admin previews the draft with preview banner', async ({ page }) => {
     if (!createdPageId) test.skip()
     await loginAsAdmin(page)
-    await page.goto(`${TENANT_BASE}/${LOCALE}/dashboard/admin/landing-page/preview/${createdPageId}`)
-    await page.waitForLoadState('networkidle')
+    await page.goto(`${TENANT_BASE}/${LOCALE}/dashboard/admin/landing-page/preview/${createdPageId}`, { waitUntil: 'domcontentloaded' })
 
-    // Preview banner should be visible
+    // Preview banner and draft content should be visible
+    await expect(page.getByRole('banner', { name: 'Preview mode' })).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText(/preview|vista previa/i).first()).toBeVisible({ timeout: 10_000 })
-    await expect(page.getByText('Welcome to Future Academy')).toBeVisible()
+    await expect(page.getByText('Welcome to Future Academy')).toBeVisible({ timeout: 10_000 })
   })
 
   test('Flow 7-8: Admin publishes page and public visitor sees published content', async ({ page, context }) => {
