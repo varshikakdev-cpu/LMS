@@ -137,7 +137,7 @@ export async function requestSsoProvider(
       issuer,
       metadata_url: metaUrlResult.url || null,
       metadata_xml: input.metadataXml?.trim() || null,
-      emailDomains,
+      email_domains: emailDomains,
       attribute_mapping: attributeMapping,
       provisioning_policy: provisioningPolicy,
       status: 'requested',

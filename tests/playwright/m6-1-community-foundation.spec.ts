@@ -1,7 +1,7 @@
 import { test, expect } from './utils/test'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { loginAsStudent, loginAsTenantStudent } from './utils/auth'
-import { BASE, LOCALE, TENANT_BASE } from './utils/constants'
+import { ACCOUNTS, BASE, LOCALE, TENANT_BASE } from './utils/constants'
 
 const CODE_ACADEMY_TENANT = '00000000-0000-0000-0000-000000000002'
 const COURSE_ID = 2001
@@ -131,5 +131,65 @@ test.describe('Milestone 6.1 Community Foundation & Multi-Tenant Security', () =
     await page.goto(`${TENANT_BASE}/${LOCALE}/dashboard/student/courses/${COURSE_ID}/community`)
     await expect(page.locator('[data-tour="community-composer"]')).toHaveCount(0, { timeout: 15_000 })
     expect(page.url()).not.toContain(`/courses/${COURSE_ID}/community`)
+  })
+
+  test('direct PostgREST authenticated client cannot bypass XSS, user spoof, or concurrent duplicate limits', async () => {
+    const client = createSupabaseClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_OR_ANON_KEY!,
+      {
+        auth: { autoRefreshToken: false, persistSession: false },
+        global: { headers: { 'x-tenant-id': CODE_ACADEMY_TENANT } },
+      }
+    )
+    const { data: authData, error: signInErr } = await client.auth.signInWithPassword({
+      email: ACCOUNTS.tenantStudent.email,
+      password: ACCOUNTS.tenantStudent.password,
+    })
+    expect(signInErr).toBeNull()
+    const userId = authData.user!.id
+
+    // 1. Direct PostgREST XSS payload rejected at DB trigger boundary
+    const xssRes = await client.from('community_posts').insert({
+      tenant_id: CODE_ACADEMY_TENANT,
+      author_id: userId,
+      course_id: COURSE_ID,
+      post_type: 'standard',
+      content: `${MARK} <script>alert(1)</script>`,
+    })
+    expect(xssRes.error?.message).toContain('unsafe_community_content')
+
+    // 2. Direct RPC _user_id spoofing rejected
+    const spoofRes = await client.rpc('check_and_record_community_write', {
+      _tenant_id: CODE_ACADEMY_TENANT,
+      _user_id: 'a1000000-0000-0000-0000-000000000001',
+      _kind: 'post',
+      _content_hash: 'spoof',
+      _target_id: null,
+    })
+    expect(spoofRes.error?.message).toContain('forbidden_user_spoof')
+
+    // 3. Concurrent identical PostgREST inserts: at most 1 succeeds, duplicate is rejected
+    const concurrentText = `${MARK} concurrent race post`
+    const [r1, r2] = await Promise.all([
+      client.from('community_posts').insert({
+        tenant_id: CODE_ACADEMY_TENANT,
+        author_id: userId,
+        course_id: COURSE_ID,
+        post_type: 'standard',
+        content: concurrentText,
+      }),
+      client.from('community_posts').insert({
+        tenant_id: CODE_ACADEMY_TENANT,
+        author_id: userId,
+        course_id: COURSE_ID,
+        post_type: 'standard',
+        content: concurrentText,
+      }),
+    ])
+    const successes = [r1, r2].filter((r) => !r.error).length
+    const failures = [r1, r2].filter((r) => Boolean(r.error)).length
+    expect(successes).toBe(1)
+    expect(failures).toBe(1)
   })
 })

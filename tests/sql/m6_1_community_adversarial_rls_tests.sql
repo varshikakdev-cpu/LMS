@@ -264,7 +264,7 @@ BEGIN
   BEGIN
     INSERT INTO public.community_posts (tenant_id, author_id, content, post_type, course_id)
     VALUES (ids.tenant_b, ids.student_a, 'Forged tenant write', 'standard', ids.course_b);
-  EXCEPTION WHEN insufficient_privilege THEN
+  EXCEPTION WHEN insufficient_privilege OR raise_exception THEN
     v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'T10 failed: cross-tenant forged insert succeeded'; END IF;
@@ -279,7 +279,7 @@ BEGIN
   BEGIN
     INSERT INTO public.community_posts (tenant_id, author_id, content, post_type)
     VALUES (ids.tenant_a, ids.student_suspended, 'Suspended write', 'standard');
-  EXCEPTION WHEN insufficient_privilege THEN
+  EXCEPTION WHEN insufficient_privilege OR raise_exception THEN
     v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'T12 failed: suspended student inserted post'; END IF;
@@ -320,19 +320,19 @@ BEGIN
   BEGIN
     INSERT INTO public.community_posts (tenant_id, author_id, content, post_type, course_id)
     VALUES (ids.tenant_a, ids.teacher_a, 'Impersonated', 'standard', ids.course_a);
-  EXCEPTION WHEN insufficient_privilege THEN
+  EXCEPTION WHEN insufficient_privilege OR raise_exception THEN
     v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'T17 failed: author impersonation succeeded'; END IF;
 
   -- Test 18: Atomic write rate-limit & duplicate rejection via check_and_record_community_write
-  v_res := public.check_and_record_community_write(ids.tenant_a, ids.student_a, 'post'::text, 'dup-hash-1'::text, ids.space_course_a);
+  v_res := public.check_and_record_community_write(ids.tenant_a, ids.student_a, 'post'::text, encode(sha256(convert_to('duplicate target post', 'UTF8')), 'hex'), ids.space_course_a);
   IF (v_res->>'allowed')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'T18a failed: first write blocked'; END IF;
 
   INSERT INTO public.community_posts (tenant_id, author_id, content, post_type, course_id, space_id, content_hash)
-  VALUES (ids.tenant_a, ids.student_a, 'Duplicate target post', 'standard', ids.course_a, ids.space_course_a, 'dup-hash-1');
+  VALUES (ids.tenant_a, ids.student_a, 'Duplicate target post', 'standard', ids.course_a, ids.space_course_a, 'spoof-ignored');
 
-  v_res := public.check_and_record_community_write(ids.tenant_a, ids.student_a, 'post'::text, 'dup-hash-1'::text, ids.space_course_a);
+  v_res := public.check_and_record_community_write(ids.tenant_a, ids.student_a, 'post'::text, encode(sha256(convert_to('duplicate target post', 'UTF8')), 'hex'), ids.space_course_a);
   IF (v_res->>'allowed')::boolean IS NOT FALSE OR (v_res->>'reason') <> 'duplicate' THEN
     RAISE EXCEPTION 'T18b failed: duplicate write not rejected (got %)', v_res;
   END IF;
@@ -355,7 +355,74 @@ BEGIN
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'T20 failed: unentitled student commented on course post'; END IF;
 
-  RAISE NOTICE 'ALL 20 M6.1 ADVERSARIAL RLS TESTS PASSED';
+  -- Test 21 (B1): anon cannot execute SECURITY DEFINER community helpers
+  IF has_function_privilege('anon', 'public.check_and_record_community_write(uuid, uuid, text, text, uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.community_can_write(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.community_cohort_accessible(uuid, uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.community_space_accessible(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.community_post_accepts(uuid, uuid, boolean)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'T21 failed: anon retains EXECUTE privilege on community helpers';
+  END IF;
+
+  -- Test 22 (B1): authenticated user cannot spoof _user_id in check_and_record_community_write
+  PERFORM pg_temp.act_as(ids.student_a, ids.tenant_a);
+  v_failed := false;
+  BEGIN
+    v_res := public.check_and_record_community_write(ids.tenant_a, ids.student_b, 'post'::text, 'spoof-hash'::text, NULL::uuid);
+  EXCEPTION WHEN raise_exception THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'T22 failed: _user_id spoofing allowed'; END IF;
+
+  -- Test 23 (B2): Direct SQL/PostgREST insert with XSS payload rejected at DB boundary
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.community_posts (tenant_id, author_id, content, post_type, course_id, space_id)
+    VALUES (ids.tenant_a, ids.student_a, 'Check <script>alert(1)</script>', 'standard', ids.course_a, ids.space_course_a);
+  EXCEPTION WHEN raise_exception THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'T23 failed: XSS payload allowed on direct DB insert'; END IF;
+
+  -- Test 24 (B2): Minor-safe space blocks external links on direct DB insert
+  -- (Flip minor_safe_mode via teacher_a? No, admin_a in test block)
+  PERFORM pg_temp.act_as(ids.admin_a, ids.tenant_a);
+  UPDATE public.community_spaces SET minor_safe_mode = true WHERE id = ids.space_course_a;
+  PERFORM pg_temp.act_as(ids.student_a, ids.tenant_a);
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.community_posts (tenant_id, author_id, content, post_type, course_id, space_id)
+    VALUES (ids.tenant_a, ids.student_a, 'Visit https://phishing.example', 'standard', ids.course_a, ids.space_course_a);
+  EXCEPTION WHEN raise_exception THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'T24 failed: external link allowed in minor_safe_mode space'; END IF;
+
+  -- Test 25 (B2): Direct DB insert with omitted/spoofed content_hash still triggers duplicate guard
+  INSERT INTO public.community_posts (tenant_id, author_id, content, post_type, course_id, space_id, content_hash)
+  VALUES (ids.tenant_a, ids.student_a, 'Direct DB canonical post', 'standard', ids.course_a, ids.space_course_a, 'spoofed-hash');
+
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.community_posts (tenant_id, author_id, content, post_type, course_id, space_id, content_hash)
+    VALUES (ids.tenant_a, ids.student_a, '  direct   db canonical post ', 'standard', ids.course_a, ids.space_course_a, 'different-spoof');
+  EXCEPTION WHEN raise_exception THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'T25 failed: duplicate direct DB insert allowed'; END IF;
+
+  -- Test 26 (B3): Student B (not in Cohort A) CANNOT comment on Cohort A post
+  PERFORM pg_temp.act_as(ids.student_b, ids.tenant_a);
+  v_failed := false;
+  BEGIN
+    INSERT INTO public.community_comments (post_id, tenant_id, author_id, content)
+    VALUES (ids.post_cohort_a, ids.tenant_a, ids.student_b, 'Cross cohort comment attempt');
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'T26 failed: non-cohort student commented on cohort post'; END IF;
+
+  RAISE NOTICE 'ALL 26 M6.1-R1 ADVERSARIAL RLS TESTS PASSED';
 END $$;
 
 ROLLBACK;

@@ -1,13 +1,36 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { getCurrentTenantId } from '@/lib/supabase/tenant'
-import { getActiveMemberRole, isSuperAdmin } from '@/lib/supabase/get-user-role'
 import {
   requestSsoProvider,
   getTenantSsoProviders,
   getSpMetadata,
 } from '@/lib/sso/sso-service'
 import type { RequestSsoProviderInput } from '@/lib/sso/types'
+
+async function isTenantAdminOrSuperAdmin(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  tenantId: string,
+  userId: string
+): Promise<boolean> {
+  const admin = createAdminClient()
+  const [{ data: membership }, { data: superAdminRow }] = await Promise.all([
+    supabase
+      .from('tenant_users')
+      .select('role')
+      .eq('tenant_id', tenantId)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .maybeSingle(),
+    admin
+      .from('super_admins')
+      .select('user_id')
+      .eq('user_id', userId)
+      .maybeSingle(),
+  ])
+  return membership?.role === 'admin' || Boolean(superAdminRow)
+}
 
 export async function GET() {
   const supabase = await createClient()
@@ -18,12 +41,7 @@ export async function GET() {
   }
 
   const tenantId = await getCurrentTenantId()
-  const [role, superAdmin] = await Promise.all([
-    getActiveMemberRole(),
-    isSuperAdmin(),
-  ])
-
-  if (role !== 'admin' && !superAdmin) {
+  if (!(await isTenantAdminOrSuperAdmin(supabase, tenantId, user.id))) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
@@ -45,12 +63,7 @@ export async function POST(request: Request) {
   }
 
   const tenantId = await getCurrentTenantId()
-  const [role, superAdmin] = await Promise.all([
-    getActiveMemberRole(),
-    isSuperAdmin(),
-  ])
-
-  if (role !== 'admin' && !superAdmin) {
+  if (!(await isTenantAdminOrSuperAdmin(supabase, tenantId, user.id))) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
