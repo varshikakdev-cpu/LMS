@@ -172,7 +172,38 @@
       "modelVisionWarning": "Este modelo podría no leer imágenes. Los estudiantes que adjunten una imagen verán un error.",
       "modelSaveFailed": "El tutor se guardó, pero no se pudo actualizar el modelo.",
       "modelVision": "imágenes"
-    }
+    },
+    "modes": {
+      "label": "Modo de aprendizaje",
+      "tutor_assistance": "Tutor del curso",
+      "coding_guidance": "Guía de código",
+      "assessment_feedback": "Revisión de evaluación",
+      "course_discovery": "Explorar cursos"
+    },
+    "guidedActions": {
+      "explain_simply": "Explicar simple",
+      "give_example": "Dar un ejemplo",
+      "break_down": "Dividir pasos",
+      "next_hint": "Siguiente pista",
+      "practice_question": "Pregunta práctica",
+      "explain_misconception": "Explicar error",
+      "summarize_lesson": "Resumir lección",
+      "related_lesson": "Lección relacionada"
+    },
+    "simulated": {
+      "badge": "Tutor Simulado Sin Conexión",
+      "description": "Respuesta determinista de prueba (sin LLM en vivo)"
+    },
+    "status": {
+      "insufficientEvidence": "No se encontró evidencia verificada del curso para tu pregunta.",
+      "sourceUnavailable": "El índice de conocimiento del curso no está disponible aún.",
+      "budgetExceeded": "Se alcanzó el límite de presupuesto de IA.",
+      "cancelled": "Solicitud cancelada."
+    },
+    "privacyNotice": "Sesión temporal: se borra al cerrar sesión o cambiar de cuenta.",
+    "citationsTitle": "Fuentes del curso",
+    "cancel": "Cancelar",
+    "retry": "Reintentar"
   },
   "auth": {
     "login": {

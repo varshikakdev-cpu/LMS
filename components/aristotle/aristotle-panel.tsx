@@ -1,8 +1,6 @@
 'use client'
 
 import { useAristotle, useAristotleOptional } from './aristotle-provider'
-import { useChat } from '@ai-sdk/react'
-import { DefaultChatTransport } from 'ai'
 import type { ComponentProps } from 'react'
 import { useState, useEffect, useCallback } from 'react'
 import { toast } from 'sonner'
@@ -32,21 +30,27 @@ import {
 import {
     ChatAttachButton,
     ChatAttachmentsPreview,
-    MessageImageParts,
     useChatAttachmentInputProps,
 } from '@/components/ai/chat-attachments'
-import { useAiChatSubmit } from '@/hooks/use-ai-chat-submit'
-import { useAiChatErrorToast } from '@/components/ai/ai-error-notice'
 import { Suggestion, Suggestions } from '@/components/ai-elements/suggestion'
 import { Shimmer } from '@/components/ai-elements/shimmer'
 import { useTranslations } from 'next-intl'
+import type { AristotleGuidedAction } from '@/lib/ai/aristotle-modes'
+import {
+    AristotleCitationList,
+    AristotleGuidedActions,
+    AristotleModeSelector,
+    AristotlePrivacyNotice,
+    AristotleSimulatedBanner,
+    AristotleTurnControls,
+} from './aristotle-tutor-controls'
+import { useAristotleGuardedChat } from './use-aristotle-guarded-chat'
 
 function InnerAristotlePanel() {
     const { isOpen, close, courseId, contextPage, contextLabel, personaName } = useAristotle()
     const [isRestarting, setIsRestarting] = useState(false)
     const { textInput } = usePromptInputController()
     const t = useTranslations('aristotle')
-    const onChatError = useAiChatErrorToast({ audience: 'student', genericMessage: t('toast.error') })
 
     // Close on Escape
     const handleKeyDown = useCallback((e: KeyboardEvent) => {
@@ -75,29 +79,36 @@ function InnerAristotlePanel() {
             : [t('suggestions.studyNext'), t('suggestions.practiceQuiz'), t('suggestions.summarizeLearned')]
 
     const {
+        mode,
+        setMode,
+        hintLevel,
         messages,
-        status,
-        sendMessage,
-        setMessages,
-    } = useChat({
-        transport: new DefaultChatTransport({
-            api: '/api/chat/aristotle',
-            body: {
-                courseId: String(courseId),
-                contextPage,
-            },
-        }),
-        onError: onChatError,
-    })
+        isLoading,
+        isSimulated,
+        budgetNotice,
+        canRetry,
+        sendTurn,
+        cancel,
+        retryLastTurn,
+        resetSession,
+    } = useAristotleGuardedChat({ courseId, contextPage })
 
-    const isLoading = status === 'submitted' || status === 'streaming'
     const displayName = personaName || t('name')
-
     const attachmentInputProps = useChatAttachmentInputProps()
-    const onSubmit = useAiChatSubmit({ sendMessage, clearInput: textInput.clear })
+
+    const handleFormSubmit = async (payload: { text?: string }) => {
+        const query = payload?.text?.trim() || ''
+        if (!query) return
+        textInput.clear()
+        await sendTurn(query)
+    }
 
     const handleSuggestionClick = (suggestion: string) => {
-        sendMessage({ text: suggestion })
+        void sendTurn(suggestion)
+    }
+
+    const handleGuidedAction = (action: AristotleGuidedAction) => {
+        void sendTurn(t(`guidedActions.${action}`), { guidedAction: action })
     }
 
     const handleNewSession = async () => {
@@ -109,7 +120,7 @@ function InnerAristotlePanel() {
                 body: JSON.stringify({ courseId: String(courseId) }),
             })
             if (res.ok) {
-                setMessages([])
+                resetSession()
                 toast.success(t('toast.newSession'))
             } else {
                 toast.error(t('toast.newSessionFailed'))
@@ -134,7 +145,7 @@ function InnerAristotlePanel() {
 
             <div
                 className={cn(
-                    'fixed top-0 right-0 z-50 h-full w-full sm:w-[400px] border-l bg-background shadow-2xl transition-transform duration-200 ease-out flex flex-col',
+                    'fixed top-0 right-0 z-50 h-full w-full sm:w-[420px] border-l bg-background shadow-2xl transition-transform duration-200 ease-out flex flex-col',
                     isOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'
                 )}
                 role="dialog"
@@ -143,9 +154,9 @@ function InnerAristotlePanel() {
             >
                 {/* Header */}
                 <div className="flex items-center justify-between px-4 py-3 border-b shrink-0">
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
                         <span className="text-xl leading-none" aria-hidden>&#966;</span>
-                        <div>
+                        <div className="min-w-0">
                             <h3 className="text-sm font-semibold leading-none">{displayName}</h3>
                             {contextLabel ? (
                                 <p className="text-[11px] text-muted-foreground mt-0.5 truncate max-w-[220px]">
@@ -181,6 +192,20 @@ function InnerAristotlePanel() {
                     </div>
                 </div>
 
+                <AristotleModeSelector mode={mode} onChange={setMode} disabled={isLoading} />
+                <AristotlePrivacyNotice />
+                <AristotleSimulatedBanner visible={isSimulated} />
+
+                {budgetNotice && (
+                    <div
+                        role="alert"
+                        data-testid="aristotle-budget-notice"
+                        className="mx-4 mt-2 rounded-md border border-border bg-muted px-3 py-2 text-xs text-destructive"
+                    >
+                        {budgetNotice}
+                    </div>
+                )}
+
                 {/* Messages */}
                 <Conversation>
                     <ConversationContent>
@@ -195,18 +220,18 @@ function InnerAristotlePanel() {
                         {messages.map((message) => (
                             <Message key={message.id} from={message.role as ComponentProps<typeof Message>['from']}>
                                 <MessageContent>
-                                    <MessageImageParts parts={message.parts} />
-                                    {message.parts.map((part, index) => {
-                                        if (part.type === 'text') {
-                                            return <MessageResponse key={index}>{part.text}</MessageResponse>
-                                        }
-                                        return null
-                                    })}
+                                    <MessageResponse>{message.text}</MessageResponse>
+                                    {message.role === 'assistant' && (
+                                        <AristotleCitationList
+                                            citations={message.citations}
+                                            retrievalStatus={message.retrievalStatus}
+                                        />
+                                    )}
                                 </MessageContent>
                             </Message>
                         ))}
 
-                        {status === 'streaming' && (
+                        {isLoading && (
                             <Message from="assistant">
                                 <MessageContent>
                                     <Shimmer className="text-sm">{t('thinking')}</Shimmer>
@@ -218,7 +243,13 @@ function InnerAristotlePanel() {
                 </Conversation>
 
                 {/* Input */}
-                <div className="grid shrink-0 gap-3 pt-3 bg-background border-t">
+                <div className="grid shrink-0 gap-2 pt-2 bg-background border-t">
+                    <AristotleGuidedActions
+                        onSelect={handleGuidedAction}
+                        hintLevel={hintLevel}
+                        disabled={isLoading}
+                    />
+
                     {messages.length === 0 && (
                         <Suggestions className="px-4">
                             {contextSuggestions.map((suggestion) => (
@@ -232,7 +263,7 @@ function InnerAristotlePanel() {
                     )}
 
                     <div className="w-full px-4 pb-4">
-                        <PromptInput onSubmit={onSubmit} {...attachmentInputProps}>
+                        <PromptInput onSubmit={handleFormSubmit} {...attachmentInputProps}>
                             <ChatAttachmentsPreview />
                             <PromptInputBody>
                                 <PromptInputTextarea
@@ -243,8 +274,14 @@ function InnerAristotlePanel() {
                             <PromptInputFooter>
                                 <PromptInputTools>
                                     <ChatAttachButton />
+                                    <AristotleTurnControls
+                                        isLoading={isLoading}
+                                        canRetry={canRetry}
+                                        onCancel={cancel}
+                                        onRetry={retryLastTurn}
+                                    />
                                 </PromptInputTools>
-                                <PromptInputSubmit status={status as ComponentProps<typeof PromptInputSubmit>['status']} />
+                                <PromptInputSubmit status={isLoading ? 'submitted' : 'ready'} />
                             </PromptInputFooter>
                         </PromptInput>
                     </div>

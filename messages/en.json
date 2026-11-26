@@ -172,7 +172,38 @@
       "modelVisionWarning": "This model may not read images. Students who attach an image will see an error.",
       "modelSaveFailed": "Tutor saved, but the model couldn't be updated.",
       "modelVision": "images"
-    }
+    },
+    "modes": {
+      "label": "Learning mode",
+      "tutor_assistance": "Course Tutor",
+      "coding_guidance": "Coding Guidance",
+      "assessment_feedback": "Assessment Feedback",
+      "course_discovery": "Course Discovery"
+    },
+    "guidedActions": {
+      "explain_simply": "Explain simply",
+      "give_example": "Give an example",
+      "break_down": "Break down",
+      "next_hint": "Next hint",
+      "practice_question": "Practice question",
+      "explain_misconception": "Explain misconception",
+      "summarize_lesson": "Summarize lesson",
+      "related_lesson": "Related lesson"
+    },
+    "simulated": {
+      "badge": "Simulated Offline Tutor",
+      "description": "Deterministic non-production test response (no live LLM)"
+    },
+    "status": {
+      "insufficientEvidence": "No verified course lesson evidence matched your question yet. Try asking about a published lesson topic.",
+      "sourceUnavailable": "Course knowledge index is currently unavailable or pending indexing.",
+      "budgetExceeded": "AI tutor budget limit reached for this account or school.",
+      "cancelled": "Request cancelled."
+    },
+    "privacyNotice": "Temporary session only — clears on logout or account switch.",
+    "citationsTitle": "Course sources",
+    "cancel": "Cancel",
+    "retry": "Retry"
   },
   "auth": {
     "login": {

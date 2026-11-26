@@ -31,6 +31,15 @@ export const LESSON_STARTER_TEMPLATE: Record<Locale, string> = {
     'Añade los objetivos de aprendizaje aquí',
     '</Callout>',
   ].join('\n'),
+  ta: [
+    '# புதிய தலைப்பு',
+    '',
+    'பாட உள்ளடக்கத்தை இங்கே எழுதுங்கள்...',
+    '',
+    '<Callout type="info">',
+    'கற்றல் நோக்கங்களை இங்கே சேர்க்கவும்',
+    '</Callout>',
+  ].join('\n'),
 }
 
 /** The starter template for `locale`, falling back to English. */

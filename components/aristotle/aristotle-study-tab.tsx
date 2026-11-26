@@ -1,7 +1,5 @@
 'use client'
 
-import { useChat } from '@ai-sdk/react'
-import { DefaultChatTransport } from 'ai'
 import type { ComponentProps } from 'react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -31,15 +29,22 @@ import {
 import {
     ChatAttachButton,
     ChatAttachmentsPreview,
-    MessageImageParts,
     useChatAttachmentInputProps,
 } from '@/components/ai/chat-attachments'
-import { useAiChatSubmit } from '@/hooks/use-ai-chat-submit'
-import { useAiChatErrorToast } from '@/components/ai/ai-error-notice'
 import { Suggestion, Suggestions } from '@/components/ai-elements/suggestion'
 import { Shimmer } from '@/components/ai-elements/shimmer'
 import { SessionList } from './session-list'
 import { useTranslations } from 'next-intl'
+import type { AristotleGuidedAction } from '@/lib/ai/aristotle-modes'
+import {
+    AristotleCitationList,
+    AristotleGuidedActions,
+    AristotleModeSelector,
+    AristotlePrivacyNotice,
+    AristotleSimulatedBanner,
+    AristotleTurnControls,
+} from './aristotle-tutor-controls'
+import { useAristotleGuardedChat } from './use-aristotle-guarded-chat'
 
 interface AristotleStudyTabProps {
     courseId: number
@@ -50,7 +55,6 @@ function InnerStudyTab({ courseId }: AristotleStudyTabProps) {
     const [showSessions, setShowSessions] = useState(false)
     const { textInput } = usePromptInputController()
     const t = useTranslations('aristotle')
-    const onChatError = useAiChatErrorToast({ audience: 'student', genericMessage: t('toast.error') })
 
     const suggestions = [
         t('suggestions.practiceQuiz'),
@@ -60,27 +64,35 @@ function InnerStudyTab({ courseId }: AristotleStudyTabProps) {
     ]
 
     const {
+        mode,
+        setMode,
+        hintLevel,
         messages,
-        status,
-        sendMessage,
-        setMessages,
-    } = useChat({
-        transport: new DefaultChatTransport({
-            api: '/api/chat/aristotle',
-            body: {
-                courseId: String(courseId),
-            },
-        }),
-        onError: onChatError,
-    })
-
-    const isLoading = status === 'submitted' || status === 'streaming'
+        isLoading,
+        isSimulated,
+        budgetNotice,
+        canRetry,
+        sendTurn,
+        cancel,
+        retryLastTurn,
+        resetSession,
+    } = useAristotleGuardedChat({ courseId })
 
     const attachmentInputProps = useChatAttachmentInputProps()
-    const onSubmit = useAiChatSubmit({ sendMessage, clearInput: textInput.clear })
+
+    const handleFormSubmit = async (payload: { text?: string }) => {
+        const query = payload?.text?.trim() || ''
+        if (!query) return
+        textInput.clear()
+        await sendTurn(query)
+    }
 
     const handleSuggestionClick = (suggestion: string) => {
-        sendMessage({ text: suggestion })
+        void sendTurn(suggestion)
+    }
+
+    const handleGuidedAction = (action: AristotleGuidedAction) => {
+        void sendTurn(t(`guidedActions.${action}`), { guidedAction: action })
     }
 
     const handleNewSession = async () => {
@@ -92,7 +104,7 @@ function InnerStudyTab({ courseId }: AristotleStudyTabProps) {
                 body: JSON.stringify({ courseId: String(courseId) }),
             })
             if (res.ok) {
-                setMessages([])
+                resetSession()
                 toast.success(t('toast.newSession'))
             } else {
                 toast.error(t('toast.newSessionFailed'))
@@ -105,7 +117,7 @@ function InnerStudyTab({ courseId }: AristotleStudyTabProps) {
     }
 
     return (
-        <div className="flex h-[560px] rounded-xl border overflow-hidden bg-background">
+        <div className="flex min-h-[600px] rounded-xl border overflow-hidden bg-background">
             {/* Sessions sidebar (desktop) */}
             <div className={cn(
                 'hidden md:flex flex-col w-64 border-r shrink-0',
@@ -149,6 +161,20 @@ function InnerStudyTab({ courseId }: AristotleStudyTabProps) {
                     </div>
                 </div>
 
+                <AristotleModeSelector mode={mode} onChange={setMode} disabled={isLoading} />
+                <AristotlePrivacyNotice />
+                <AristotleSimulatedBanner visible={isSimulated} />
+
+                {budgetNotice && (
+                    <div
+                        role="alert"
+                        data-testid="aristotle-budget-notice"
+                        className="mx-4 mt-2 rounded-md border border-border bg-muted px-3 py-2 text-xs text-destructive"
+                    >
+                        {budgetNotice}
+                    </div>
+                )}
+
                 {/* Messages */}
                 <Conversation>
                     <ConversationContent>
@@ -163,18 +189,18 @@ function InnerStudyTab({ courseId }: AristotleStudyTabProps) {
                         {messages.map((message) => (
                             <Message key={message.id} from={message.role as ComponentProps<typeof Message>['from']}>
                                 <MessageContent>
-                                    <MessageImageParts parts={message.parts} />
-                                    {message.parts.map((part, index) => {
-                                        if (part.type === 'text') {
-                                            return <MessageResponse key={index}>{part.text}</MessageResponse>
-                                        }
-                                        return null
-                                    })}
+                                    <MessageResponse>{message.text}</MessageResponse>
+                                    {message.role === 'assistant' && (
+                                        <AristotleCitationList
+                                            citations={message.citations}
+                                            retrievalStatus={message.retrievalStatus}
+                                        />
+                                    )}
                                 </MessageContent>
                             </Message>
                         ))}
 
-                        {status === 'streaming' && (
+                        {isLoading && (
                             <Message from="assistant">
                                 <MessageContent>
                                     <Shimmer className="text-sm">{t('thinking')}</Shimmer>
@@ -186,7 +212,13 @@ function InnerStudyTab({ courseId }: AristotleStudyTabProps) {
                 </Conversation>
 
                 {/* Input */}
-                <div className="grid shrink-0 gap-3 pt-3 bg-background border-t">
+                <div className="grid shrink-0 gap-2 pt-2 bg-background border-t">
+                    <AristotleGuidedActions
+                        onSelect={handleGuidedAction}
+                        hintLevel={hintLevel}
+                        disabled={isLoading}
+                    />
+
                     {messages.length === 0 && (
                         <Suggestions className="px-4">
                             {suggestions.map((suggestion) => (
@@ -200,7 +232,7 @@ function InnerStudyTab({ courseId }: AristotleStudyTabProps) {
                     )}
 
                     <div className="w-full px-4 pb-4">
-                        <PromptInput onSubmit={onSubmit} {...attachmentInputProps}>
+                        <PromptInput onSubmit={handleFormSubmit} {...attachmentInputProps}>
                             <ChatAttachmentsPreview />
                             <PromptInputBody>
                                 <PromptInputTextarea
@@ -211,8 +243,14 @@ function InnerStudyTab({ courseId }: AristotleStudyTabProps) {
                             <PromptInputFooter>
                                 <PromptInputTools>
                                     <ChatAttachButton />
+                                    <AristotleTurnControls
+                                        isLoading={isLoading}
+                                        canRetry={canRetry}
+                                        onCancel={cancel}
+                                        onRetry={retryLastTurn}
+                                    />
                                 </PromptInputTools>
-                                <PromptInputSubmit status={status as ComponentProps<typeof PromptInputSubmit>['status']} />
+                                <PromptInputSubmit status={isLoading ? 'submitted' : 'ready'} />
                             </PromptInputFooter>
                         </PromptInput>
                     </div>

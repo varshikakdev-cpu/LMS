@@ -1,6 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCurrentTenantId } from '@/lib/supabase/tenant'
 import { getTenantAiEnabled } from '@/lib/ai/ui-flags'
+import { isAristotleOfflineSimulationEnabled } from '@/lib/ai/aristotle-modes'
 import { AristotleProvider } from '@/components/aristotle/aristotle-provider'
 import { AristotleTrigger } from '@/components/aristotle/aristotle-trigger'
 import dynamic from 'next/dynamic'
@@ -32,7 +33,7 @@ export default async function StudentCourseLayout({ children, params }: LayoutPr
             .single(),
         getTenantAiEnabled(),
     ])
-    const isEnabled = (tutorConfig?.enabled ?? false) && aiConfigured
+    const isEnabled = (tutorConfig?.enabled ?? false) && (aiConfigured || isAristotleOfflineSimulationEnabled())
 
     // Extract a display name from persona if present (first sentence or first few words)
     let personaName: string | null = null

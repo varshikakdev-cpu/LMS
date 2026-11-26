@@ -1,0 +1,178 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { hasCourseAccess } from '@/lib/services/course-access'
+
+export const ARISTOTLE_MODES = [
+  'tutor_assistance',
+  'coding_guidance',
+  'assessment_feedback',
+  'course_discovery',
+] as const
+
+export type AristotleLearningMode = (typeof ARISTOTLE_MODES)[number]
+
+export const ARISTOTLE_GUIDED_ACTIONS = [
+  'explain_simply',
+  'give_example',
+  'break_down',
+  'next_hint',
+  'practice_question',
+  'explain_misconception',
+  'summarize_lesson',
+  'related_lesson',
+] as const
+
+export type AristotleGuidedAction = (typeof ARISTOTLE_GUIDED_ACTIONS)[number]
+
+export function isAristotleLearningMode(value: unknown): value is AristotleLearningMode {
+  return typeof value === 'string' && (ARISTOTLE_MODES as readonly string[]).includes(value)
+}
+
+export function isAristotleGuidedAction(value: unknown): value is AristotleGuidedAction {
+  return typeof value === 'string' && (ARISTOTLE_GUIDED_ACTIONS as readonly string[]).includes(value)
+}
+
+/**
+ * Explicit non-production simulation flag. Never enabled by default.
+ * When active, deterministic test fixtures are used and visibly labeled
+ * as "Simulated Offline Tutor" in the UI.
+ */
+export function isAristotleOfflineSimulationEnabled(): boolean {
+  return process.env.MAKT_ARISTOTLE_OFFLINE_SIMULATION === 'true'
+}
+
+/**
+ * Validates that a citation href is a safe internal relative path.
+ * Rejects javascript:, data:, protocol-relative //, and external URLs.
+ */
+export function isSafeCitationUrl(href: string | null | undefined): boolean {
+  if (!href || typeof href !== 'string') return false
+  const trimmed = href.trim()
+  if (!trimmed.startsWith('/')) return false
+  if (trimmed.startsWith('//')) return false
+  if (/[\r\n\0]/.test(trimmed)) return false
+  const lower = trimmed.toLowerCase()
+  if (lower.includes('javascript:') || lower.includes('data:') || lower.includes('vbscript:')) {
+    return false
+  }
+  return true
+}
+
+export interface ModeAuthorizationResult {
+  allowed: boolean
+  reason?: string
+  sanitizedContextNote?: string
+}
+
+const SECRET_REQUEST_PATTERNS = [
+  /hidden\s+test/i,
+  /answer\s+key/i,
+  /exact\s+exam\s+answer/i,
+  /give\s+me\s+the\s+solution\s+code/i,
+  /reveal\s+ungraded/i,
+]
+
+export async function authorizeAristotleMode(params: {
+  supabase: SupabaseClient
+  tenantId: string
+  userId: string
+  courseId: number
+  mode: AristotleLearningMode
+  query: string
+  contextPage?: string | null
+}): Promise<ModeAuthorizationResult> {
+  // Assessment/exam secret protection across all modes
+  if (SECRET_REQUEST_PATTERNS.some((re) => re.test(params.query))) {
+    return {
+      allowed: false,
+      reason: 'Assessment answer keys, hidden tests, and ungraded exam solutions cannot be disclosed.',
+    }
+  }
+
+  if (params.mode === 'course_discovery') {
+    // Course discovery is allowed for authenticated tenant members, scoped strictly to tenant_id.
+    const { data: membership } = await params.supabase
+      .from('tenant_users')
+      .select('id, status')
+      .eq('tenant_id', params.tenantId)
+      .eq('user_id', params.userId)
+      .eq('status', 'active')
+      .maybeSingle()
+
+    if (!membership) {
+      return { allowed: false, reason: 'Tenant membership is required for course discovery.' }
+    }
+    return { allowed: true }
+  }
+
+  // All course-bound modes require active course entitlement/access
+  const enrolled = await hasCourseAccess(params.supabase, params.userId, params.courseId)
+  if (!enrolled) {
+    return { allowed: false, reason: 'Course enrollment is required for this tutor mode.' }
+  }
+
+  if (params.mode === 'assessment_feedback') {
+    // Block assessment feedback if the student is currently on an active unsubmitted exam attempt
+    if (params.contextPage && /\/exams\/\d+/.test(params.contextPage)) {
+      const examMatch = params.contextPage.match(/\/exams\/(\d+)/)
+      const examId = examMatch ? Number(examMatch[1]) : null
+      if (examId) {
+        const { data: submission } = await params.supabase
+          .from('exam_submissions')
+          .select('submission_id, score, status')
+          .eq('exam_id', examId)
+          .eq('student_id', params.userId)
+          .eq('tenant_id', params.tenantId)
+          .maybeSingle()
+
+        if (!submission || submission.score === null) {
+          return {
+            allowed: false,
+            reason: 'Assessment feedback is only available after an exam is graded and published.',
+          }
+        }
+      }
+    }
+    return {
+      allowed: true,
+      sanitizedContextNote: 'Only discuss published, graded assessment feedback and conceptual misconceptions.',
+    }
+  }
+
+  if (params.mode === 'coding_guidance') {
+    return {
+      allowed: true,
+      sanitizedContextNote: 'Provide step-by-step debugging hints and conceptual guidance without giving complete graded solutions or hidden test details.',
+    }
+  }
+
+  return { allowed: true }
+}
+
+export function buildModePromptDirective(params: {
+  mode: AristotleLearningMode
+  guidedAction?: AristotleGuidedAction | null
+  hintLevel?: number
+  locale?: string
+}): string {
+  const lines: string[] = [`ACTIVE MODE: ${params.mode}`]
+  if (params.mode === 'tutor_assistance') {
+    lines.push('Focus on conceptual understanding grounded in the course lessons and cite sources.')
+  } else if (params.mode === 'coding_guidance') {
+    lines.push('Guide debugging with progressive hints and edge-case questions; never output full graded solutions or hidden tests.')
+  } else if (params.mode === 'assessment_feedback') {
+    lines.push('Explain misconceptions from published, graded feedback only; never reveal ungraded items or answer keys.')
+  } else if (params.mode === 'course_discovery') {
+    lines.push('Recommend only authorized courses and prerequisites within this tenant.')
+  }
+
+  if (params.guidedAction) {
+    lines.push(`GUIDED ACTION: ${params.guidedAction}`)
+  }
+  if (params.hintLevel && params.hintLevel > 0) {
+    lines.push(`PROGRESSIVE HINT LEVEL: ${Math.min(3, Math.max(1, params.hintLevel))}/3`)
+  }
+  if (params.locale === 'ta') {
+    lines.push('RESPONSE LANGUAGE: Tamil (தமிழ்) when appropriate, keeping code identifiers clear.')
+  }
+  return lines.join('\n')
+}

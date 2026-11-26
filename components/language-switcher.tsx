@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { locales, localeNames } from "@/i18n";
 
 export function LanguageSwitcher() {
   const pathname = usePathname();
@@ -23,7 +24,7 @@ export function LanguageSwitcher() {
     // Parts: ["", "en", "dashboard"]
 
     // Check if parts[1] is a locale
-    if (['en', 'es'].includes(parts[1])) {
+    if ((locales as readonly string[]).includes(parts[1])) {
       parts[1] = newLocale;
     } else {
       // Should not happen with 'always' prefix providing middleware works.
@@ -43,12 +44,11 @@ export function LanguageSwitcher() {
         <span className="sr-only">{t('toggleLanguage')}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => switchLocale('en')}>
-          English
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => switchLocale('es')}>
-          Español
-        </DropdownMenuItem>
+        {locales.map((loc) => (
+          <DropdownMenuItem key={loc} onClick={() => switchLocale(loc)}>
+            {localeNames[loc]}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );
