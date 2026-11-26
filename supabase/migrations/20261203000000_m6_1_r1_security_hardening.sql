@@ -251,10 +251,12 @@ BEGIN
     RAISE EXCEPTION 'minor_safe_external_links_disabled';
   END IF;
 
-  IF TG_TABLE_NAME = 'community_comments' THEN
-    v_should_limit := true;
-  ELSIF NEW.post_type <> 'milestone' THEN
-    v_should_limit := true;
+  IF TG_OP = 'INSERT' THEN
+    IF TG_TABLE_NAME = 'community_comments' THEN
+      v_should_limit := true;
+    ELSIF NEW.post_type <> 'milestone' THEN
+      v_should_limit := true;
+    END IF;
   END IF;
 
   IF v_should_limit THEN
@@ -285,12 +287,12 @@ REVOKE ALL ON FUNCTION public.enforce_community_write_invariants() FROM PUBLIC, 
 
 DROP TRIGGER IF EXISTS trg_m61_r1_enforce_post_invariants ON public.community_posts;
 CREATE TRIGGER trg_m61_r1_enforce_post_invariants
-  BEFORE INSERT ON public.community_posts
+  BEFORE INSERT OR UPDATE OF content ON public.community_posts
   FOR EACH ROW
   EXECUTE FUNCTION public.enforce_community_write_invariants();
 
 DROP TRIGGER IF EXISTS trg_m61_r1_enforce_comment_invariants ON public.community_comments;
 CREATE TRIGGER trg_m61_r1_enforce_comment_invariants
-  BEFORE INSERT ON public.community_comments
+  BEFORE INSERT OR UPDATE OF content ON public.community_comments
   FOR EACH ROW
   EXECUTE FUNCTION public.enforce_community_write_invariants();

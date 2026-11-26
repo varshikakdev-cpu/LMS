@@ -422,7 +422,29 @@ BEGIN
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'T26 failed: non-cohort student commented on cohort post'; END IF;
 
-  RAISE NOTICE 'ALL 26 M6.1-R1 ADVERSARIAL RLS TESTS PASSED';
+  -- Test 27 (Gate 0): Edited posts cannot bypass XSS or minor_safe_mode external-link blocks
+  PERFORM pg_temp.act_as(ids.student_a, ids.tenant_a);
+  v_failed := false;
+  BEGIN
+    UPDATE public.community_posts
+    SET content = 'Edited <script>alert(2)</script>'
+    WHERE author_id = ids.student_a AND course_id = ids.course_a;
+  EXCEPTION WHEN raise_exception THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'T27a failed: edited post bypassed XSS block'; END IF;
+
+  v_failed := false;
+  BEGIN
+    UPDATE public.community_posts
+    SET content = 'Edited link https://evil.example'
+    WHERE author_id = ids.student_a AND course_id = ids.course_a;
+  EXCEPTION WHEN raise_exception THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'T27b failed: edited post bypassed minor_safe_mode link block'; END IF;
+
+  RAISE NOTICE 'ALL 27 M6.1-R1 ADVERSARIAL RLS TESTS PASSED';
 END $$;
 
 ROLLBACK;
