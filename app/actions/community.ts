@@ -19,6 +19,12 @@ import { readCommunityXpEarned, type CommunityXpEarned } from '@/lib/community/x
 import { parseDueAt } from '@/lib/community/prompt-grades'
 import type { CommunityPost } from '@/components/community/community-feed'
 import { MENTION_CANDIDATE_LIMIT, type MentionCandidate } from '@/lib/community/mentions'
+import {
+  checkCommunityWriteLimit,
+  resolveOrCreateCommunitySpace,
+  validateCommunityText,
+} from '@/lib/community/security'
+import { recordInstitutionAuditEvent } from '@/lib/institution/institution-service'
 import type { Database } from '@/lib/database.types'
 
 type ProfileSummary = { id: string; full_name: string | null; avatar_url: string | null }
@@ -76,15 +82,62 @@ async function getAuthenticatedUser() {
  * of that course, and — for students — the school feed only while the school
  * allows it. The service-role insert below bypasses RLS, so this is the gate.
  */
+const COHORT_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+async function isUserInCohort(
+  adminClient: ReturnType<typeof createAdminClient>,
+  tenantId: string,
+  cohortId: string,
+  userId: string
+): Promise<boolean> {
+  const [{ data: member }, { data: instructor }] = await Promise.all([
+    adminClient
+      .from('tenant_cohort_members')
+      .select('user_id')
+      .eq('tenant_id', tenantId)
+      .eq('cohort_id', cohortId)
+      .eq('user_id', userId)
+      .maybeSingle(),
+    adminClient
+      .from('tenant_cohort_instructors')
+      .select('instructor_id')
+      .eq('tenant_id', tenantId)
+      .eq('cohort_id', cohortId)
+      .eq('instructor_id', userId)
+      .maybeSingle(),
+  ])
+  return Boolean(member || instructor)
+}
+
 async function checkPostTarget(
   tenantId: string,
   userId: string,
   role: string | null,
   courseId: number | null,
-  lessonId: number | null
+  lessonId: number | null,
+  cohortId: string | null = null
 ): Promise<string | null> {
   if (!role) return 'You are not a member of this school'
+  if (courseId !== null && cohortId !== null) {
+    return 'A post cannot target both a course and a cohort'
+  }
   const adminClient = createAdminClient()
+
+  if (cohortId !== null) {
+    if (!COHORT_UUID_RE.test(cohortId)) return 'Invalid cohort ID'
+    if (lessonId !== null) return 'Lessons can only be attached to course posts'
+    const { data: cohort } = await adminClient
+      .from('tenant_cohorts')
+      .select('id, status')
+      .eq('id', cohortId)
+      .eq('tenant_id', tenantId)
+      .maybeSingle()
+    if (!cohort || cohort.status === 'archived') return 'Cohort not found'
+    if (role !== 'admin' && !(await isUserInCohort(adminClient, tenantId, cohortId, userId))) {
+      return 'You must belong to this cohort to post'
+    }
+    return null
+  }
 
   if (courseId === null) {
     if (lessonId !== null) return 'A lesson needs a course'
@@ -128,6 +181,8 @@ async function checkPostTarget(
 type ReachablePost = {
   id: string
   course_id: number | null
+  cohort_id: string | null
+  space_id: string | null
   post_type: string
   is_locked: boolean
   author_id: string
@@ -138,9 +193,7 @@ type ReachablePost = {
  * The post a comment, reaction, vote or comment read is about — only when the
  * caller can see it (#860). Mirrors the posts SELECT policy: a member of THIS
  * school, the post in this school and not hidden, and for a course post
- * staff or a student with access. Every caller below reads or writes with the
- * service role, so without this a post id from another school (or a course
- * the student never bought) was enough. Returns an error message otherwise.
+ * staff or a student with access (or cohort membership for cohort posts).
  */
 async function resolveReachablePost(
   postId: string,
@@ -153,7 +206,7 @@ async function resolveReachablePost(
   const adminClient = createAdminClient()
   const { data: post } = await adminClient
     .from('community_posts')
-    .select('id, course_id, post_type, is_locked, is_hidden, author_id, accepted_comment_id')
+    .select('id, course_id, cohort_id, space_id, post_type, is_locked, is_hidden, author_id, accepted_comment_id')
     .eq('id', postId)
     .eq('tenant_id', tenantId)
     .maybeSingle()
@@ -164,9 +217,15 @@ async function resolveReachablePost(
     return 'You must be enrolled in this course'
   }
 
+  if (post.cohort_id && role !== 'admin' && !(await isUserInCohort(adminClient, tenantId, post.cohort_id, userId))) {
+    return 'You must belong to this cohort'
+  }
+
   return {
     id: post.id,
     course_id: post.course_id,
+    cohort_id: post.cohort_id ?? null,
+    space_id: post.space_id ?? null,
     post_type: post.post_type,
     is_locked: post.is_locked,
     author_id: post.author_id,
@@ -198,22 +257,16 @@ export async function createPost(
       return { success: false, error: 'You are currently muted and cannot create posts' }
     }
 
-    const content = formData.get('content') as string
+    const content = (formData.get('content') as string) ?? ''
     const title = formData.get('title') as string | null
     const postType = (formData.get('post_type') as string) || 'standard'
     const courseId = parsePositiveId(formData.get('course_id'))
     const lessonId = parsePositiveId(formData.get('lesson_id'))
+    const cohortIdRaw = formData.get('cohort_id')
+    const cohortId = typeof cohortIdRaw === 'string' && cohortIdRaw.trim() ? cohortIdRaw.trim() : null
     const isGraded = formData.get('is_graded') === 'true'
     const pin = formData.get('is_pinned') === 'true'
     const dueAt = parseDueAt(formData.get('due_at'))
-
-    if (!content || content.trim().length === 0) {
-      return { success: false, error: 'Content is required' }
-    }
-
-    if (content.length > MAX_CONTENT_LENGTH) {
-      return { success: false, error: `Content must be under ${MAX_CONTENT_LENGTH} characters` }
-    }
 
     if (courseId === 'invalid') return { success: false, error: 'Invalid course ID' }
     if (lessonId === 'invalid') return { success: false, error: 'Invalid lesson ID' }
@@ -243,13 +296,11 @@ export async function createPost(
       return { success: false, error: 'Invalid attachments' }
     }
 
-    const targetError = await checkPostTarget(tenantId, userId, role, courseId, lessonId)
+    const targetError = await checkPostTarget(tenantId, userId, role, courseId, lessonId, cohortId)
     if (targetError) return { success: false, error: targetError }
 
     // Posting pinned (#868, the course welcome prompt) follows the same rule as
     // `pinPost`: the course's author or an admin, and only in a course feed.
-    // RLS refuses a pinned insert from members outright, so this service-role
-    // insert is the only way in and this check is its gate.
     if (pin && courseId === null) {
       return { success: false, error: 'Only course posts can be pinned when posting' }
     }
@@ -257,18 +308,56 @@ export async function createPost(
       return { success: false, error: 'Only the course author or an admin can pin posts' }
     }
 
-    // Use admin client to bypass RLS for insert (JWT tenant_id may not match header tenant_id)
     const adminClient = createAdminClient()
-    const { data, error } = await adminClient
+    const space = await resolveOrCreateCommunitySpace(adminClient, {
+      tenantId,
+      spaceType: courseId ? 'course' : cohortId ? 'cohort' : 'institution',
+      courseId,
+      cohortId,
+      createdBy: userId,
+    })
+
+    const validated = validateCommunityText(content, {
+      maxLength: MAX_CONTENT_LENGTH,
+      minorSafeMode: space?.minorSafeMode,
+    })
+    if (!validated.ok) {
+      return { success: false, error: validated.error }
+    }
+
+    const rateLimit = await checkCommunityWriteLimit(supabase, {
+      tenantId,
+      userId,
+      kind: 'post',
+      contentHash: validated.contentHash,
+      targetId: cohortId ?? null,
+    })
+    if (!rateLimit.allowed) {
+      const errorMsg =
+        rateLimit.reason === 'duplicate'
+          ? 'Duplicate post detected. Please avoid submitting the same content repeatedly.'
+          : rateLimit.reason === 'suspended' || rateLimit.reason === 'muted'
+            ? 'Your account is not permitted to post right now.'
+            : 'You are posting too quickly. Please wait a moment.'
+      return { success: false, error: errorMsg }
+    }
+
+    // Use the authenticated user's RLS client for ordinary inserts; only use
+    // adminClient when pinning on creation where RLS forbids pinned inserts.
+    const writeClient = pin ? adminClient : supabase
+    const { data, error } = await writeClient
       .from('community_posts')
       .insert({
         tenant_id: tenantId,
         author_id: userId,
-        content: content.trim(),
+        content: validated.sanitized,
+        content_hash: validated.contentHash,
         title: title?.trim() || null,
         post_type: postType,
         media_urls: media,
         course_id: courseId,
+        cohort_id: cohortId,
+        space_id: space?.id ?? null,
         lesson_id: lessonId,
         is_graded: isGraded,
         is_pinned: pin,
@@ -278,6 +367,21 @@ export async function createPost(
       .single()
 
     if (error) throw error
+
+    void recordInstitutionAuditEvent({
+      tenantId,
+      actorId: userId,
+      action: 'community.post.created',
+      resourceType: 'community_post',
+      resourceId: data.id,
+      details: {
+        post_type: postType,
+        space_type: courseId ? 'course' : cohortId ? 'cohort' : 'institution',
+        course_id: courseId,
+        cohort_id: cohortId,
+        space_id: space?.id ?? null,
+      },
+    })
 
     // #874: the insert's trigger awarded any XP; read it back for the toast.
     const xp = await readCommunityXpEarned(adminClient, {
@@ -331,11 +435,12 @@ export async function updatePost(
   title?: string
 ): Promise<ActionResult> {
   try {
-    const { userId } = await getAuthenticatedUser()
+    const { supabase, userId } = await getAuthenticatedUser()
     const tenantId = await getCurrentTenantId()
 
-    if (content.length > MAX_CONTENT_LENGTH) {
-      return { success: false, error: `Content must be under ${MAX_CONTENT_LENGTH} characters` }
+    const validated = validateCommunityText(content ?? '', { maxLength: MAX_CONTENT_LENGTH })
+    if (!validated.ok && validated.error !== 'Content is required') {
+      return { success: false, error: validated.error }
     }
 
     if (await isUserMuted(tenantId, userId)) {
@@ -364,14 +469,15 @@ export async function updatePost(
     const trimmedTitle = title?.trim() || null
     if (post.post_type === 'poll') {
       if (!trimmedTitle) return { success: false, error: 'Title is required for polls' }
-    } else if (content.trim().length === 0) {
+    } else if (!validated.ok) {
       return { success: false, error: 'Content is required' }
     }
 
-    const { error } = await adminClient
+    const { error } = await supabase
       .from('community_posts')
       .update({
-        content: content.trim(),
+        content: validated.ok ? validated.sanitized : content.trim(),
+        content_hash: validated.ok ? validated.contentHash : null,
         title: trimmedTitle,
         updated_at: new Date().toISOString(),
       })
@@ -380,6 +486,14 @@ export async function updatePost(
       .eq('author_id', userId)
 
     if (error) throw error
+
+    void recordInstitutionAuditEvent({
+      tenantId,
+      actorId: userId,
+      action: 'community.post.updated',
+      resourceType: 'community_post',
+      resourceId: postId,
+    })
 
     revalidatePath('/dashboard')
     return { success: true }
@@ -421,13 +535,23 @@ export async function deletePost(postId: string): Promise<ActionResult> {
       return { success: false, error: 'You can only delete your own posts' }
     }
 
-    const { error } = await adminClient
+    const writeClient = post.author_id === userId ? supabase : adminClient
+    const { error } = await writeClient
       .from('community_posts')
       .update({ is_hidden: true, updated_at: new Date().toISOString() })
       .eq('id', postId)
       .eq('tenant_id', tenantId)
 
     if (error) throw error
+
+    void recordInstitutionAuditEvent({
+      tenantId,
+      actorId: userId,
+      action: 'community.post.deleted',
+      resourceType: 'community_post',
+      resourceId: postId,
+      details: { moderated: post.author_id !== userId },
+    })
 
     revalidatePath('/dashboard')
     return { success: true }
@@ -458,16 +582,8 @@ export async function createComment(
   // From the wire: anything but 'lesson' is the feed.
   const surface = options?.surface === 'lesson' ? 'lesson' : 'feed'
   try {
-    const { userId } = await getAuthenticatedUser()
+    const { supabase, userId } = await getAuthenticatedUser()
     const tenantId = await getCurrentTenantId()
-
-    if (!content || content.trim().length === 0) {
-      return { success: false, error: 'Content is required' }
-    }
-
-    if (content.length > MAX_COMMENT_LENGTH) {
-      return { success: false, error: `Comment must be under ${MAX_COMMENT_LENGTH} characters` }
-    }
 
     // Check mute status
     if (await isUserMuted(tenantId, userId)) {
@@ -481,9 +597,45 @@ export async function createComment(
       return { success: false, error: 'This post is locked and does not accept new comments' }
     }
 
+    const adminClient = createAdminClient()
+    let minorSafeMode = false
+    if (post.space_id) {
+      const spaceRes = await adminClient
+        .from('community_spaces')
+        .select('minor_safe_mode')
+        .eq('id', post.space_id)
+        .maybeSingle()
+      minorSafeMode = Boolean(spaceRes?.data?.minor_safe_mode)
+    }
+
+    const validated = validateCommunityText(content ?? '', {
+      maxLength: MAX_COMMENT_LENGTH,
+      minorSafeMode,
+    })
+    if (!validated.ok) {
+      return { success: false, error: validated.error }
+    }
+
+    const rateLimit = await checkCommunityWriteLimit(supabase, {
+      tenantId,
+      userId,
+      kind: 'comment',
+      contentHash: validated.contentHash,
+      targetId: postId,
+    })
+    if (!rateLimit.allowed) {
+      const errorMsg =
+        rateLimit.reason === 'duplicate'
+          ? 'Duplicate comment detected. Please avoid submitting the same content repeatedly.'
+          : rateLimit.reason === 'suspended' || rateLimit.reason === 'muted'
+            ? 'Your account is not permitted to comment right now.'
+            : 'You are commenting too quickly. Please wait a moment.'
+      return { success: false, error: errorMsg }
+    }
+
     // If replying to a parent comment, verify it exists
     if (parentCommentId) {
-      const { data: parentComment } = await createAdminClient()
+      const { data: parentComment } = await adminClient
         .from('community_comments')
         .select('id, post_id')
         .eq('id', parentCommentId)
@@ -496,15 +648,15 @@ export async function createComment(
       }
     }
 
-    // Use admin client to bypass RLS for insert (JWT tenant_id may not match header tenant_id)
-    const insertClient = createAdminClient()
-    const { data, error } = await insertClient
+    // Use the authenticated user's RLS client for ordinary comment inserts
+    const { data, error } = await supabase
       .from('community_comments')
       .insert({
         post_id: postId,
         tenant_id: tenantId,
         author_id: userId,
-        content: content.trim(),
+        content: validated.sanitized,
+        content_hash: validated.contentHash,
         parent_comment_id: parentCommentId || null,
       })
       .select('id, created_at')
@@ -512,9 +664,21 @@ export async function createComment(
 
     if (error) throw error
 
+    void recordInstitutionAuditEvent({
+      tenantId,
+      actorId: userId,
+      action: 'community.comment.created',
+      resourceType: 'community_comment',
+      resourceId: data.id,
+      details: {
+        post_id: postId,
+        is_reply: Boolean(parentCommentId),
+      },
+    })
+
     // #874: a comment earns under its own id, a prompt answer under the
     // prompt's id (once per prompt).
-    const xp = await readCommunityXpEarned(insertClient, {
+    const xp = await readCommunityXpEarned(adminClient, {
       userId,
       tenantId,
       referenceIds: [data.id, postId],

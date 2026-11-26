@@ -150,7 +150,7 @@ describe('createPost with is_pinned', () => {
     state.role = 'teacher'
     state.userId = 'author'
     expect((await createPost(welcomeForm())).success).toBe(true)
-    expect(state.inserted[0]).toMatchObject({
+    expect(state.inserted.find((i) => i.table === 'community_posts')).toMatchObject({
       table: 'community_posts',
       row: { tenant_id: 't1', course_id: 1, post_type: 'discussion_prompt', is_pinned: true, author_id: 'author' },
     })
@@ -159,13 +159,13 @@ describe('createPost with is_pinned', () => {
   it('lets an admin post pinned in any course of the school', async () => {
     state.role = 'admin'
     expect((await createPost(welcomeForm({ courseId: 2 }))).success).toBe(true)
-    expect(state.inserted[0]).toMatchObject({ row: { course_id: 2, is_pinned: true } })
+    expect(state.inserted.find((i) => i.table === 'community_posts')).toMatchObject({ row: { course_id: 2, is_pinned: true } })
   })
 
   it('inserts unpinned without the flag', async () => {
     state.role = 'teacher'
     expect((await createPost(welcomeForm({ courseId: 2, pinned: false }))).success).toBe(true)
-    expect(state.inserted[0]).toMatchObject({ row: { is_pinned: false } })
+    expect(state.inserted.find((i) => i.table === 'community_posts')).toMatchObject({ row: { is_pinned: false } })
   })
 })
 

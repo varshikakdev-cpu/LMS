@@ -10,7 +10,7 @@ export const FEED_PAGE_SIZE = 20
 const POST_COLUMNS = `
   id, author_id, post_type, title, content, media_urls,
   is_pinned, is_locked, comment_count, reaction_count,
-  created_at, course_id, lesson_id, is_graded,
+  created_at, course_id, cohort_id, space_id, lesson_id, is_graded,
   milestone_type, milestone_data, accepted_comment_id, due_at
 `
 
@@ -22,8 +22,8 @@ type AdminClient = ReturnType<typeof createAdminClient>
  * lesson page both start here, so what a lesson shows can never drift from
  * what the feed shows. Service role — the caller owns the access decision.
  *
- * A course feed without a course id throws instead of quietly reading the
- * school feed.
+ * A course feed without a course id (or a cohort feed without a cohort id)
+ * throws instead of quietly reading the school feed.
  */
 export function visiblePostsQuery<Columns extends string>(
   admin: AdminClient,
@@ -32,22 +32,33 @@ export function visiblePostsQuery<Columns extends string>(
     tenantId,
     scope,
     courseId,
+    cohortId,
     blockedIds,
   }: {
     columns: Columns
     tenantId: string
-    scope: 'school' | 'course'
+    scope: 'school' | 'course' | 'cohort'
     courseId?: number
+    cohortId?: string
     blockedIds: string[]
   }
 ) {
   if (scope === 'course' && !courseId) {
     throw new Error('A course feed needs a course id')
   }
+  if (scope === 'cohort' && !cohortId) {
+    throw new Error('A cohort feed needs a cohort id')
+  }
 
   let query = admin.from('community_posts').select(columns).eq('tenant_id', tenantId).eq('is_hidden', false)
 
-  query = scope === 'course' ? query.eq('course_id', courseId!) : query.is('course_id', null)
+  if (scope === 'course') {
+    query = query.eq('course_id', courseId!).is('cohort_id', null)
+  } else if (scope === 'cohort') {
+    query = query.eq('cohort_id', cohortId!).is('course_id', null)
+  } else {
+    query = query.is('course_id', null).is('cohort_id', null)
+  }
 
   // RLS hides blocked authors, but the service role does not (#846).
   if (blockedIds.length > 0) {
@@ -81,6 +92,7 @@ export async function getFeedPage({
   viewerId,
   scope,
   courseId,
+  cohortId,
   cursor,
   after,
   postId,
@@ -88,8 +100,9 @@ export async function getFeedPage({
 }: {
   tenantId: string
   viewerId: string
-  scope: 'school' | 'course'
+  scope: 'school' | 'course' | 'cohort'
   courseId?: number
+  cohortId?: string
   cursor?: string
   after?: string
   postId?: string
@@ -98,7 +111,7 @@ export async function getFeedPage({
   const admin = createAdminClient()
   const blockedIds = await getBlockedAuthorIds(viewerId)
 
-  let query = visiblePostsQuery(admin, { columns: POST_COLUMNS, tenantId, scope, courseId, blockedIds })
+  let query = visiblePostsQuery(admin, { columns: POST_COLUMNS, tenantId, scope, courseId, cohortId, blockedIds })
 
   if (postId) query = query.eq('id', postId)
 

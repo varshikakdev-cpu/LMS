@@ -272,7 +272,11 @@ describe('milestone posts (#871)', () => {
     state.userId = 'u2'
     expect((await toggleReaction('post', 'p-milestone', 'like')).success).toBe(true)
     expect((await createComment('p-milestone', 'Well done')).success).toBe(true)
-    expect(state.inserted.map((i) => i.table)).toEqual(['community_reactions', 'community_comments'])
+    expect(state.inserted.map((i) => i.table)).toEqual([
+      'community_reactions',
+      'community_comments',
+      'tenant_audit_logs',
+    ])
     expect(state.inserted[1]).toMatchObject({ row: { post_id: 'p-milestone', author_id: 'u2', content: 'Well done' } })
   })
 })
