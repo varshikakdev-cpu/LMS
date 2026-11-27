@@ -179,7 +179,7 @@ export default async function RootLayout({
       <head>
         <TenantCssVarsServer theme={tenantInfo?.theme} />
       </head>
-      <body className="antialiased overflow-x-hidden">
+      <body className="antialiased">
         <NextIntlClientProvider messages={messages}>
           <ThemeProvider
             attribute="class"
