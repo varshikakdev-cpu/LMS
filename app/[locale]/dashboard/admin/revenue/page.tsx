@@ -3,6 +3,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { formatCurrency } from '@/lib/currency'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AdminBreadcrumb } from '@/components/admin/admin-breadcrumb'
+import { M9OrchestrationStatusCard } from '@/components/admin/finance/m9-orchestration-status-card'
+import { isRazorpaySandboxConfigured } from '@/lib/payments/m9/razorpay-adapter'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { getCurrentTenantId } from '@/lib/supabase/tenant'
 import {
   IconCurrencyDollar,
   IconReceipt,
@@ -13,7 +17,29 @@ export default async function RevenuePage() {
   const t = await getTranslations('dashboard.admin.revenue')
   const tBreadcrumbs = await getTranslations('dashboard.admin.breadcrumbs')
   const locale = await getLocale()
-  const revenue = await getRevenueOverview()
+  const tenantId = await getCurrentTenantId()
+  const adminDb = createAdminClient()
+  const [revenue, { data: m9Orders }, { count: verifiedSellersCount }] = await Promise.all([
+    getRevenueOverview(),
+    adminDb
+      .from('payment_orchestration_orders')
+      .select('environment_mode')
+      .eq('tenant_id', tenantId)
+      .limit(2000),
+    adminDb
+      .from('seller_onboarding_profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', tenantId)
+      .eq('onboarding_status', 'verified'),
+  ])
+
+  const m9Summary = {
+    razorpaySandboxConfigured: isRazorpaySandboxConfigured(),
+    simulatedOrderCount: (m9Orders ?? []).filter((o) => o.environment_mode === 'SIMULATED').length,
+    sandboxOrderCount: (m9Orders ?? []).filter((o) => o.environment_mode === 'SANDBOX').length,
+    liveOrderCount: (m9Orders ?? []).filter((o) => o.environment_mode === 'LIVE').length,
+    verifiedSellersCount: verifiedSellersCount ?? 0,
+  }
 
   return (
     <div className="min-h-screen bg-background" data-testid="revenue-page">
@@ -35,6 +61,7 @@ export default async function RevenuePage() {
       </header>
 
       <main className="mx-auto container px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+        <M9OrchestrationStatusCard summary={m9Summary} />
         {revenue.transactionCount === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-12">
