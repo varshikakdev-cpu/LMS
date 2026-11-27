@@ -19,6 +19,7 @@ export function LanguageSwitcher() {
   const t = useTranslations('common');
 
   const switchLocale = (newLocale: string) => {
+    document.cookie = `NEXT_LOCALE=${encodeURIComponent(newLocale)}; Path=/; Max-Age=31536000; SameSite=Lax`;
     const currentPath = pathname;
     const parts = currentPath.split('/');
     // Parts: ["", "en", "dashboard"]
@@ -39,13 +40,20 @@ export function LanguageSwitcher() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "w-9 px-0")}>
+      <DropdownMenuTrigger
+        data-testid="language-switcher-trigger"
+        className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "w-9 px-0")}
+      >
         <Globe className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all" />
         <span className="sr-only">{t('toggleLanguage')}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {locales.map((loc) => (
-          <DropdownMenuItem key={loc} onClick={() => switchLocale(loc)}>
+          <DropdownMenuItem
+            key={loc}
+            data-testid={`language-option-${loc}`}
+            onClick={() => switchLocale(loc)}
+          >
             {localeNames[loc]}
           </DropdownMenuItem>
         ))}

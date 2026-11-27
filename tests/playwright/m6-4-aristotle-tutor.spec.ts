@@ -130,7 +130,7 @@ test.afterAll(async () => {
 
 test.describe('Milestone 6.4 Aristotle AI Tutor UX & Tamil Localization', () => {
   async function openPanel(page: import('@playwright/test').Page, buttonPattern = /^Open Aristotle$/i) {
-    const openBtn = page.getByRole('button', { name: buttonPattern })
+    const openBtn = page.getByRole('button', { name: buttonPattern }).filter({ visible: true }).first()
     await expect(openBtn).toBeVisible({ timeout: 20_000 })
     const dialog = page.getByRole('dialog')
     await expect(async () => {

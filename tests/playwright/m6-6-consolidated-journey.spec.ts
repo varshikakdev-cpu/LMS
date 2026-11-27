@@ -37,19 +37,22 @@ test.afterAll(async () => {
 
 test.describe('Milestone 6.6 Consolidated End-to-End User Journey', () => {
   test('full M6.1–M6.5 journey: admin governance -> community -> Aristotle -> Tamil -> emergency stop -> logout denial', async ({
-    page,
+    browser,
   }) => {
     test.setTimeout(120_000)
 
     // 1. Admin configures governance policy
-    await loginAsAdmin(page)
-    await page.goto(`${TENANT_BASE}/${LOCALE}/dashboard/admin/settings/ai`)
-    await expect(page.getByTestId('enterprise-ai-governance-panel')).toBeVisible({ timeout: 20_000 })
-    await page.getByTestId('save-ai-governance-btn').click()
-    await expect(page.getByText(/AI governance policy saved/i)).toBeVisible({ timeout: 10_000 })
+    const adminCtx = await browser.newContext()
+    const adminPage = await adminCtx.newPage()
+    await loginAsAdmin(adminPage)
+    await adminPage.goto(`${TENANT_BASE}/${LOCALE}/dashboard/admin/settings/ai`)
+    await expect(adminPage.getByTestId('enterprise-ai-governance-panel')).toBeVisible({ timeout: 20_000 })
+    await adminPage.getByTestId('save-ai-governance-btn').click()
+    await expect(adminPage.getByText(/AI governance policy saved/i)).toBeVisible({ timeout: 10_000 })
 
     // 2. Student enters course community and verifies feed renders
-    await page.context().clearCookies()
+    const studentCtx = await browser.newContext()
+    const page = await studentCtx.newPage()
     await loginAsTenantStudent(page)
     await page.goto(`${TENANT_BASE}/${LOCALE}/dashboard/student/courses/${COURSE_ID}/community`)
     await expect(page.locator('[data-tour="community-composer"]').filter({ visible: true })).toBeVisible({
@@ -77,19 +80,14 @@ test.describe('Milestone 6.6 Consolidated End-to-End User Journey', () => {
     await expect(page.getByRole('button', { name: /^அரிஸ்டாட்டிலை திற$/i })).toBeVisible({ timeout: 20_000 })
 
     // 5. Admin activates emergency stop -> student API call denied (403)
-    await page.context().clearCookies()
-    await loginAsAdmin(page)
-    await page.goto(`${TENANT_BASE}/${LOCALE}/dashboard/admin/settings/ai`)
-    const emergencyToggle = page.getByTestId('ai-emergency-stop-toggle')
+    await adminPage.reload()
+    const emergencyToggle = adminPage.getByTestId('ai-emergency-stop-toggle')
     await expect(emergencyToggle).toBeVisible({ timeout: 20_000 })
     if ((await emergencyToggle.getAttribute('aria-checked')) === 'false') {
       await emergencyToggle.click()
-      await expect(page.getByText(/Emergency AI stop enabled/i)).toBeVisible({ timeout: 10_000 })
+      await expect(adminPage.getByText(/Emergency AI stop enabled/i)).toBeVisible({ timeout: 10_000 })
     }
 
-    await page.context().clearCookies()
-    await loginAsTenantStudent(page)
-    await page.goto(`${TENANT_BASE}/${LOCALE}/dashboard/student`)
     const blockedStatus = await page.evaluate(async (cid) => {
       const res = await fetch('/api/aristotle/tutor', {
         method: 'POST',
@@ -100,9 +98,11 @@ test.describe('Milestone 6.6 Consolidated End-to-End User Journey', () => {
     }, COURSE_ID)
     expect(blockedStatus).toBe(403)
 
-    // 6. Restore emergency stop & verify unauthenticated request fails (401)
-    await page.context().clearCookies()
-    const unauthStatus = await page.evaluate(async (cid) => {
+    // 6. Unauthenticated request fails (401)
+    const anonCtx = await browser.newContext()
+    const anonPage = await anonCtx.newPage()
+    await anonPage.goto(`${TENANT_BASE}/${LOCALE}/auth/login`)
+    const unauthStatus = await anonPage.evaluate(async (cid) => {
       const res = await fetch('/api/aristotle/tutor', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -111,5 +111,9 @@ test.describe('Milestone 6.6 Consolidated End-to-End User Journey', () => {
       return res.status
     }, COURSE_ID)
     expect(unauthStatus).toBe(401)
+
+    await adminCtx.close()
+    await studentCtx.close()
+    await anonCtx.close()
   })
 })

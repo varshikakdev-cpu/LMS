@@ -104,7 +104,9 @@
       "noAvailable": "No published courses available",
       "selected": "{count} {count, plural, one {course} other {courses}} selected"
     },
-    "toggleLanguage": "Change language"
+    "toggleLanguage": "Change language",
+    "pwaUpdateAvailable": "A new version is available.",
+    "reload": "Reload"
   },
   "aristotle": {
     "name": "Aristotle",
@@ -11382,5 +11384,10 @@
       "emergencyEnabled": "Emergency AI stop enabled",
       "emergencyCleared": "Emergency AI stop cleared"
     }
+  },
+  "offline": {
+    "title": "You are offline",
+    "description": "Please reconnect to access courses, assessments, and live AI tutor features.",
+    "backHome": "Back to home"
   }
 }

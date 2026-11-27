@@ -104,7 +104,9 @@
       "noAvailable": "No hay cursos publicados disponibles",
       "selected": "{count} {count, plural, one {curso seleccionado} other {cursos seleccionados}}"
     },
-    "toggleLanguage": "Cambiar idioma"
+    "toggleLanguage": "Cambiar idioma",
+    "pwaUpdateAvailable": "Hay una nueva versión disponible.",
+    "reload": "Recargar"
   },
   "aristotle": {
     "name": "Aristotle",
@@ -11382,5 +11384,10 @@
       "emergencyEnabled": "Detención de emergencia activada",
       "emergencyCleared": "Detención de emergencia desactivada"
     }
+  },
+  "offline": {
+    "title": "Sin conexión",
+    "description": "Vuelve a conectarte para acceder a tus cursos, evaluaciones y tutor de IA.",
+    "backHome": "Volver al inicio"
   }
 }

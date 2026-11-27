@@ -22,8 +22,8 @@ export function AristotleStudySection({ courseId }: AristotleStudySectionProps) 
                     onClick={() => setIsExpanded(true)}
                     className="w-full group text-left rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/50 dark:bg-amber-950/20 p-5 transition-colors hover:bg-amber-50 dark:hover:bg-amber-950/30"
                 >
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
                             <span className="text-2xl leading-none" aria-hidden>&#966;</span>
                             <div>
                                 <h3 className="font-semibold">{t('studySessionTitle')}</h3>

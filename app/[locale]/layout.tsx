@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "../globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { RouteProgress } from "@/components/shared/route-progress";
+import { PwaRegister } from "@/components/pwa/pwa-register";
 import { AnalyticsUserBinder } from "@/components/analytics-user-binder";
 import { FeedbackButton } from "@/components/shared/feedback-button";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -50,7 +51,7 @@ export async function generateMetadata({
     openGraph: {
       siteName,
       type: 'website',
-      locale: locale === 'es' ? 'es_ES' : 'en_US',
+      locale: locale === 'ta' ? 'ta_IN' : locale === 'es' ? 'es_ES' : 'en_US',
       title: siteName,
       description,
       images: [
@@ -178,7 +179,7 @@ export default async function RootLayout({
       <head>
         <TenantCssVarsServer theme={tenantInfo?.theme} />
       </head>
-      <body className="antialiased">
+      <body className="antialiased overflow-x-hidden">
         <NextIntlClientProvider messages={messages}>
           <ThemeProvider
             attribute="class"
@@ -212,6 +213,7 @@ export default async function RootLayout({
                 />
               ) : null}
               <RouteProgress />
+              <PwaRegister />
               <AnalyticsUserBinder />
               {children}
               <FeedbackButton />

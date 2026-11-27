@@ -618,7 +618,7 @@ export const config = {
     // route, so without this it gets swept into next-intl's locale redirect
     // and 404s — silently dropping to the CSS fallback typeface everywhere
     // it's linked via @font-face (lib/certificate-generator.ts).
-    '/((?!_next/static|_next/image|favicon.ico|monitoring|api/op/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ttf|woff|woff2)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest|sw\\.js|monitoring|api/op/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ttf|woff|woff2)$).*)',
     '/.well-known/:path*',
   ],
 }

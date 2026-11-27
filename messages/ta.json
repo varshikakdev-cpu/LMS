@@ -104,7 +104,9 @@
       "noAvailable": "No published courses available",
       "selected": "{count} {count, plural, one {course} other {courses}} selected"
     },
-    "toggleLanguage": "மொழியை மாற்று"
+    "toggleLanguage": "மொழியை மாற்று",
+    "pwaUpdateAvailable": "புதிய பதிப்பு கிடைக்கிறது.",
+    "reload": "மீண்டும் ஏற்று"
   },
   "aristotle": {
     "name": "அரிஸ்டாட்டில்",
@@ -5879,120 +5881,120 @@
     }
   },
   "navbar": {
-    "courses": "Courses",
-    "plans": "Plans",
-    "about": "About",
-    "creators": "For Creators",
-    "features": "Features",
-    "pricing": "Pricing",
-    "dashboard": "Dashboard",
-    "login": "Login",
-    "signup": "Sign Up",
-    "startFree": "Start Free",
-    "join": "Join"
+    "courses": "பாடங்கள்",
+    "plans": "திட்டங்கள்",
+    "about": "எங்களைப் பற்றி",
+    "creators": "படைப்பாளர்களுக்கு",
+    "features": "அம்சங்கள்",
+    "pricing": "விலை",
+    "dashboard": "டாஷ்போர்டு",
+    "login": "உள்நுழை",
+    "signup": "பதிவு செய்",
+    "startFree": "இலவசமாகத் தொடங்கு",
+    "join": "சேரவும்"
   },
   "sidebar": {
-    "dashboard": "Dashboard",
-    "users": "Users",
-    "allCourses": "All Courses",
-    "enrollments": "Enrollments",
-    "categories": "Categories",
-    "transactions": "Transactions",
-    "myCourses": "My Courses",
-    "createCourse": "Create Course",
-    "browseCourses": "Browse Courses",
-    "courseCatalog": "Course Catalog",
-    "continueLearning": "Continue Learning",
-    "completed": "Completed",
-    "myCertificates": "My Certificates",
-    "progressReport": "Progress Report",
-    "pointStore": "Point Store",
-    "aiAssistant": "AI Assistant",
-    "settings": "Settings",
-    "logout": "Logout",
-    "platform": "LMS Platform",
-    "guest": "Guest",
-    "main": "Main",
-    "discover": "Discover",
-    "learning": "Learning",
-    "resources": "Resources",
-    "contentManagement": "Content Management",
-    "management": "Management",
-    "business": "Business",
-    "revenue": "Revenue",
-    "billing": "Billing",
-    "apiTokens": "API Tokens",
+    "dashboard": "டாஷ்போர்டு",
+    "users": "பயனர்கள்",
+    "allCourses": "அனைத்து பாடங்கள்",
+    "enrollments": "சேர்க்கைகள்",
+    "categories": "வகைகள்",
+    "transactions": "பரிவர்த்தனைகள்",
+    "myCourses": "என் பாடங்கள்",
+    "createCourse": "பாடம் உருவாக்கு",
+    "browseCourses": "பாடங்களைத் தேடு",
+    "courseCatalog": "பாட அட்டவணை",
+    "continueLearning": "கற்றலைத் தொடர்",
+    "completed": "முடிந்தது",
+    "myCertificates": "என் சான்றிதழ்கள்",
+    "progressReport": "முன்னேற்ற அறிக்கை",
+    "pointStore": "புள்ளி அங்காடி",
+    "aiAssistant": "AI உதவியாளர்",
+    "settings": "அமைப்புகள்",
+    "logout": "வெளியேறு",
+    "platform": "கற்றல் தளம்",
+    "guest": "விருந்தினர்",
+    "main": "முதன்மை",
+    "discover": "கண்டறி",
+    "learning": "கற்றல்",
+    "resources": "வளங்கள்",
+    "contentManagement": "உள்ளடக்க மேலாண்மை",
+    "management": "மேலாண்மை",
+    "business": "வணிகம்",
+    "revenue": "வருவாய்",
+    "billing": "கட்டணம்",
+    "apiTokens": "API டோக்கன்கள்",
     "aiSettings": "AI",
-    "aiUsage": "AI usage",
-    "appearance": "Appearance",
-    "pages": "Pages",
-    "analytics": "Analytics",
-    "monetization": "Monetization",
-    "monetizationOverview": "Overview",
-    "courses": "Courses",
-    "people": "People",
-    "website": "Website",
-    "products": "Products",
-    "plans": "Plans",
-    "subscriptions": "Subscriptions",
-    "paymentRequests": "Payment Requests",
-    "earnings": "Earnings",
-    "payouts": "Payouts",
-    "invoices": "Invoices",
-    "myPayments": "My Payments",
-    "myBilling": "Billing & Receipts",
-    "community": "Community",
-    "profile": "Profile",
-    "flashcardReviews": "Flashcard Review",
-    "webhooks": "Webhooks",
-    "assets": "Assets",
-    "challenges": "Challenges",
-    "groups": "Groups"
+    "aiUsage": "AI பயன்பாடு",
+    "appearance": "தோற்றம்",
+    "pages": "பக்கங்கள்",
+    "analytics": "பகுப்பாய்வு",
+    "monetization": "வருமானம்",
+    "monetizationOverview": "சுருக்கம்",
+    "courses": "பாடங்கள்",
+    "people": "மக்கள்",
+    "website": "இணையதளம்",
+    "products": "தயாரிப்புகள்",
+    "plans": "திட்டங்கள்",
+    "subscriptions": "சந்தாக்கள்",
+    "paymentRequests": "கட்டண கோரிக்கைகள்",
+    "earnings": "வருமானம்",
+    "payouts": "பணம் செலுத்துதல்",
+    "invoices": "ரசீதுகள்",
+    "myPayments": "என் கட்டணங்கள்",
+    "myBilling": "கட்டணம் & ரசீதுகள்",
+    "community": "சமூகம்",
+    "profile": "சுயவிவரம்",
+    "flashcardReviews": "ஃபிளாஷ்கார்டு பயிற்சி",
+    "webhooks": "வெப்ஹுக்ஸ்",
+    "assets": "சொத்துகள்",
+    "challenges": "சவால்கள்",
+    "groups": "குழுக்கள்"
   },
   "userNav": {
-    "profile": "Profile",
-    "settings": "Settings",
-    "logout": "Log out",
-    "reportProblem": "Report a problem"
+    "profile": "சுயவிவரம்",
+    "settings": "அமைப்புகள்",
+    "logout": "வெளியேறு",
+    "reportProblem": "சிக்கலைப் புகாரளி"
   },
   "welcomeHero": {
-    "welcomeBack": "Welcome back, {userName}",
-    "progressMessage": "You're {progress}% through your weekly study goal. Keep pushing to earn your next badge!",
-    "progressSummary": "{courses, plural, one {# course} other {# courses}} in progress · {lessons, plural, one {# lesson} other {# lessons}} completed",
-    "getStarted": "Browse the course catalog to find your first course.",
-    "continueLearning": "Continue",
-    "browseCourses": "Browse Courses",
-    "viewReport": "View Report",
-    "updateGoals": "Update Goals"
+    "welcomeBack": "மீண்டும் வருக, {userName}",
+    "progressMessage": "உங்கள் வாராந்திர இலக்கில் {progress}% முடித்துள்ளீர்கள். தொடர்ந்து முன்னேறுங்கள்!",
+    "progressSummary": "{courses, plural, one {# பாடம்} other {# பாடங்கள்}} செயல்பாட்டில் · {lessons, plural, one {# அத்தியாயம்} other {# அத்தியாயங்கள்}} முடிந்தது",
+    "getStarted": "உங்கள் முதல் பாடத்தைக் கண்டறிய பாட அட்டவணையைப் பார்க்கவும்.",
+    "continueLearning": "தொடர்",
+    "browseCourses": "பாடங்களைப் பார்",
+    "viewReport": "அறிக்கையைப் பார்",
+    "updateGoals": "இலக்குகளைப் புதுப்பி"
   },
   "statsCards": {
-    "lessonsCompleted": "Lessons completed",
-    "inProgress": "In progress",
-    "coursesCompleted": "Completed",
-    "hoursStudied": "Hours Studied",
-    "certificatesEarned": "Certificates Earned"
+    "lessonsCompleted": "முடித்த பாடங்கள்",
+    "inProgress": "செயல்பாட்டில்",
+    "coursesCompleted": "முடிந்தவை",
+    "hoursStudied": "படித்த மணிநேரம்",
+    "certificatesEarned": "பெற்ற சான்றிதழ்கள்"
   },
   "upcomingExams": {
-    "title": "Upcoming Exams",
-    "noExams": "No upcoming exams",
-    "viewSchedule": "VIEW SCHEDULE",
-    "today": "Today",
-    "tomorrow": "Tomorrow",
-    "inDays": "in {days} days"
+    "title": "வரவிருக்கும் தேர்வுகள்",
+    "noExams": "வரவிருக்கும் தேர்வுகள் இல்லை",
+    "viewSchedule": "அட்டவணையைப் பார்",
+    "today": "இன்று",
+    "tomorrow": "நாளை",
+    "inDays": "{days} நாட்களில்"
   },
   "recentActivity": {
-    "title": "Recent Activity",
-    "assignmentGraded": "Assignment Graded",
-    "score": "Score: {score}/100",
-    "pendingGrade": "Pending grade",
-    "noActivity": "No recent activity",
-    "minute": "minute",
-    "minutes": "minutes",
-    "hour": "hour",
-    "hours": "hours",
-    "day": "day",
-    "days": "days",
-    "ago": "ago"
+    "title": "சமீபத்திய செயல்பாடு",
+    "assignmentGraded": "மதிப்பீடு செய்யப்பட்டது",
+    "score": "மதிப்பெண்: {score}/100",
+    "pendingGrade": "மதிப்பீடு நிலுவையில்",
+    "noActivity": "சமீபத்திய செயல்பாடு இல்லை",
+    "minute": "நிமிடம்",
+    "minutes": "நிமிடங்கள்",
+    "hour": "மணி",
+    "hours": "மணிநேரம்",
+    "day": "நாள்",
+    "days": "நாட்கள்",
+    "ago": "முன்பு"
   },
   "components": {
     "toursToggle": {
@@ -6690,31 +6692,31 @@
     }
   },
   "coursesCatalog": {
-    "title": "Educational Courses",
-    "description": "Master the latest technologies and advance your career with our premium, expert-led development tutorials and interactive lessons.",
+    "title": "கல்விப் பாடங்கள்",
+    "description": "நிபுணர்களால் உருவாக்கப்பட்ட பாடங்கள் மூலம் உங்கள் திறன்களை வளர்த்துக் கொள்ளுங்கள்.",
     "filters": {
-      "title": "Filters",
-      "clearAll": "Clear All"
+      "title": "வடிகட்டிகள்",
+      "clearAll": "அனைத்தையும் அழி"
     },
     "toolbar": {
-      "showing": "Showing {count} published courses",
-      "sort": "Sort:",
-      "latest": "Latest"
+      "showing": "{count} வெளியிடப்பட்ட பாடங்கள்",
+      "sort": "வரிசை:",
+      "latest": "புதியவை"
     },
     "emptyState": {
-      "title": "No courses listed yet",
-      "description": "We are currently preparing more educational content for you. Please check back later!"
+      "title": "பாடங்கள் எதுவும் இல்லை",
+      "description": "விரைவில் புதிய பாடங்கள் சேர்க்கப்படும்."
     },
     "pagination": {
-      "previous": "Previous",
-      "next": "Next"
+      "previous": "முந்தைய",
+      "next": "அடுத்த"
     },
     "courseCard": {
-      "free": "Free",
-      "lessons": "{count} lessons",
-      "viewCourse": "View Course",
-      "noCategory": "General",
-      "startFree": "Free lesson"
+      "free": "இலவசம்",
+      "lessons": "{count} பாடங்கள்",
+      "viewCourse": "பாடத்தைப் பார்",
+      "noCategory": "பொது",
+      "startFree": "இலவசப் பாடம்"
     },
     "filterSidebar": {
       "categories": "Categories",
@@ -6744,12 +6746,12 @@
     }
   },
   "courseSearch": {
-    "placeholder": "Search courses...",
-    "allCategories": "All",
-    "noResults": "No courses found matching your search.",
-    "clearFilters": "Clear filters",
-    "categoriesLabel": "Course categories",
-    "previewOnly": "Free to start"
+    "placeholder": "பாடங்களைத் தேடு...",
+    "allCategories": "அனைத்தும்",
+    "noResults": "உங்கள் தேடலுக்குப் பொருந்தும் பாடங்கள் இல்லை.",
+    "clearFilters": "வடிகட்டிகளை அழி",
+    "categoriesLabel": "பாட வகைகள்",
+    "previewOnly": "இலவசமாகத் தொடங்கு"
   },
   "coursePublicDetails": {
     "socialProof": {
@@ -6894,19 +6896,19 @@
     }
   },
   "certificates": {
-    "getCertificate": "Get Certificate",
-    "viewCertificate": "View Certificate",
-    "generating": "Generating...",
-    "generated": "Certificate generated successfully!",
-    "generateError": "Failed to generate certificate",
-    "completeAllLessons": "Complete all lessons to earn your certificate",
-    "certificateOf": "Certificate of Completion",
-    "awardedTo": "Awarded to",
-    "forCourse": "for successfully completing the course",
-    "date": "Date",
-    "score": "Score",
-    "certificateNumber": "Certificate Number",
-    "issuedBy": "Issued by LMS Platform"
+    "getCertificate": "சான்றிதழ் பெறு",
+    "viewCertificate": "சான்றிதழைப் பார்",
+    "generating": "உருவாக்குகிறது...",
+    "generated": "சான்றிதழ் வெற்றிகரமாக உருவாக்கப்பட்டது!",
+    "generateError": "சான்றிதழை உருவாக்க முடியவில்லை",
+    "completeAllLessons": "சான்றிதழ் பெற அனைத்து பாடங்களையும் முடிக்கவும்",
+    "certificateOf": "நிறைவுச் சான்றிதழ்",
+    "awardedTo": "வழங்கப்படுவது",
+    "forCourse": "பாடத்தை வெற்றிகரமாக முடித்ததற்காக",
+    "date": "தேதி",
+    "score": "மதிப்பெண்",
+    "certificateNumber": "சான்றிதழ் எண்",
+    "issuedBy": "கற்றல் தளம் வழங்கியது"
   },
   "checkout": {
     "conflict": {
@@ -7630,29 +7632,29 @@
   },
   "errors": {
     "notFound": {
-      "title": "Page not found",
-      "description": "Sorry, we couldn't find the page you're looking for.",
-      "backToDashboard": "Back to Dashboard",
-      "goHome": "Go Home",
-      "backToOverview": "Back to overview"
+      "title": "பக்கம் கிடைக்கவில்லை",
+      "description": "நீங்கள் தேடிய பக்கம் கிடைக்கவில்லை.",
+      "backToDashboard": "டாஷ்போர்டுக்குத் திரும்பு",
+      "goHome": "முகப்பிற்குச் செல்",
+      "backToOverview": "சுருக்கத்திற்குத் திரும்பு"
     },
     "generic": {
-      "title": "Something went wrong",
-      "description": "An unexpected error occurred. Please try again or contact support if the issue persists.",
-      "retry": "Try Again",
-      "backToDashboard": "Back to Dashboard",
-      "reference": "Error reference"
+      "title": "ஏதோ தவறு நடந்துள்ளது",
+      "description": "எதிர்பாராத பிழை ஏற்பட்டது. மீண்டும் முயற்சிக்கவும்.",
+      "retry": "மீண்டும் முயற்சி",
+      "backToDashboard": "டாஷ்போர்டுக்குத் திரும்பு",
+      "reference": "பிழைக் குறிப்பு"
     },
     "panel": {
-      "title": "This page didn't load",
-      "description": "Something went wrong while loading this section. Retrying usually fixes it; if not, the reference below points at the server log.",
-      "reference": "Reference: {code}",
-      "retry": "Try again",
+      "title": "இந்தப் பக்கம் ஏற்றப்படவில்லை",
+      "description": "இந்தப் பகுதியை ஏற்றும்போது பிழை ஏற்பட்டது. மீண்டும் முயற்சிக்கவும்.",
+      "reference": "குறிப்பு: {code}",
+      "retry": "மீண்டும் முயற்சி",
       "back": {
-        "dashboard": "Back to dashboard",
-        "platform": "Back to overview",
-        "home": "Go home",
-        "login": "Back to sign in"
+        "dashboard": "டாஷ்போர்டுக்குத் திரும்பு",
+        "platform": "சுருக்கத்திற்குத் திரும்பு",
+        "home": "முகப்பிற்குச் செல்",
+        "login": "உள்நுழைவுக்குத் திரும்பு"
       }
     }
   },
@@ -10009,20 +10011,20 @@
     "monthly": "Your school's monthly AI budget is spent for this month. Ask an admin to upgrade the plan."
   },
   "aiUsage": {
-    "breadcrumb": "AI usage",
-    "title": "AI usage & cost",
-    "description": "What your students and teachers are spending on your own AI key. Estimates only: your provider's invoice is the source of truth.",
+    "breadcrumb": "AI பயன்பாடு",
+    "title": "AI பயன்பாடு & செலவு",
+    "description": "உங்கள் AI விசையில் மாணவர்கள் மற்றும் ஆசிரியர்களின் பயன்பாடு.",
     "range": {
-      "7": "Last 7 days",
-      "30": "Last 30 days",
-      "90": "Last 90 days"
+      "7": "கடந்த 7 நாட்கள்",
+      "30": "கடந்த 30 நாட்கள்",
+      "90": "கடந்த 90 நாட்கள்"
     },
     "cards": {
-      "cost": "Estimated cost",
-      "calls": "AI calls",
-      "tokens": "Tokens",
-      "avgPerUser": "Avg. cost per active user",
-      "activeUsers": "{count} active users"
+      "cost": "மதிப்பிடப்பட்ட செலவு",
+      "calls": "AI அழைப்புகள்",
+      "tokens": "டோக்கன்கள்",
+      "avgPerUser": "சராசரி பயனர் செலவு",
+      "activeUsers": "{count} செயலில் உள்ள பயனர்கள்"
     },
     "unpriced": "Some models have no known price, so the cost shown is a minimum. Token counts are exact.",
     "estimateNote": "Cost = tokens × public list prices. Voice, speech-to-text and image generation are not included.",
@@ -10053,7 +10055,7 @@
       "description": "Usage appears here as soon as students or teachers use AI on your key."
     },
     "noPrice": "n/a",
-    "loadError": "Could not load AI usage. Try again."
+    "loadError": "AI பயன்பாட்டை ஏற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
   },
   "aiSettings": {
     "title": "AI",
@@ -11382,5 +11384,10 @@
       "emergencyEnabled": "அவசர AI நிறுத்தம் இயக்கப்பட்டது",
       "emergencyCleared": "அவசர AI நிறுத்தம் நீக்கப்பட்டது"
     }
+  },
+  "offline": {
+    "title": "நீங்கள் ஆஃப்லைனில் உள்ளீர்கள்",
+    "description": "பாடங்கள், தேர்வுகள் மற்றும் AI வழிகாட்டியைப் பயன்படுத்த இணையத்துடன் இணையவும்.",
+    "backHome": "முகப்பிற்குத் திரும்பு"
   }
 }
