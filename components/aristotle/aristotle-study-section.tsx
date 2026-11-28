@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { IconChevronDown } from '@tabler/icons-react'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { AristotleStudyTab } from './aristotle-study-tab'
 import { useTranslations } from 'next-intl'
@@ -19,6 +19,7 @@ export function AristotleStudySection({ courseId }: AristotleStudySectionProps) 
         return (
             <div className="mt-10">
                 <button
+                    type="button"
                     onClick={() => setIsExpanded(true)}
                     className="w-full group text-left rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/50 dark:bg-amber-950/20 p-5 transition-colors hover:bg-amber-50 dark:hover:bg-amber-950/30"
                 >
@@ -30,10 +31,15 @@ export function AristotleStudySection({ courseId }: AristotleStudySectionProps) 
                                 <p className="text-sm text-muted-foreground mt-0.5">{t('studySessionDesc')}</p>
                             </div>
                         </div>
-                        <Button variant="outline" size="sm" className="shrink-0 gap-1.5 border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/30">
+                        <span
+                            className={cn(
+                                buttonVariants({ variant: 'outline', size: 'sm' }),
+                                'shrink-0 gap-1.5 border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/30'
+                            )}
+                        >
                             {t('startSession')}
                             <IconChevronDown className="h-3.5 w-3.5 transition-transform group-hover:translate-y-0.5" />
-                        </Button>
+                        </span>
                     </div>
                 </button>
             </div>

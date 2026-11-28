@@ -49,6 +49,8 @@ const nextConfig: NextConfig = {
   // waits on), not here. The project's checker needs ~4 GB of heap — Node's
   // default limit — and inside the build's type-check worker a cold run kept
   // growing past 14 GB and killed `next build` locally. One check, in one place.
+  // Disable the floating Next.js dev badge so it never overlaps sidebar footers or floating tutor buttons in dev.
+  devIndicators: false,
   typescript: { ignoreBuildErrors: true },
   experimental: {
     agentUpgrade: 'security',

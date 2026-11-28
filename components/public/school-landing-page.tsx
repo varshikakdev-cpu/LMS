@@ -69,6 +69,7 @@ export async function SchoolLandingPage({ tenant, products }: Props) {
             <div className="flex flex-wrap gap-4 justify-center pt-2">
               <Button
                 size="lg"
+                nativeButton={false}
                 className="h-14 px-10 text-primary-foreground font-bold text-lg transition-all duration-200 active:scale-95 border-0"
                 style={{ backgroundColor: accentColor }}
                 render={<Link href="/auth/sign-up?next=/join-school" />}
@@ -79,6 +80,7 @@ export async function SchoolLandingPage({ tenant, products }: Props) {
               <Button
                 size="lg"
                 variant="outline"
+                nativeButton={false}
                 className="h-14 px-10 text-lg backdrop-blur-sm transition-all duration-200"
                 render={<Link href="/auth/login" />}
               >
@@ -178,6 +180,7 @@ export async function SchoolLandingPage({ tenant, products }: Props) {
                   any brand fill, so it must not follow the theme. */}
               <Button
                 size="lg"
+                nativeButton={false}
                 className="h-14 px-10 bg-primary-foreground hover:bg-primary-foreground/90 font-bold text-lg shadow-xl shadow-black/20 active:scale-95 transition-all duration-200 border-0"
                 style={{ color: accentColor }}
                 render={<Link href="/auth/sign-up?next=/join-school" />}

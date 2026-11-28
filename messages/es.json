@@ -6743,6 +6743,17 @@
       "design": "Diseño",
       "business": "Negocios",
       "dataScience": "Ciencia de Datos"
+    },
+    "marketplace": {
+      "badge": "Mercado Global de Aprendizaje",
+      "title": "Explora cursos de las mejores academias",
+      "subtitle": "Descubre cursos guiados por expertos, laboratorios interactivos y credenciales verificables de instituciones autorizadas.",
+      "showing": "Mostrando {visible} de {total, plural, one {# curso aprobado} other {# cursos aprobados}}",
+      "filteredView": "Vista filtrada",
+      "noMatchingTitle": "No se encontraron cursos",
+      "noCoursesTitle": "No hay cursos disponibles en este momento",
+      "noMatchingHint": "Intenta ajustar tu búsqueda, cambiar la categoría o limpiar los filtros.",
+      "noCoursesHint": "Los cursos públicos aprobados aparecerán aquí cuando sean publicados."
     }
   },
   "courseSearch": {
@@ -9687,6 +9698,11 @@
       "title": "Abre tu escuela hoy.",
       "subtitle": "Plan gratis. Sin tarjeta de crédito.",
       "primary": "Crea tu escuela"
+    },
+    "featured": {
+      "eyebrow": "Programas destacados",
+      "title": "Explora los mejores cursos académicos",
+      "exploreCta": "Explorar el mercado completo"
     }
   },
   "themeKit": {

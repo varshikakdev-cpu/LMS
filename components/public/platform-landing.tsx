@@ -163,17 +163,17 @@ export async function PlatformLanding() {
           <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-8">
             <div>
               <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                Featured Programs
+                {t("featured.eyebrow")}
               </span>
               <h2 id="featured-courses-title" className={cn(H2, "mt-2")}>
-                Explore Top Academy Courses
+                {t("featured.title")}
               </h2>
             </div>
             <Link
               href="/courses"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
             >
-              Explore Full Marketplace
+              {t("featured.exploreCta")}
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>

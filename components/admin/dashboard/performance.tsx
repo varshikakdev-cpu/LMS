@@ -96,6 +96,7 @@ export async function Performance({
                 {!hasConfiguredPayments && (
                   <Button
                     size="sm"
+                    nativeButton={false}
                     render={<Link href="/dashboard/admin/settings?tab=payment" />}
                     className="gap-1.5"
                   >
@@ -104,7 +105,7 @@ export async function Performance({
                   </Button>
                 )}
                 {hasConfiguredPayments && !hasPublishedCourse && (
-                  <Button size="sm" variant="outline" render={<Link href="/dashboard/admin/courses" />}>
+                  <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/dashboard/admin/courses" />}>
                     {t('empty.publishAction')}
                   </Button>
                 )}

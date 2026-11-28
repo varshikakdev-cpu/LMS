@@ -68,6 +68,7 @@ export async function PlanFooter({
         <Button
           variant={planSlug === 'free' ? 'default' : 'outline'}
           size="sm"
+          nativeButton={false}
           className="gap-1.5 self-start sm:self-auto"
           render={<Link href="/dashboard/admin/billing/upgrade" />}
         >

@@ -6743,6 +6743,17 @@
       "design": "Design",
       "business": "Business",
       "dataScience": "Data Science"
+    },
+    "marketplace": {
+      "badge": "Global Learning Marketplace",
+      "title": "Explore Courses from Top Academies",
+      "subtitle": "Discover expert-led courses, hands-on interactive coding laboratories, and verifiable credentials from authorized academic institutions.",
+      "showing": "Showing {visible} of {total, plural, one {# approved course} other {# approved courses}}",
+      "filteredView": "Filtered view",
+      "noMatchingTitle": "No matching courses found",
+      "noCoursesTitle": "No courses currently available",
+      "noMatchingHint": "Try adjusting your search terms, changing the category, or clearing your active filters.",
+      "noCoursesHint": "Approved public courses will appear here once published by authorized academies."
     }
   },
   "courseSearch": {
@@ -9687,6 +9698,11 @@
       "title": "Open your school today.",
       "subtitle": "Free plan. No credit card.",
       "primary": "Create your school"
+    },
+    "featured": {
+      "eyebrow": "Featured Programs",
+      "title": "Explore Top Academy Courses",
+      "exploreCta": "Explore Full Marketplace"
     }
   },
   "themeKit": {

@@ -69,6 +69,7 @@ export function ShareSchool({
         <Button
           size="sm"
           variant="ghost"
+          nativeButton={false}
           className="gap-1.5"
           render={<Link href={siteUrl} target="_blank" rel="noopener" />}
         >

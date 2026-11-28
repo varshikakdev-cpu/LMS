@@ -57,7 +57,10 @@ export default async function CoursesPage({
     // ROOT DOMAIN: Global Cross-Tenant Course Marketplace
     // -------------------------------------------------------------------------
     if (tenantId === DEFAULT_TENANT_ID) {
-        const { baseUrl } = await getSeoContext();
+        const [{ baseUrl }, tMarket] = await Promise.all([
+            getSeoContext(),
+            getTranslations({ locale, namespace: 'coursesCatalog.marketplace' }),
+        ]);
         const [marketplaceResult, marketplaceCategories] = await Promise.all([
             getMarketplaceListings({
                 search,
@@ -93,13 +96,13 @@ export default async function CoursesPage({
                     <div className="mb-10 space-y-3 max-w-3xl">
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-primary">
                             <Sparkles className="w-3.5 h-3.5" />
-                            Global Learning Marketplace
+                            {tMarket('badge')}
                         </span>
                         <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-foreground text-balance">
-                            Explore Courses from Top Academies
+                            {tMarket('title')}
                         </h1>
                         <p className="text-muted-foreground text-base sm:text-lg leading-relaxed">
-                            Discover expert-led courses, hands-on interactive coding laboratories, and verifiable credentials from authorized academic institutions.
+                            {tMarket('subtitle')}
                         </p>
                     </div>
 
@@ -116,11 +119,14 @@ export default async function CoursesPage({
                     {/* Results count toolbar */}
                     <div className="mb-6 flex items-center justify-between text-xs font-medium text-muted-foreground">
                         <span>
-                            Showing {marketplaceResult.listings.length} of {marketplaceResult.totalCount} approved course{marketplaceResult.totalCount === 1 ? '' : 's'}
+                            {tMarket('showing', {
+                                visible: marketplaceResult.listings.length,
+                                total: marketplaceResult.totalCount,
+                            })}
                         </span>
                         {hasActiveFilters && (
                             <span className="text-primary">
-                                Filtered view
+                                {tMarket('filteredView')}
                             </span>
                         )}
                     </div>
@@ -139,12 +145,12 @@ export default async function CoursesPage({
                             </div>
                             <div className="space-y-1.5 max-w-md mx-auto px-4">
                                 <h2 className="text-xl font-bold text-foreground">
-                                    {hasActiveFilters ? 'No matching courses found' : 'No courses currently available'}
+                                    {hasActiveFilters ? tMarket('noMatchingTitle') : tMarket('noCoursesTitle')}
                                 </h2>
                                 <p className="text-muted-foreground text-xs leading-relaxed">
                                     {hasActiveFilters
-                                        ? 'Try adjusting your search terms, changing the category, or clearing your active filters.'
-                                        : 'Approved public courses will appear here once published by authorized academies.'}
+                                        ? tMarket('noMatchingHint')
+                                        : tMarket('noCoursesHint')}
                                 </p>
                             </div>
                         </div>

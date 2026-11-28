@@ -6580,38 +6580,38 @@
     }
   },
   "courseDetails": {
-    "lessonsDone": "{done}/{total} lessons",
-    "completedLabel": "Completed",
+    "lessonsDone": "{done}/{total} பாடங்கள்",
+    "completedLabel": "நிறைவடைந்தது",
     "list": {
-      "search": "Search",
-      "searchPlaceholder": "Search lessons…",
-      "status": "Status",
-      "sort": "Sort by",
-      "all": "All lessons",
-      "pending": "Not completed",
-      "completed": "Completed",
-      "order": "Curriculum order",
-      "title": "Title A–Z",
-      "results": "Showing {count} of {total}",
-      "reset": "Clear filters",
-      "noMatches": "No matching lessons",
-      "noMatchesHint": "Try another title or clear the filters."
+      "search": "தேடு",
+      "searchPlaceholder": "பாடங்களைத் தேடுங்கள்…",
+      "status": "நிலை",
+      "sort": "வரிசைப்படுத்து",
+      "all": "அனைத்துப் பாடங்கள்",
+      "pending": "நிறைவடையாதவை",
+      "completed": "நிறைவடைந்தவை",
+      "order": "பாடத்திட்ட வரிசை",
+      "title": "தலைப்பு அ–ஃ",
+      "results": "மொத்தம் {total}-இல் {count} காட்டப்படுகிறது",
+      "reset": "வடிகட்டிகளை அழி",
+      "noMatches": "பொருந்தும் பாடங்கள் இல்லை",
+      "noMatchesHint": "வேறொரு தலைப்பைத் தேடுங்கள் அல்லது வடிகட்டிகளை அழிக்கவும்."
     },
-    "backToLearning": "Back to My Learning",
-    "instructor": "Instructor:",
-    "unknownInstructor": "Unknown Instructor",
+    "backToLearning": "என் கற்றலுக்குத் திரும்பு",
+    "instructor": "ஆசிரியர்:",
+    "unknownInstructor": "அறியப்படாத ஆசிரியர்",
     "courseProgress": "பாட முன்னேற்றம்",
-    "lessonsCount": "{count} LESSONS",
+    "lessonsCount": "{count} பாடங்கள்",
     "continue": "தொடர்",
     "startNow": "இப்போது தொடங்கு",
-    "exercises": "Exercises ({count})",
-    "exams": "Exams ({count})",
+    "exercises": "பயிற்சிகள் ({count})",
+    "exams": "தேர்வுகள் ({count})",
     "curriculum": "பாடத்திட்டம்",
-    "mins": "{count} MIN",
+    "mins": "{count} நிமி",
     "videoText": "VIDEO + TEXT",
-    "completed": "COMPLETED",
-    "study": "STUDY",
-    "noLessons": "No lessons available yet.",
+    "completed": "நிறைவடைந்தது",
+    "study": "படிக்கவும்",
+    "noLessons": "இன்னும் பாடங்கள் இல்லை.",
     "lessonComments": {
       "title": "{count} Comments",
       "placeholder": "Add a comment...",
@@ -6743,6 +6743,17 @@
       "design": "Design",
       "business": "Business",
       "dataScience": "Data Science"
+    },
+    "marketplace": {
+      "badge": "உலகளாவிய கற்றல் சந்தை",
+      "title": "முன்னணி கல்விக்கூடங்களின் பாடங்களை ஆராயுங்கள்",
+      "subtitle": "அங்கீகரிக்கப்பட்ட கல்வி நிறுவனங்களின் நிபுணர் பாடங்கள், நேரடிப் பயிற்சி ஆய்வகங்கள் மற்றும் சரிபார்க்கக்கூடிய சான்றிதழ்களைக் கண்டறியுங்கள்.",
+      "showing": "மொத்த {total} அங்கீகரிக்கப்பட்ட பாடங்களில் {visible} காட்டப்படுகிறது",
+      "filteredView": "வடிகட்டிய பார்வை",
+      "noMatchingTitle": "பொருந்தும் பாடங்கள் எதுவும் இல்லை",
+      "noCoursesTitle": "தற்போது பாடங்கள் எதுவும் இல்லை",
+      "noMatchingHint": "தேடல் சொற்களை மாற்றவும், வகையை மாற்றவும் அல்லது வடிகட்டிகளை அழிக்கவும்.",
+      "noCoursesHint": "அங்கீகரிக்கப்பட்ட கல்விக்கூடங்கள் வெளியிட்டவுடன் பொதுப் பாடங்கள் இங்கே தோன்றும்."
     }
   },
   "courseSearch": {
@@ -9048,15 +9059,15 @@
     "schoolFeedDescription": "Connect with your school community",
     "courseFeedDescription": "Discuss and collaborate with your classmates",
     "courseEntry": {
-      "title": "Course community",
-      "recentPosts": "{count, plural, one {# post} other {# posts}} in the last 7 days",
-      "latest": "Latest: “{title}”",
-      "empty": "No posts yet",
-      "emptyCta": "Be the first to introduce yourself",
-      "fallback": "Ask questions and learn alongside your classmates",
+      "title": "பாடநெறி சமூகம்",
+      "recentPosts": "கடந்த 7 நாட்களில் {count} பதிவுகள்",
+      "latest": "சமீபத்தியது: “{title}”",
+      "empty": "இன்னும் பதிவுகள் இல்லை",
+      "emptyCta": "முதலில் உங்களை அறிமுகப்படுத்துங்கள்",
+      "fallback": "உங்கள் வகுப்புத் தோழர்களுடன் கேள்விகள் கேட்டுக் கற்றுக்கொள்ளுங்கள்",
       "schoolLinksLabel": "Your course communities",
       "moreCourses": "{count, plural, one {# more course} other {# more courses}}",
-      "backToCourse": "Back to course",
+      "backToCourse": "பாடத்திற்குத் திரும்பு",
       "welcome": {
         "title": "Welcome your students",
         "description": "Your course is live. Pin an “Introduce yourself” prompt so its community doesn’t start empty.",
@@ -9579,114 +9590,119 @@
   },
   "home": {
     "hero": {
-      "tag": "Open source",
-      "tagText": "Free to start, no card",
-      "titleLead": "Teach online.",
-      "titleHighlight": "Get paid anywhere.",
-      "subtitle": "Your own school, on your own address. Courses, AI grading and the payment methods your students actually use.",
-      "cta": "Create your school",
-      "secondary": "See how it works"
+      "tag": "திறந்த மூலம்",
+      "tagText": "கட்டணமின்றித் தொடங்குங்கள், அட்டை தேவையில்லை",
+      "titleLead": "ஆன்லைனில் கற்பியுங்கள்.",
+      "titleHighlight": "எங்கிருந்தும் கட்டணம் பெறுங்கள்.",
+      "subtitle": "உங்கள் சொந்தப் பள்ளி, உங்கள் சொந்த முகவரியில். பாடநெறிகள், AI மதிப்பீடு மற்றும் உங்கள் மாணவர்கள் பயன்படுத்தும் கட்டண முறைகள்.",
+      "cta": "உங்கள் பள்ளியை உருவாக்குங்கள்",
+      "secondary": "எப்படி இயங்குகிறது எனப் பாருங்கள்"
     },
     "mock": {
-      "course": "Spanish for Beginners",
-      "published": "Published",
-      "lesson1": "Greetings and introductions",
-      "lesson2": "Numbers and prices",
-      "exercise": "Exercise",
-      "add": "Add lesson",
-      "paid": "Payment received",
-      "paidVia": "Bank transfer · confirmed",
-      "graded": "AI graded",
-      "gradedNote": "Feedback sent to student"
+      "course": "தொடக்க நிலை ஸ்பானிஷ்",
+      "published": "வெளியிடப்பட்டது",
+      "lesson1": "வாழ்த்துகளும் அறிமுகங்களும்",
+      "lesson2": "எண்களும் விலைகளும்",
+      "exercise": "பயிற்சி",
+      "add": "பாடம் சேர்க்கவும்",
+      "paid": "கட்டணம் பெறப்பட்டது",
+      "paidVia": "வங்கிப் பரிமாற்றம் · உறுதி செய்யப்பட்டது",
+      "graded": "AI மதிப்பீடு",
+      "gradedNote": "மாணவருக்குப் பின்னூட்டம் அனுப்பப்பட்டது"
     },
     "features": {
-      "title": "Everything to teach. Nothing to babysit.",
+      "title": "கற்பிக்க தேவையான அனைத்தும். கூடுதல் சுமை இல்லை.",
       "ai": {
-        "title": "AI grades. You teach.",
-        "body": "Exams and exercises are marked with feedback the moment a student submits. Bring your own AI key.",
-        "answerLabel": "Student answer",
+        "title": "AI மதிப்பிடும். நீங்கள் கற்பியுங்கள்.",
+        "body": "மாணவர் சமர்ப்பித்த உடனேயே தேர்வுகளும் பயிற்சிகளும் பின்னூட்டத்துடன் மதிப்பிடப்படும். உங்கள் AI விசையை இணைக்கலாம்.",
+        "answerLabel": "மாணவர் பதில்",
         "answer": "“Cuesta cinco dólares, es muy barato.”",
-        "feedback": "Correct. Try “cuesta cinco dólares”."
+        "feedback": "சரி. “cuesta cinco dólares” எனப் பயன்படுத்தவும்."
       },
       "pay": {
-        "title": "Payments that work where cards don’t.",
-        "cards": "Cards",
+        "title": "அட்டைகள் வேலை செய்யாத இடத்திலும் கட்டணங்கள்.",
+        "cards": "அட்டைகள்",
         "paypal": "PayPal",
         "binance": "Binance",
         "solana": "Solana",
-        "transfer": "Bank transfer"
+        "transfer": "வங்கிப் பரிமாற்றம்"
       },
       "brand": {
-        "title": "Your school, your address.",
-        "body": "Your name, colors and logo on every page your students see.",
+        "title": "உங்கள் பள்ளி, உங்கள் முகவரி.",
+        "body": "உங்கள் மாணவர்கள் பார்க்கும் ஒவ்வொரு பக்கத்திலும் உங்கள் பெயர், நிறங்கள் மற்றும் இலச்சினை.",
         "url": "yourschool.example.com"
       },
       "certs": {
-        "title": "Certificates anyone can verify.",
-        "body": "Issued on completion, with a public link to check them."
+        "title": "எவரும் சரிபார்க்கக்கூடிய சான்றிதழ்கள்.",
+        "body": "பாடநெறி நிறைவில் சரிபார்ப்பு இணைப்புடன் வழங்கப்படும்."
       },
       "oss": {
-        "title": "Open source. MIT.",
-        "body": "Host it yourself, read the code, own your school."
+        "title": "திறந்த மூலம். MIT.",
+        "body": "நீங்களே இயக்குங்கள், குறியீட்டைப் படியுங்கள், உங்கள் பள்ளியை நீங்களே உடைமையாக்குங்கள்."
       }
     },
+    "featured": {
+      "eyebrow": "சிறப்புப் பாடத்திட்டங்கள்",
+      "title": "முன்னணி கல்விக்கூடப் பாடங்களை ஆராயுங்கள்",
+      "exploreCta": "முழு சந்தையைப் பார்க்கவும்"
+    },
     "how": {
-      "title": "Live in three steps.",
+      "title": "மூன்று படிகளில் தொடக்கம்.",
       "create": {
-        "title": "Name your school",
-        "body": "Pick a name and an address. About a minute."
+        "title": "பள்ளிக்குப் பெயரிடுங்கள்",
+        "body": "ஒரு பெயரும் முகவரியும் தேர்வு செய்யுங்கள். ஒரு நிமிடமே போதும்."
       },
       "build": {
-        "title": "Add your courses",
-        "body": "Write lessons, add exercises, set a price."
+        "title": "பாடநெறிகளைச் சேர்க்கவும்",
+        "body": "பாடங்களை எழுதுங்கள், பயிற்சிகள் சேர்க்கவும், விலையை நிர்ணயிக்கவும்."
       },
       "share": {
-        "title": "Share your link",
-        "body": "Students enroll, learn and earn certificates."
+        "title": "உங்கள் இணைப்பைப் பகிருங்கள்",
+        "body": "மாணவர்கள் சேர்ந்து, கற்று, சான்றிதழ்கள் பெறுவார்கள்."
       }
     },
     "pricing": {
-      "title": "Start free. Pay when you grow.",
-      "subtitle": "No monthly fee on the free plan.",
-      "perMonth": "/mo",
+      "title": "இலவசமாகத் தொடங்குங்கள். வளரும்போது செலுத்துங்கள்.",
+      "subtitle": "இலவசத் திட்டத்தில் மாதாந்திர கட்டணம் இல்லை.",
+      "perMonth": "/மாதம்",
       "plans": {
         "free": {
-          "name": "Free",
+          "name": "இலவசம்",
           "price": "$0",
-          "f1": "5 courses",
-          "f2": "50 students",
-          "f3": "Manual payments"
+          "f1": "5 பாடநெறிகள்",
+          "f2": "50 மாணவர்கள்",
+          "f3": "கைமுறைக் கட்டணங்கள்"
         },
         "starter": {
-          "name": "Starter",
+          "name": "தொடக்க நிலை",
           "price": "$9",
-          "f1": "15 courses",
-          "f2": "200 students",
-          "f3": "Card payments"
+          "f1": "15 பாடநெறிகள்",
+          "f2": "200 மாணவர்கள்",
+          "f3": "அட்டைக் கட்டணங்கள்"
         },
         "pro": {
-          "name": "Pro",
+          "name": "புரோ",
           "price": "$29",
-          "f1": "100 courses",
-          "f2": "1,000 students",
-          "f3": "2% transaction fee",
-          "f4": "All AI features"
+          "f1": "100 பாடநெறிகள்",
+          "f2": "1,000 மாணவர்கள்",
+          "f3": "2% பரிவர்த்தனைக் கட்டணம்",
+          "f4": "அனைத்து AI அம்சங்களும்"
         },
         "business": {
-          "name": "Business",
+          "name": "வணிகம்",
           "price": "$79",
-          "f1": "Unlimited courses",
-          "f2": "5,000 students",
-          "f3": "0% transaction fee",
-          "f4": "Priority support"
+          "f1": "வரம்பற்ற பாடநெறிகள்",
+          "f2": "5,000 மாணவர்கள்",
+          "f3": "0% பரிவர்த்தனைக் கட்டணம்",
+          "f4": "முன்னுரிமை உதவி"
         }
       },
-      "seeAll": "Compare all plans"
+      "seeAll": "அனைத்துத் திட்டங்களையும் ஒப்பிடுக"
     },
     "cta": {
-      "title": "Open your school today.",
-      "subtitle": "Free plan. No credit card.",
-      "primary": "Create your school"
+      "title": "இன்றே உங்கள் பள்ளியைத் தொடங்குங்கள்.",
+      "subtitle": "இலவசத் திட்டம். கடன் அட்டை தேவையில்லை.",
+      "primary": "உங்கள் பள்ளியை உருவாக்குங்கள்"
     }
   },
   "themeKit": {
