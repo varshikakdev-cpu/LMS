@@ -4,8 +4,7 @@ import { ChevronLeft } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentTenantId, getCurrentUserId } from '@/lib/supabase/tenant'
 import { PageShell } from '@/components/dashboard/page-shell'
-import { buttonVariants } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 import { InstructorPublishingDesk } from '@/components/marketplace/instructor-publishing-desk'
 import { validateCourseMarketplaceQuality } from '@/lib/marketplace/quality-validator'
 import {
@@ -68,13 +67,16 @@ export default async function MarketplacePublishingPage({ params }: MarketplaceP
   return (
     <PageShell variant="wide">
       <div className="mb-4">
-        <Link
-          href={`/dashboard/teacher/courses/${parsedCourseId}`}
-          className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'gap-1 text-xs')}
+        <Button
+          nativeButton={false}
+          variant="ghost"
+          size="sm"
+          className="gap-1 text-xs"
+          render={<Link href={`/dashboard/teacher/courses/${parsedCourseId}`} />}
         >
           <ChevronLeft className="w-3.5 h-3.5" />
           Back to Course Editor
-        </Link>
+        </Button>
       </div>
 
       <InstructorPublishingDesk

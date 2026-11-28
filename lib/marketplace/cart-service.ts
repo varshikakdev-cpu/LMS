@@ -8,6 +8,7 @@
 
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { withSlug } from '@/lib/slug'
 import type {
   MarketplaceCartItem,
   MarketplaceCartSummary,
@@ -55,7 +56,7 @@ export async function getCart(userId: string): Promise<MarketplaceCartSummary> {
 
   const [listingsRes, coursesRes, tenantsRes, entitlementsRes] = await Promise.all([
     admin.from('marketplace_listings').select('*').in('listing_id', listingIds),
-    admin.from('courses').select('course_id, title, slug, thumbnail_url, status, deleted_at').in('course_id', courseIds),
+    admin.from('courses').select('course_id, title, thumbnail_url, status, deleted_at').in('course_id', courseIds),
     admin.from('tenants').select('id, name, slug').limit(100),
     admin.from('entitlements')
       .select('course_id, status, expires_at')
@@ -70,7 +71,7 @@ export async function getCart(userId: string): Promise<MarketplaceCartSummary> {
     listingsMap.set(l.listing_id, l as unknown as MarketplaceListing)
   }
 
-  const coursesMap = new Map<number, { title: string; slug: string; thumbnail_url: string | null; status: string; deleted_at: string | null }>()
+  const coursesMap = new Map<number, { title: string; thumbnail_url: string | null; status: string; deleted_at: string | null }>()
   for (const c of coursesRes.data || []) {
     coursesMap.set(c.course_id, c)
   }
@@ -137,7 +138,7 @@ export async function getCart(userId: string): Promise<MarketplaceCartSummary> {
       added_at: row.added_at,
       listing,
       course_title: course?.title || listing?.title || 'Course',
-      course_slug: course?.slug || listing?.slug || '',
+      course_slug: listing?.slug || (course ? withSlug(row.course_id, course.title) : String(row.course_id)),
       thumbnail_url: course?.thumbnail_url || listing?.thumbnail_url || null,
       seller_name: seller?.name || listing?.publisher_name || 'Institution',
       seller_slug: seller?.slug || listing?.publisher_slug || '',

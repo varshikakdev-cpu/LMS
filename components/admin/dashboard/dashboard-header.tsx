@@ -19,7 +19,7 @@ export async function DashboardHeader({
         </h1>
         {schoolName && <p className="mt-1 truncate text-sm text-muted-foreground">{schoolName}</p>}
       </div>
-      <Button render={<Link href="/dashboard/admin/courses/new" />} className="gap-1.5">
+      <Button nativeButton={false} render={<Link href="/dashboard/admin/courses/new" />} className="gap-1.5">
         <IconPlus aria-hidden />
         {t('newCourse')}
       </Button>

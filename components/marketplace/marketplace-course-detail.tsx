@@ -12,7 +12,7 @@ import {
   Sparkles,
   Star,
 } from 'lucide-react'
-import { buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import type { MarketplaceListing, PreviewLessonInfo } from '@/lib/marketplace/types'
@@ -248,15 +248,15 @@ export function MarketplaceCourseDetail({
                         </div>
                       </div>
 
-                      <Link
-                        href={`/courses/${listing.course_id}/lessons/${lesson.id}`}
-                        className={cn(
-                          buttonVariants({ variant: 'outline', size: 'sm' }),
-                          'shrink-0 rounded-lg text-xs'
-                        )}
+                      <Button
+                        nativeButton={false}
+                        variant="outline"
+                        size="sm"
+                        className="shrink-0 rounded-lg text-xs"
+                        render={<Link href={`/courses/${listing.course_id}/lessons/${lesson.id}`} />}
                       >
                         Watch Preview
-                      </Link>
+                      </Button>
                     </div>
                   ))}
                 </div>

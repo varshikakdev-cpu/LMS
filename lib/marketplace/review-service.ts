@@ -82,8 +82,8 @@ export async function checkReviewEligibility(
   // 1. Verify course existence and author
   const { data: course, error: courseErr } = await supabase
     .from('courses')
-    .select('id, author_id, tenant_id')
-    .eq('id', courseId)
+    .select('course_id, author_id, tenant_id')
+    .eq('course_id', courseId)
     .single()
 
   if (courseErr || !course) {

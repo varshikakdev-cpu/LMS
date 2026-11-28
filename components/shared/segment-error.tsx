@@ -73,7 +73,7 @@ export function SegmentError({
         )}
         <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
           <Button onClick={reset}>{t('retry')}</Button>
-          <Button variant="outline" render={<Link href={backHref ?? BACK_HREF[back]} />}>
+          <Button nativeButton={false} variant="outline" render={<Link href={backHref ?? BACK_HREF[back]} />}>
             {t(`back.${back}`)}
           </Button>
         </div>

@@ -134,13 +134,14 @@ export async function Navbar({ headerSettings }: NavbarProps = {}) {
                     {(headerSettings?.showLanguageSwitcher !== false) && <LanguageSwitcher />}
 
                     {userId ? (
-                        <Button variant="outline" render={<Link href="/dashboard/student" />}>
+                        <Button nativeButton={false} variant="outline" render={<Link href="/dashboard/student" />}>
                             {t('dashboard')}
                         </Button>
                     ) : (
                         <>
                             {(headerSettings?.showLoginButton !== false) && (
                                 <Button
+                                    nativeButton={false}
                                     variant="ghost"
                                     className="hidden text-muted-foreground hover:text-foreground sm:inline-flex"
                                     render={<Link href="/auth/login" />}
@@ -149,15 +150,15 @@ export async function Navbar({ headerSettings }: NavbarProps = {}) {
                                 </Button>
                             )}
                             {headerSettings?.ctaText && headerSettings?.ctaLink ? (
-                                <Button className="font-medium" render={<Link href={headerSettings.ctaLink} />}>
+                                <Button nativeButton={false} className="font-medium" render={<Link href={headerSettings.ctaLink} />}>
                                     {headerSettings.ctaText}
                                 </Button>
                             ) : isMainPlatform ? (
-                                <Button className="font-medium" render={<Link href="/create-school" />}>
+                                <Button nativeButton={false} className="font-medium" render={<Link href="/create-school" />}>
                                     {t('startFree')} →
                                 </Button>
                             ) : (
-                                <Button className="font-medium" render={<Link href="/auth/sign-up?next=/join-school" />}>
+                                <Button nativeButton={false} className="font-medium" render={<Link href="/auth/sign-up?next=/join-school" />}>
                                     {t('join')} {tenant?.name}
                                 </Button>
                             )}

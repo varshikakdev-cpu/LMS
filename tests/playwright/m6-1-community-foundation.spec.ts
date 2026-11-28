@@ -128,9 +128,11 @@ test.describe('Milestone 6.1 Community Foundation & Multi-Tenant Security', () =
   test('unauthorized cross-tenant student is denied course community access', async ({ page }) => {
     test.setTimeout(60_000)
     await loginAsStudent(page)
-    await page.goto(`${TENANT_BASE}/${LOCALE}/dashboard/student/courses/${COURSE_ID}/community`)
+    await page.goto(`${TENANT_BASE}/${LOCALE}/dashboard/student/courses/${COURSE_ID}/community`, {
+      waitUntil: 'domcontentloaded',
+    })
+    await expect(page).not.toHaveURL(new RegExp(`/courses/${COURSE_ID}/community`), { timeout: 20_000 })
     await expect(page.locator('[data-tour="community-composer"]')).toHaveCount(0, { timeout: 15_000 })
-    expect(page.url()).not.toContain(`/courses/${COURSE_ID}/community`)
   })
 
   test('direct PostgREST authenticated client cannot bypass XSS, user spoof, or concurrent duplicate limits', async () => {
