@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getStripe } from '@/lib/stripe'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentTenantId } from '@/lib/supabase/tenant'
-import { EMAIL_NOT_VERIFIED_ERROR } from '@/lib/auth/require-verified-email'
+import { EMAIL_NOT_VERIFIED_ERROR, REQUIRE_EMAIL_CONFIRMATION } from '@/lib/auth/require-verified-email'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/events'
 import { track } from '@/lib/analytics/server'
 import { isFirstConnectedProvider } from '@/lib/analytics/activation'
@@ -25,7 +25,7 @@ async function createConnectLink(req: NextRequest): Promise<ConnectLinkResult> {
 
   // Email verification is async at signup (issue #436), but payout setup
   // requires a verified email.
-  if (!user.email_confirmed_at) {
+  if (REQUIRE_EMAIL_CONFIRMATION && !user.email_confirmed_at) {
     return { error: EMAIL_NOT_VERIFIED_ERROR, status: 403 }
   }
 

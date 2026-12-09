@@ -1,6 +1,8 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
+import { useTransition } from 'react';
+import { usePathname } from 'next/navigation';
+import { useRouter } from 'next-nprogress-bar';
 import { useTranslations } from 'next-intl';
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -9,7 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Globe } from "lucide-react";
+import { Globe, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { locales, localeNames } from "@/i18n";
 
@@ -17,6 +19,7 @@ export function LanguageSwitcher() {
   const pathname = usePathname();
   const router = useRouter();
   const t = useTranslations('common');
+  const [isPending, startTransition] = useTransition();
 
   const switchLocale = (newLocale: string) => {
     document.cookie = `NEXT_LOCALE=${encodeURIComponent(newLocale)}; Path=/; Max-Age=31536000; SameSite=Lax`;
@@ -35,16 +38,23 @@ export function LanguageSwitcher() {
     }
 
     const newPath = parts.join('/').replace('//', '/');
-    router.push(newPath);
+    startTransition(() => {
+      router.push(newPath);
+    });
   };
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         data-testid="language-switcher-trigger"
+        disabled={isPending}
         className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "w-9 px-0")}
       >
-        <Globe className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all" />
+        {isPending ? (
+          <Loader2 className="h-[1.2rem] w-[1.2rem] animate-spin" />
+        ) : (
+          <Globe className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all" />
+        )}
         <span className="sr-only">{t('toggleLanguage')}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

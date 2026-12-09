@@ -4,7 +4,7 @@ import { IconAward, IconQrcode, IconShieldCheck } from '@tabler/icons-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@/lib/format-date'
 import type { BrandOutputs } from '@/lib/themes/brand-outputs'
-import { CERTIFICATE_PAPER_INK, resolveCertificateDesign } from '@/lib/certificates/default-design'
+import { CERTIFICATE_PAPER_INK, normalizeTemplateStyle, resolveCertificateDesign, type CertificateTemplateStyle } from '@/lib/certificates/default-design'
 
 interface CertificatePreviewProps {
     templateName: string
@@ -13,6 +13,7 @@ interface CertificatePreviewProps {
         primary_color: string
         secondary_color: string
         show_qr_code: boolean
+        template_style?: CertificateTemplateStyle | string | null
     }
     /** The school's brand (issue #765) — drives the preview when `designSettings` is still the untouched default. */
     brand: BrandOutputs
@@ -53,42 +54,53 @@ export function CertificatePreview({
     // decorative-only fills and are byte-identical to the raw colours for a
     // customised design.
     const design = resolveCertificateDesign(designSettings, brand)
+    const templateStyle = normalizeTemplateStyle(designSettings.template_style ?? design.templateStyle)
     const smallText = design.schoolBranded ? design.accentText : design.primary
     const bigText = design.schoolBranded ? design.accentText : design.secondary
-    const headingFontFamily = design.headingFont ? 'var(--font-heading)' : 'Georgia, serif'
+    const headingFontFamily = templateStyle === 'modern'
+        ? 'var(--font-sans), system-ui, sans-serif'
+        : design.headingFont
+            ? 'var(--font-heading)'
+            : 'Georgia, serif'
 
-    /*
-     * A facsimile of the *printed* certificate, not a themed screen (T6-1,
-     * docs/handoff/764-surface3/DECISIONS.md). The paper and neutral ink below
-     * are the exact literals lib/certificate-generator.ts and
-     * lib/certificates/pdf-generator.tsx print with — see
-     * lib/certificates/default-design.ts's CERTIFICATE_PAPER_INK, the single
-     * source those two renderers already share — and this one reads it too, via
-     * `style`, because a hand-copied paper hex in a Tailwind arbitrary class is
-     * exactly the drift that made the
-     * preview disagree with the PDF in the first place (#774). That is not the
-     * detector bypass T5-4 rejects: no literal moved into `style`, the literals
-     * left the component entirely. The default design's ink is the school brand (#765); a customised
-     * design keeps the teacher's own colours, unchanged. Both are content: the
-     * school THEME must never recolour the printed paper itself, and a dark
-     * surface would swallow a dark preset ink chosen against paper.
-     */
     return (
         <div
             className="relative overflow-hidden rounded-xl border-2 shadow-xl"
-            style={{ backgroundColor: CERTIFICATE_PAPER_INK.paper }}
+            style={{
+                backgroundColor: CERTIFICATE_PAPER_INK.paper,
+                borderColor: templateStyle === 'royal' ? '#d97706' : undefined,
+            }}
         >
-            {/* Decorative border */}
-            <div className="absolute inset-2 border-2 border-dashed rounded-lg pointer-events-none opacity-[0.08]"
-                style={{ borderColor: design.primary }}
-            />
+            {/* Template-specific frame */}
+            {templateStyle === 'classic' && (
+                <>
+                    <div className="absolute inset-2 border-2 border-dashed rounded-lg pointer-events-none opacity-[0.08]"
+                        style={{ borderColor: design.primary }}
+                    />
+                    <div className="h-2 w-full" style={{
+                        background: `linear-gradient(135deg, ${design.primary}, ${design.secondary})`
+                    }} />
+                </>
+            )}
+            {templateStyle === 'modern' && (
+                <div
+                    className="absolute inset-y-0 left-0 w-3"
+                    style={{ background: `linear-gradient(180deg, ${design.primary}, ${design.secondary})` }}
+                />
+            )}
+            {templateStyle === 'royal' && (
+                <>
+                    <div className="absolute inset-2 border border-amber-500/35 rounded-lg pointer-events-none" />
+                    <div
+                        className="px-6 py-2.5 text-center text-[10px] font-bold tracking-[0.25em] uppercase text-white"
+                        style={{ background: `linear-gradient(135deg, ${design.secondary}, ${design.primary})` }}
+                    >
+                        Official Certificate of Excellence
+                    </div>
+                </>
+            )}
 
-            {/* Top accent stripe */}
-            <div className="h-2 w-full" style={{
-                background: `linear-gradient(135deg, ${design.primary}, ${design.secondary})`
-            }} />
-
-            <div className="px-10 py-8 flex flex-col items-center text-center space-y-6">
+            <div className={templateStyle === 'modern' ? 'pl-12 pr-9 py-8 flex flex-col items-start text-left space-y-6' : 'px-10 py-8 flex flex-col items-center text-center space-y-6'}>
                 {/* Logo or Award icon */}
                 {logoUrl ? (
                     <img

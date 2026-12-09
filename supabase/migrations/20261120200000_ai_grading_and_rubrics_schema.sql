@@ -4,8 +4,8 @@
 -- 1. Create rubrics table
 CREATE TABLE IF NOT EXISTS public.rubrics (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    tenant_id TEXT NOT NULL,
-    course_id BIGINT REFERENCES public.courses(id) ON DELETE CASCADE,
+    tenant_id UUID NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+    course_id BIGINT REFERENCES public.courses(course_id) ON DELETE CASCADE,
     exercise_id BIGINT REFERENCES public.exercises(id) ON DELETE SET NULL,
     exam_id INTEGER REFERENCES public.exams(exam_id) ON DELETE SET NULL,
     title TEXT NOT NULL,
@@ -28,7 +28,7 @@ CREATE INDEX IF NOT EXISTS idx_rubrics_exam ON public.rubrics(exam_id);
 CREATE TABLE IF NOT EXISTS public.rubric_versions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     rubric_id UUID NOT NULL REFERENCES public.rubrics(id) ON DELETE CASCADE,
-    tenant_id TEXT NOT NULL,
+    tenant_id UUID NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
     version INTEGER NOT NULL,
     criteria JSONB NOT NULL,
     total_max_points INTEGER NOT NULL,
@@ -44,7 +44,7 @@ CREATE INDEX IF NOT EXISTS idx_rubric_versions_lookup ON public.rubric_versions(
 -- 3. Create submission_ai_evaluations table
 CREATE TABLE IF NOT EXISTS public.submission_ai_evaluations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    tenant_id TEXT NOT NULL,
+    tenant_id UUID NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
     exercise_id BIGINT REFERENCES public.exercises(id) ON DELETE CASCADE,
     exam_id INTEGER REFERENCES public.exams(exam_id) ON DELETE CASCADE,
     attempt_id UUID,
@@ -88,7 +88,7 @@ CREATE INDEX IF NOT EXISTS idx_sub_ai_eval_exercise ON public.submission_ai_eval
 -- 4. Create grading_audit_logs table
 CREATE TABLE IF NOT EXISTS public.grading_audit_logs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    tenant_id TEXT NOT NULL,
+    tenant_id UUID NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
     evaluation_id UUID NOT NULL REFERENCES public.submission_ai_evaluations(id) ON DELETE CASCADE,
     actor_id UUID NOT NULL,
     action TEXT NOT NULL,
@@ -115,11 +115,11 @@ CREATE POLICY "rubrics_staff_all"
 ON public.rubrics FOR ALL TO authenticated
 USING (
     tenant_id = public.get_tenant_id()
-    AND public.get_tenant_role() IN ('teacher', 'admin', 'owner')
+    AND public.get_tenant_role() IN ('teacher', 'admin')
 )
 WITH CHECK (
     tenant_id = public.get_tenant_id()
-    AND public.get_tenant_role() IN ('teacher', 'admin', 'owner')
+    AND public.get_tenant_role() IN ('teacher', 'admin')
 );
 
 -- Rubric Versions RLS (Staff only)
@@ -127,7 +127,7 @@ CREATE POLICY "rubric_versions_staff_select"
 ON public.rubric_versions FOR SELECT TO authenticated
 USING (
     tenant_id = public.get_tenant_id()
-    AND public.get_tenant_role() IN ('teacher', 'admin', 'owner')
+    AND public.get_tenant_role() IN ('teacher', 'admin')
 );
 
 -- Submission AI Evaluations RLS
@@ -135,11 +135,11 @@ CREATE POLICY "sub_ai_eval_staff_all"
 ON public.submission_ai_evaluations FOR ALL TO authenticated
 USING (
     tenant_id = public.get_tenant_id()
-    AND public.get_tenant_role() IN ('teacher', 'admin', 'owner')
+    AND public.get_tenant_role() IN ('teacher', 'admin')
 )
 WITH CHECK (
     tenant_id = public.get_tenant_id()
-    AND public.get_tenant_role() IN ('teacher', 'admin', 'owner')
+    AND public.get_tenant_role() IN ('teacher', 'admin')
 );
 
 CREATE POLICY "sub_ai_eval_student_select"
@@ -155,5 +155,5 @@ CREATE POLICY "grading_audit_staff_select"
 ON public.grading_audit_logs FOR SELECT TO authenticated
 USING (
     tenant_id = public.get_tenant_id()
-    AND public.get_tenant_role() IN ('teacher', 'admin', 'owner')
+    AND public.get_tenant_role() IN ('teacher', 'admin')
 );

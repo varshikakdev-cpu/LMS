@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { uploadCourseImage } from '@/lib/storage/course-image-upload'
+import { isDirectVideoUrl, uploadCourseVideo } from '@/lib/storage/lesson-video-upload'
 import { useTenant } from '@/components/tenant/tenant-provider'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,9 +31,13 @@ export function LessonDetailsStep() {
   const t = useTranslations('dashboard.teacher.lessonEditor')
   const tenant = useTenant()
   const previewEmbedUrl = getEmbedUrl(formData.video_url)
+  const isDirectVideo = !previewEmbedUrl && isDirectVideoUrl(formData.video_url)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const videoInputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
+  const [uploadingVideo, setUploadingVideo] = useState(false)
   const [imageError, setImageError] = useState<string | null>(null)
+  const [videoError, setVideoError] = useState<string | null>(null)
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -48,6 +53,23 @@ export function LessonDetailsStep() {
     } finally {
       setUploading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file || !tenant?.id) return
+    setUploadingVideo(true)
+    setVideoError(null)
+    try {
+      const result = await uploadCourseVideo(file, tenant.id)
+      if (result.success) updateField('video_url', result.url)
+      else setVideoError(result.error)
+    } catch (err) {
+      setVideoError(err instanceof Error ? err.message : t('videoUploadError'))
+    } finally {
+      setUploadingVideo(false)
+      if (videoInputRef.current) videoInputRef.current.value = ''
     }
   }
 
@@ -140,7 +162,7 @@ export function LessonDetailsStep() {
         <p className="mt-1.5 text-xs text-muted-foreground">{t('imageHint')}</p>
       </div>
 
-      {/* Video URL */}
+      {/* Video URL or Upload */}
       <div className="mb-6">
         <Label
           htmlFor="video_url"
@@ -149,6 +171,42 @@ export function LessonDetailsStep() {
           <IconVideo className="h-3.5 w-3.5" />
           {t('videoUrlLabel')}
         </Label>
+        <input
+          ref={videoInputRef}
+          type="file"
+          accept="video/mp4,video/webm,video/quicktime,video/ogg"
+          className="hidden"
+          data-testid="lesson-video-file-input"
+          onChange={handleVideoUpload}
+        />
+        <div className="mb-2 flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={uploadingVideo}
+            data-testid="lesson-video-upload-btn"
+            onClick={() => videoInputRef.current?.click()}
+          >
+            {uploadingVideo ? (
+              <IconLoader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />
+            ) : (
+              <IconUpload className="mr-2 h-4 w-4" />
+            )}
+            {uploadingVideo ? t('videoUploading') : t('videoUpload')}
+          </Button>
+          {formData.video_url && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => updateField('video_url', '')}
+            >
+              <IconX className="mr-1 h-4 w-4" />
+              {t('videoRemove')}
+            </Button>
+          )}
+        </div>
         <Input
           id="video_url"
           value={formData.video_url}
@@ -156,13 +214,26 @@ export function LessonDetailsStep() {
           placeholder={t('videoUrlPlaceholder')}
           className="border-muted bg-muted/30 transition-colors focus:bg-background"
         />
+        {videoError && <p className="mt-1.5 text-xs text-destructive">{videoError}</p>}
         <p className="mt-1.5 text-xs text-muted-foreground">
           {t('videoUrlHint')}
         </p>
 
-        {/* Video embed preview */}
-        {formData.video_url && !previewEmbedUrl && (
+        {/* Video preview (native MP4/WebM/MOV upload or external embed) */}
+        {formData.video_url && !previewEmbedUrl && !isDirectVideo && (
           <p className="mt-2 text-xs text-destructive">{t('videoUrlUnrecognized')}</p>
+        )}
+        {isDirectVideo && (
+          <div className="mt-3 overflow-hidden rounded-lg border bg-black">
+            <video
+              src={formData.video_url}
+              controls
+              playsInline
+              preload="metadata"
+              data-testid="lesson-video-preview-native"
+              className="aspect-video w-full"
+            />
+          </div>
         )}
         {previewEmbedUrl && (
           <div className="mt-3 overflow-hidden rounded-lg border bg-muted/30">

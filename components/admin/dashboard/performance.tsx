@@ -4,8 +4,8 @@ import { IconArrowRight } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import type { Delta } from '@/lib/admin/dashboard-metrics'
 import { DeltaText } from './delta-text'
-import { RevenueTrend } from './revenue-trend'
 import { WidgetError } from './widget-error'
+import { RevenueTrend } from './revenue-trend-lazy'
 
 export interface MetricRow {
   key: 'newStudents' | 'members' | 'courses' | 'activeSubscriptions'

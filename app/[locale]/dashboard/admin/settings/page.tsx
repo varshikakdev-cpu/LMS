@@ -38,14 +38,48 @@ export default async function SettingsPage({
   const t = await getTranslations('dashboard.admin.settings')
   const tBreadcrumbs = await getTranslations('dashboard.admin.breadcrumbs')
   const tChallenges = await getTranslations('challenges.admin')
-  // Verify admin role
-  const role = await getUserRole()
+  // Verify admin role & resolve context in parallel with deep-link tab
+  const [{ tab }, role, tenantId, userId] = await Promise.all([
+    searchParams,
+    getUserRole(),
+    getCurrentTenantId(),
+    getCurrentUserId(),
+  ])
   if (role !== 'admin') {
     redirect('/dashboard/admin')
   }
 
-  // Fetch all settings grouped by category
-  const result = await getAllSettingsByCategory()
+  const validTabs = ['general', 'email', 'payment', 'enrollment', 'domain', 'sso', 'audit']
+  const defaultTab = tab && validTabs.includes(tab) ? tab : 'general'
+
+  const adminClient = createAdminClient()
+
+  // Run every independent settings, payment, domain, SSO, audit, and UI query in 1 parallel round
+  const [
+    result,
+    solanaWallet,
+    binancePersonal,
+    { data: tenant },
+    previewLessonCount,
+    rawDomains,
+    ssoProviders,
+    auditEventsData,
+    uiState,
+  ] = await Promise.all([
+    getAllSettingsByCategory(),
+    getSolanaWallet().catch(() => null),
+    getBinancePersonalStatus().catch(() => null),
+    adminClient
+      .from('tenants')
+      .select('slug, name, stripe_account_id, stripe_charges_enabled, stripe_payouts_enabled, stripe_details_submitted, country')
+      .eq('id', tenantId)
+      .single(),
+    countPreviewLessons(tenantId),
+    getTenantDomains(tenantId),
+    getTenantSsoProviders(tenantId),
+    getTenantAuditEvents(tenantId, { limit: 25 }).catch(() => ({ events: [], total: 0, hasMore: false })),
+    userId ? getUiState(userId) : Promise.resolve({}),
+  ])
 
   if (!result.success || !result.data) {
     return (
@@ -63,22 +97,7 @@ export default async function SettingsPage({
   }
 
   const settings = result.data
-
-  // Fetch the tenant's Solana receiving wallet (non-blocking — empty if unset)
-  const solanaWallet = await getSolanaWallet().catch(() => null)
   const solanaWalletAddress = solanaWallet?.data?.wallet_address || ''
-
-  // Binance Pay (personal account) status — Pay ID + whether credentials are
-  // stored. Secrets are never fetched (#482).
-  const binancePersonal = await getBinancePersonalStatus().catch(() => null)
-
-  // Stripe Connect status for the payment tab card (#434)
-  const tenantId = await getCurrentTenantId()
-  const { data: tenant } = await createAdminClient()
-    .from('tenants')
-    .select('name, stripe_account_id, stripe_charges_enabled, stripe_payouts_enabled, stripe_details_submitted, country')
-    .eq('id', tenantId)
-    .single()
   const stripeAccountId = tenant?.stripe_account_id ?? null
   const tenantName = tenant?.name ?? null
   let connectStatus = {
@@ -86,45 +105,18 @@ export default async function SettingsPage({
     payoutsEnabled: tenant?.stripe_payouts_enabled ?? false,
     detailsSubmitted: tenant?.stripe_details_submitted ?? false,
   }
-  // While Express onboarding is incomplete, pull live status from Stripe so
-  // the card is fresh right after the admin returns from the hosted flow
-  // (webhook lag / local dev without webhooks). Falls back to DB state (#439).
-  if (stripeAccountId && !connectStatus.chargesEnabled) {
+  // Live Stripe Connect sync only blocks when the Payment tab is active & onboarding is incomplete
+  if (defaultTab === 'payment' && stripeAccountId && !connectStatus.chargesEnabled) {
     connectStatus = (await syncConnectAccountStatus(tenantId, stripeAccountId)) ?? connectStatus
   }
 
-  // Whether the platform mailer can send at all — read-only, from env presence
-  // (#676). Rendered on the server so the API key never reaches the client.
   const mailer = getMailerStatus()
-
-  // How many lessons the #797 backfill (and any teacher opt-in) made public —
-  // shown next to the free-preview switch so an admin can see what turning it
-  // off actually affects (#799).
-  const previewLessonCount = await countPreviewLessons(tenantId)
-
-  // Deep link support: /dashboard/admin/settings?tab=payment
-  const { tab } = await searchParams
-  const validTabs = ['general', 'email', 'payment', 'enrollment', 'domain', 'sso', 'audit']
-  const defaultTab = tab && validTabs.includes(tab) ? tab : 'general'
-
-  // Fetch configured domains, SSO providers, audit events, and tenant slug
-  const [rawDomains, tenantRow, ssoProviders, auditEventsData] = await Promise.all([
-    getTenantDomains(tenantId),
-    createAdminClient().from('tenants').select('slug').eq('id', tenantId).single(),
-    getTenantSsoProviders(tenantId),
-    getTenantAuditEvents(tenantId, { limit: 25 }).catch(() => ({ events: [], total: 0, hasMore: false })),
-  ])
   const configuredDomains = rawDomains.map((d) => ({
     ...d,
     dnsInstructions: buildDnsInstructions(d.hostname, d.verificationMetadata),
   }))
-  const schoolSlug = tenantRow.data?.slug || 'academy'
+  const schoolSlug = tenant?.slug || 'academy'
   const spMetadata = getSpMetadata()
-
-  // Personal (per-user) UI preferences — distinct from the tenant-wide settings
-  // in the tabs above (#452). Absent user id just falls back to tours-enabled.
-  const userId = await getCurrentUserId()
-  const uiState = userId ? await getUiState(userId) : {}
 
   return (
     <div className="min-h-screen bg-background" data-testid="settings-page">

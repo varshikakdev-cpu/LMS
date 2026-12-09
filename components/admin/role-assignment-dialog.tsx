@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -11,10 +12,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { updateUserRoles } from '@/app/actions/admin/users'
 import { useTranslations } from 'next-intl'
+import { cn } from '@/lib/utils'
+
+type TenantRole = 'admin' | 'teacher' | 'student'
 
 interface RoleAssignmentDialogProps {
   userId: string
@@ -24,6 +28,14 @@ interface RoleAssignmentDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
+function resolveInitialRole(currentRoles: string[]): TenantRole {
+  const first = currentRoles[0]
+  if (first === 'admin' || first === 'teacher' || first === 'student') {
+    return first
+  }
+  return 'student'
+}
+
 export function RoleAssignmentDialog({
   userId,
   userName,
@@ -31,11 +43,21 @@ export function RoleAssignmentDialog({
   open,
   onOpenChange
 }: RoleAssignmentDialogProps) {
+  const router = useRouter()
   const t = useTranslations('dashboard.admin.users.actions.dialogs.roles')
   const tDialogs = useTranslations('dashboard.admin.users.actions.dialogs')
   const tt = useTranslations('dashboard.admin.users.actions.toasts')
-  const [selectedRoles, setSelectedRoles] = useState<string[]>(currentRoles)
+
+  const initialRole = resolveInitialRole(currentRoles)
+  const [prevKey, setPrevKey] = useState(`${open}:${userId}:${initialRole}`)
+  const [selectedRole, setSelectedRole] = useState<TenantRole>(initialRole)
   const [loading, setLoading] = useState(false)
+
+  const currentKey = `${open}:${userId}:${initialRole}`
+  if (prevKey !== currentKey) {
+    setPrevKey(currentKey)
+    setSelectedRole(initialRole)
+  }
 
   const roles = [
     { value: 'admin', label: t('admin.label'), description: t('admin.description') },
@@ -43,21 +65,10 @@ export function RoleAssignmentDialog({
     { value: 'student', label: t('student.label'), description: t('student.description') }
   ] as const
 
-  const handleRoleToggle = (role: string) => {
-    setSelectedRoles(prev =>
-      prev.includes(role)
-        ? prev.filter(r => r !== role)
-        : [...prev, role]
-    )
-  }
-
   const handleSubmit = async () => {
     setLoading(true)
 
-    const result = await updateUserRoles(
-      userId,
-      selectedRoles as ('admin' | 'teacher' | 'student')[]
-    )
+    const result = await updateUserRoles(userId, [selectedRole])
 
     if (result.success) {
       toast.success(tt('rolesSuccess', { name: userName }))
@@ -71,7 +82,7 @@ export function RoleAssignmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent data-testid="role-assignment-dialog">
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
@@ -79,29 +90,43 @@ export function RoleAssignmentDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
-          {roles.map(role => (
-            <div key={role.value} className="flex items-start space-x-3">
-              <Checkbox
-                id={`role-${role.value}`}
-                checked={selectedRoles.includes(role.value)}
-                onCheckedChange={() => handleRoleToggle(role.value)}
-                disabled={loading}
-              />
-              <div className="grid gap-1.5 leading-none">
-                <Label
-                  htmlFor={`role-${role.value}`}
-                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                >
-                  {role.label}
-                </Label>
-                <p className="text-sm text-muted-foreground">
-                  {role.description}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
+        <RadioGroup
+          value={selectedRole}
+          onValueChange={(value) => {
+            if (value === 'admin' || value === 'teacher' || value === 'student') {
+              setSelectedRole(value)
+            }
+          }}
+          disabled={loading}
+          className="gap-3 py-4"
+        >
+          {roles.map((role) => {
+            const checked = selectedRole === role.value
+            return (
+              <Label
+                key={role.value}
+                htmlFor={`role-${role.value}`}
+                data-testid={`role-option-${role.value}`}
+                className={cn(
+                  'flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors',
+                  checked ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/40'
+                )}
+              >
+                <RadioGroupItem
+                  id={`role-${role.value}`}
+                  value={role.value}
+                  className="mt-0.5"
+                />
+                <div className="grid gap-1 leading-none">
+                  <span className="text-sm font-medium leading-none">{role.label}</span>
+                  <p className="text-xs text-muted-foreground font-normal">
+                    {role.description}
+                  </p>
+                </div>
+              </Label>
+            )
+          })}
+        </RadioGroup>
 
         <DialogFooter>
           <Button
@@ -111,7 +136,7 @@ export function RoleAssignmentDialog({
           >
             {tDialogs('cancel')}
           </Button>
-          <Button onClick={handleSubmit} disabled={loading}>
+          <Button onClick={handleSubmit} disabled={loading} data-testid="role-save-btn">
             {loading ? t('saving') : t('save')}
           </Button>
         </DialogFooter>

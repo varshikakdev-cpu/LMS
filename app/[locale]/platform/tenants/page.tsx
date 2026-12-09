@@ -75,16 +75,16 @@ export default async function TenantsPage({
   const hasFilters = Boolean(q || plan || status || mode)
   const countCopy =
     total > rows.length
-      ? `Showing the newest ${rows.length} of ${total} schools`
-      : `${total} ${total === 1 ? 'school' : 'schools'}${hasFilters ? ' match' : ''}`
+      ? `Showing the newest ${rows.length} of ${total} organizations`
+      : `${total} ${total === 1 ? 'organization' : 'organizations'}${hasFilters ? ' match' : ''}`
 
   return (
     <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-tenants-page">
       <PlatformPageHeader
-        title="Schools"
+        title="Organizations"
         actions={
           <Button nativeButton={false} render={<Link href="./tenants/new" />} data-testid="create-school-link">
-            Create school
+            Create organization
           </Button>
         }
         description={<span data-testid="tenants-count">{countCopy}</span>}
@@ -97,7 +97,7 @@ export default async function TenantsPage({
           <table className="w-full text-sm" data-testid="tenants-table">
             <thead className="border-b border-border">
               <tr>
-                <th className={TH}>School</th>
+                <th className={TH}>Organization</th>
                 <th className={TH}>Plan</th>
                 <th className={TH}>Status</th>
                 <th className={TH}>Billing</th>
@@ -178,11 +178,11 @@ export default async function TenantsPage({
                   <td colSpan={9} className="p-0">
                     <PlatformEmptyState
                       icon={IconSchool}
-                      title={hasFilters ? 'No schools match these filters' : 'No schools yet'}
+                      title={hasFilters ? 'No organizations match these filters' : 'No organizations yet'}
                       description={
                         hasFilters
                           ? 'Try a shorter name, or widen the plan and status filters.'
-                          : 'Schools appear here as soon as someone creates one.'
+                          : 'Organizations appear here as soon as someone creates one.'
                       }
                       action={
                         hasFilters ? (

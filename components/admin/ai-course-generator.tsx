@@ -10,7 +10,7 @@ import {
   IconPhoto,
   IconSparkles,
 } from '@tabler/icons-react'
-import { generateStarterCourse, type StarterCourseResult } from '@/app/actions/admin/ai-course'
+import { type StarterCourseResult } from '@/app/actions/admin/ai-course'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -51,9 +51,24 @@ export function AiCourseGenerator({ disabled, className }: AiCourseGeneratorProp
     if (!canGenerate) return
     setGenerating(true)
     try {
-      const response = await generateStarterCourse(description)
+      const res = await fetch('/api/admin/courses/generate-starter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ description }),
+      })
+      const rawText = await res.text()
+      const lastJsonLine = rawText
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .pop()
+
+      const response = lastJsonLine
+        ? (JSON.parse(lastJsonLine) as { success: boolean; data?: StarterCourseResult; error?: string })
+        : { success: false, error: t('error') }
+
       if (!response.success || !response.data) {
-        toast.error(!response.success ? response.error : t('error'))
+        toast.error(response.error || t('error'))
         return
       }
       setResult(response.data)

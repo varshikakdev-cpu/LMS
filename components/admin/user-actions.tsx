@@ -205,6 +205,7 @@ export function UserActions({
         confirmText={t('dialogs.deactivate.confirm')}
         cancelText={t('dialogs.cancel')}
         variant="destructive"
+        loading={loading}
         onConfirm={handleDeactivate}
       />
 
@@ -216,6 +217,7 @@ export function UserActions({
         description={t('dialogs.reactivate.description', { name: userName })}
         confirmText={t('dialogs.reactivate.confirm')}
         cancelText={t('dialogs.cancel')}
+        loading={loading}
         onConfirm={handleReactivate}
       />
 
@@ -236,6 +238,7 @@ export function UserActions({
         description={t('dialogs.liftBan.description', { name: userName })}
         confirmText={t('dialogs.liftBan.confirm')}
         cancelText={t('dialogs.cancel')}
+        loading={loading}
         onConfirm={handleLiftBan}
       />
 
@@ -248,6 +251,7 @@ export function UserActions({
         confirmText={t('dialogs.remove.confirm')}
         cancelText={t('dialogs.cancel')}
         variant="destructive"
+        loading={loading}
         onConfirm={handleRemove}
       />
     </>

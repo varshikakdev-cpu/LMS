@@ -36,7 +36,7 @@ async function clearTenantClaim(
 }
 
 /**
- * Updates user roles. Replaces all existing roles with the provided ones.
+ * Updates a member's single role within the current organization (`tenant_users.role`).
  */
 export async function updateUserRoles(
   userId: string,
@@ -52,38 +52,36 @@ export async function updateUserRoles(
       throw new Error('User ID is required')
     }
 
-    if (!Array.isArray(roles)) {
-      throw new Error('Roles must be an array')
+    if (!Array.isArray(roles) || roles.length !== 1) {
+      throw new Error('Please select exactly one role')
+    }
+
+    const nextRole = roles[0]
+    if (nextRole !== 'admin' && nextRole !== 'teacher' && nextRole !== 'student') {
+      throw new Error('Invalid role selected')
     }
 
     const adminClient = createAdminClient()
 
     // Verify user belongs to current tenant (unless super_admin)
-    if (!isSuperAdminUser) {
-      const { data: tenantUser, error: verifyError } = await adminClient
-        .from('tenant_users')
-        .select('tenant_id')
-        .eq('user_id', userId)
-        .eq('tenant_id', tenantId)
-        .single()
+    const { data: tenantUser, error: verifyError } = await adminClient
+      .from('tenant_users')
+      .select('id, role')
+      .eq('user_id', userId)
+      .eq('tenant_id', tenantId)
+      .maybeSingle()
 
-      if (verifyError || !tenantUser) {
-        throw new Error('User not found or access denied')
-      }
+    if (!isSuperAdminUser && (verifyError || !tenantUser)) {
+      throw new Error('User not found or access denied')
+    }
+
+    if (!tenantUser) {
+      throw new Error('User is not a member of this organization')
     }
 
     // Guard: prevent demoting the last admin in the tenant
-    const wasAdmin = await (async () => {
-      const { data } = await adminClient
-        .from('tenant_users')
-        .select('role')
-        .eq('user_id', userId)
-        .eq('tenant_id', tenantId)
-        .single()
-      return data?.role === 'admin'
-    })()
-
-    if (wasAdmin && !roles.includes('admin')) {
+    const wasAdmin = tenantUser.role === 'admin'
+    if (wasAdmin && nextRole !== 'admin') {
       const { count: adminCount } = await adminClient
         .from('tenant_users')
         .select('*', { count: 'exact', head: true })
@@ -96,42 +94,30 @@ export async function updateUserRoles(
       }
     }
 
-    // Delete existing roles
-    const { error: deleteError } = await adminClient
-      .from('user_roles')
-      .delete()
-      .eq('user_id', userId)
-      .eq('tenant_id', tenantId)
+    if (tenantUser.role !== nextRole) {
+      const { error: updateError } = await adminClient
+        .from('tenant_users')
+        .update({ role: nextRole })
+        .eq('id', tenantUser.id)
+        .eq('tenant_id', tenantId)
 
-    if (deleteError) throw deleteError
+      if (updateError) throw updateError
 
-    // Insert new roles
-    if (roles.length > 0) {
-      const { error: insertError } = await adminClient
-        .from('user_roles')
-        .insert(
-          roles.map(role => ({
-            user_id: userId,
-            role: role,
-            tenant_id: tenantId
-          }))
-        )
+      await reconcileAccessCutoffSafely(adminClient, tenantId)
 
-      if (insertError) throw insertError
+      // Create notification for user
+      await notifyMember({
+        admin: adminClient,
+        tenantId,
+        userId,
+        actorId: await getCurrentUserId(),
+        kind: 'roleChanged',
+        link: '/dashboard',
+      })
     }
 
-    // Create notification for user
-    await notifyMember({
-      admin: adminClient,
-      tenantId,
-      userId,
-      actorId: await getCurrentUserId(),
-      kind: 'roleChanged',
-      link: '/dashboard',
-    })
-
-    revalidatePath('/dashboard/admin/users')
-    revalidatePath(`/dashboard/admin/users/${userId}`)
+    revalidatePath('/[locale]/dashboard/admin/users', 'page')
+    revalidatePath(`/[locale]/dashboard/admin/users/${userId}`, 'page')
 
     return { success: true }
   } catch (error) {

@@ -130,7 +130,19 @@ export default async function ExercisePage({ params }: PageProps) {
         }
     }
 
-    const [{ data: profile }, { data: relatedExercises }, { data: exerciseFiles }, { data: lastSubmission }] = await Promise.all([
+    const isConversation = exercise.exercise_type === 'real_time_conversation'
+    const needsDailyAttemptCount = exercise.exercise_type === 'audio_evaluation' || isConversation
+    const todayStart = new Date()
+    todayStart.setUTCHours(0, 0, 0, 0)
+
+    const [
+        { data: profile },
+        { data: relatedExercises },
+        { data: exerciseFiles },
+        { data: lastSubmission },
+        evaluationsRes,
+        dailyAttemptsRes,
+    ] = await Promise.all([
         supabase
             .from('profiles')
             .select('full_name, avatar_url')
@@ -161,6 +173,24 @@ export default async function ExercisePage({ params }: PageProps) {
             .order('updated_at', { ascending: false })
             .limit(1)
             .maybeSingle(),
+        supabase
+            .from('exercise_evaluations')
+            .select('id, score, passed, ai_result, ai_metrics, engine_type, attempt_number, created_at, submission_id, submission_source, teacher_score, teacher_passed, teacher_feedback')
+            .eq('exercise_id', parseInt(exerciseId))
+            .eq('user_id', userId)
+            .eq('tenant_id', tenantId)
+            .order('created_at', { ascending: false }),
+        needsDailyAttemptCount
+            ? supabase
+                .from('exercise_media_submissions')
+                .select('id', { count: 'exact', head: true })
+                .eq('exercise_id', parseInt(exerciseId))
+                .eq('user_id', userId)
+                .eq('tenant_id', tenantId)
+                // Same table, two engines: a live session is `conversation`, a recording `audio`.
+                .eq('media_type', isConversation ? 'conversation' : 'audio')
+                .gte('created_at', todayStart.toISOString())
+            : Promise.resolve({ count: 0 }),
     ])
 
     // "More exercises" suggestions — hide checkpoint-linked ones here too
@@ -174,32 +204,14 @@ export default async function ExercisePage({ params }: PageProps) {
 
     // Fetch evaluation history from unified exercise_evaluations table
     let submissionHistory: { id: number; ai_evaluation: SpeechEvaluation | null; score: number | null; status: string; submission_id: number | null; created_at: string; duration_seconds: number | null }[] = []
-    // Newest graded attempt, replayed to the student when they come back to a
-    // finished exercise. Derived from the same rows as submissionHistory — the
-    // artifact/essay engines write here too, their results were just never read.
     let latestEvaluation: LatestExerciseEvaluation | null = null
-    // Conversation results carry corrections + the transcript beyond the shared shape.
     let latestAiResult: Record<string, unknown> | null = null
     try {
-        const { data: evaluations, error: evaluationsError } = await supabase
-            .from('exercise_evaluations')
-            .select('id, score, passed, ai_result, ai_metrics, engine_type, attempt_number, created_at, submission_id, submission_source, teacher_score, teacher_passed, teacher_feedback')
-            .eq('exercise_id', parseInt(exerciseId))
-            .eq('user_id', userId)
-            .eq('tenant_id', tenantId)
-            .order('created_at', { ascending: false })
-
-        // PostgREST reports failures in `error`, not by throwing, so without this
-        // the catch below never fires and a broken query looks like "no attempts".
+        const { data: evaluations, error: evaluationsError } = evaluationsRes
         if (evaluationsError) console.error('Error fetching exercise evaluations:', evaluationsError)
 
-        // Map to legacy format for AudioExercise component compatibility
         submissionHistory = (evaluations ?? []).map(ev => ({
             id: Number(ev.id),
-            // The media route splits a SpeechEvaluation across columns: feedback in
-            // ai_result, numbers in ai_metrics, score on the row. SpeechFeedback reads
-            // `metrics.wpm` unguarded, so handing it ai_result alone crashed the page
-            // for every student returning to a graded recording.
             ai_evaluation:
                 ev.ai_result && ev.ai_metrics
                     ? ({
@@ -210,8 +222,6 @@ export default async function ExercisePage({ params }: PageProps) {
                     : null,
             score: ev.score,
             status: ev.passed ? 'completed' : 'failed',
-            // The recording lives on the media submission, not on the evaluation —
-            // playback has to ask for THAT id.
             submission_id:
                 ev.submission_source === 'exercise_media_submissions' && ev.submission_id != null
                     ? Number(ev.submission_id)
@@ -225,7 +235,6 @@ export default async function ExercisePage({ params }: PageProps) {
         latestEvaluation = toLatestEvaluation(evaluations?.[0] ?? null)
         latestAiResult = (evaluations?.[0]?.ai_result as Record<string, unknown> | null) ?? null
     } catch (err) {
-        // RLS or table access may fail — gracefully degrade
         console.error('Error fetching exercise evaluations:', err)
     }
 
@@ -238,28 +247,9 @@ export default async function ExercisePage({ params }: PageProps) {
     const passingScore = exerciseConfig?.passing_score ?? 70
 
     // Count today's submissions for daily attempt tracking
-    let dailyAttemptsUsed = 0
+    const dailyAttemptsUsed = dailyAttemptsRes.count ?? 0
     const maxDailyAttempts = exerciseConfig?.max_daily_attempts ?? 5
-    const isConversation = exercise.exercise_type === 'real_time_conversation'
     const conversationConfig = parseConversationConfig(exercise.exercise_config)
-    if (exercise.exercise_type === 'audio_evaluation' || isConversation) {
-        try {
-            const todayStart = new Date()
-            todayStart.setUTCHours(0, 0, 0, 0)
-            const { count } = await supabase
-                .from('exercise_media_submissions')
-                .select('id', { count: 'exact', head: true })
-                .eq('exercise_id', parseInt(exerciseId))
-                .eq('user_id', userId)
-                .eq('tenant_id', tenantId)
-                // Same table, two engines: a live session is `conversation`, a recording `audio`.
-                .eq('media_type', isConversation ? 'conversation' : 'audio')
-                .gte('created_at', todayStart.toISOString())
-            dailyAttemptsUsed = count ?? 0
-        } catch {
-            // Gracefully degrade if query fails
-        }
-    }
 
     const files: Record<string, string> = {}
     exerciseFiles?.forEach((file) => {

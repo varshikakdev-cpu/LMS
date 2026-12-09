@@ -5409,6 +5409,139 @@ export type Database = {
           },
         ]
       }
+      online_meetings: {
+        Row: {
+          admin_notes: string | null
+          course_id: number | null
+          created_at: string
+          description: string | null
+          duration_minutes: number
+          host_user_id: string
+          id: string
+          meeting_type: string
+          meeting_url: string | null
+          provider: string
+          requested_by: string | null
+          room_code: string
+          scheduled_at: string
+          status: string
+          target_user_id: string | null
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          course_id?: number | null
+          created_at?: string
+          description?: string | null
+          duration_minutes?: number
+          host_user_id: string
+          id?: string
+          meeting_type: string
+          meeting_url?: string | null
+          provider?: string
+          requested_by?: string | null
+          room_code: string
+          scheduled_at: string
+          status?: string
+          target_user_id?: string | null
+          tenant_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          course_id?: number | null
+          created_at?: string
+          description?: string | null
+          duration_minutes?: number
+          host_user_id?: string
+          id?: string
+          meeting_type?: string
+          meeting_url?: string | null
+          provider?: string
+          requested_by?: string | null
+          room_code?: string
+          scheduled_at?: string
+          status?: string
+          target_user_id?: string | null
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "online_meetings_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["course_id"]
+          },
+          {
+            foreignKeyName: "online_meetings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lesson_notes: {
+        Row: {
+          content: string
+          course_id: number
+          created_at: string
+          id: string
+          lesson_id: number
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content?: string
+          course_id: number
+          created_at?: string
+          id?: string
+          lesson_id: number
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          course_id?: number
+          created_at?: string
+          id?: string
+          lesson_id?: number
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_notes_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["course_id"]
+          },
+          {
+            foreignKeyName: "lesson_notes_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_notes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lesson_views: {
         Row: {
           id: number
@@ -7306,6 +7439,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          banner_url: string | null
           bio: string | null
           created_at: string | null
           currency_id: number | null
@@ -7322,6 +7456,7 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
+          banner_url?: string | null
           bio?: string | null
           created_at?: string | null
           currency_id?: number | null
@@ -7338,6 +7473,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          banner_url?: string | null
           bio?: string | null
           created_at?: string | null
           currency_id?: number | null

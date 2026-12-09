@@ -21,8 +21,8 @@ CREATE INDEX IF NOT EXISTS idx_exams_course_status ON public.exams(course_id, st
 -- 3. Create question_banks table
 CREATE TABLE IF NOT EXISTS public.question_banks (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    tenant_id TEXT NOT NULL,
-    course_id BIGINT REFERENCES public.courses(id) ON DELETE CASCADE,
+    tenant_id UUID NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+    course_id BIGINT REFERENCES public.courses(course_id) ON DELETE CASCADE,
     title TEXT NOT NULL,
     description TEXT,
     created_by UUID NOT NULL,
@@ -36,7 +36,7 @@ CREATE INDEX IF NOT EXISTS idx_question_banks_tenant_course ON public.question_b
 CREATE TABLE IF NOT EXISTS public.question_bank_items (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     bank_id UUID NOT NULL REFERENCES public.question_banks(id) ON DELETE CASCADE,
-    tenant_id TEXT NOT NULL,
+    tenant_id UUID NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
     question_text TEXT NOT NULL,
     question_type TEXT NOT NULL CHECK (question_type IN ('true_false', 'multiple_choice', 'multi_select', 'short_answer', 'free_text')),
     points_possible INTEGER NOT NULL DEFAULT 10 CHECK (points_possible >= 0),
@@ -54,7 +54,7 @@ CREATE INDEX IF NOT EXISTS idx_question_bank_items_bank ON public.question_bank_
 -- 5. Create authoritative exam_attempts table
 CREATE TABLE IF NOT EXISTS public.exam_attempts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    tenant_id TEXT NOT NULL,
+    tenant_id UUID NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
     exam_id INTEGER NOT NULL REFERENCES public.exams(exam_id) ON DELETE CASCADE,
     student_id UUID NOT NULL,
     attempt_number INTEGER NOT NULL DEFAULT 1,
@@ -87,18 +87,18 @@ CREATE POLICY "question_banks_staff_select"
 ON public.question_banks FOR SELECT TO authenticated
 USING (
     tenant_id = public.get_tenant_id()
-    AND public.get_tenant_role() IN ('teacher', 'admin', 'owner')
+    AND public.get_tenant_role() IN ('teacher', 'admin')
 );
 
 CREATE POLICY "question_banks_staff_all"
 ON public.question_banks FOR ALL TO authenticated
 USING (
     tenant_id = public.get_tenant_id()
-    AND public.get_tenant_role() IN ('teacher', 'admin', 'owner')
+    AND public.get_tenant_role() IN ('teacher', 'admin')
 )
 WITH CHECK (
     tenant_id = public.get_tenant_id()
-    AND public.get_tenant_role() IN ('teacher', 'admin', 'owner')
+    AND public.get_tenant_role() IN ('teacher', 'admin')
 );
 
 -- Question Bank Items RLS (Staff only - prevents answer key leaks)
@@ -106,18 +106,18 @@ CREATE POLICY "question_bank_items_staff_select"
 ON public.question_bank_items FOR SELECT TO authenticated
 USING (
     tenant_id = public.get_tenant_id()
-    AND public.get_tenant_role() IN ('teacher', 'admin', 'owner')
+    AND public.get_tenant_role() IN ('teacher', 'admin')
 );
 
 CREATE POLICY "question_bank_items_staff_all"
 ON public.question_bank_items FOR ALL TO authenticated
 USING (
     tenant_id = public.get_tenant_id()
-    AND public.get_tenant_role() IN ('teacher', 'admin', 'owner')
+    AND public.get_tenant_role() IN ('teacher', 'admin')
 )
 WITH CHECK (
     tenant_id = public.get_tenant_id()
-    AND public.get_tenant_role() IN ('teacher', 'admin', 'owner')
+    AND public.get_tenant_role() IN ('teacher', 'admin')
 );
 
 -- Exam Attempts RLS
@@ -128,7 +128,7 @@ USING (
     tenant_id = public.get_tenant_id()
     AND (
         student_id = auth.uid()
-        OR public.get_tenant_role() IN ('teacher', 'admin', 'owner')
+        OR public.get_tenant_role() IN ('teacher', 'admin')
     )
 );
 
@@ -147,13 +147,13 @@ USING (
     tenant_id = public.get_tenant_id()
     AND (
         (student_id = auth.uid() AND status = 'in_progress')
-        OR public.get_tenant_role() IN ('teacher', 'admin', 'owner')
+        OR public.get_tenant_role() IN ('teacher', 'admin')
     )
 )
 WITH CHECK (
     tenant_id = public.get_tenant_id()
     AND (
         student_id = auth.uid()
-        OR public.get_tenant_role() IN ('teacher', 'admin', 'owner')
+        OR public.get_tenant_role() IN ('teacher', 'admin')
     )
 );

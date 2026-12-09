@@ -38,28 +38,24 @@ export default async function UserDetailPage({ params }: PageProps) {
 
   const tenantId = await getCurrentTenantId()
 
-  // Verify user belongs to this tenant
-  const { data: membership } = await supabase
-    .from('tenant_users')
-    .select('role, status, ban_reason')
-    .eq('user_id', userId)
-    .eq('tenant_id', tenantId)
-    // A banned member stays reachable (#892) — this page is where the ban is lifted.
-    .in('status', ['active', 'banned'])
-    .single()
+  // Verify user belongs to this tenant & fetch profile in parallel
+  const [{ data: membership }, { data: profile }] = await Promise.all([
+    supabase
+      .from('tenant_users')
+      .select('role, status, ban_reason')
+      .eq('user_id', userId)
+      .eq('tenant_id', tenantId)
+      // A banned member stays reachable (#892) — this page is where the ban is lifted.
+      .in('status', ['active', 'banned'])
+      .single(),
+    supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single(),
+  ])
 
-  if (!membership) {
-    notFound()
-  }
-
-  // Fetch user profile
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', userId)
-    .single()
-
-  if (!profile) {
+  if (!membership || !profile) {
     notFound()
   }
 
@@ -68,7 +64,9 @@ export default async function UserDetailPage({ params }: PageProps) {
   // Parallelize 3 independent queries (all need userId + tenantId)
   const [{ data: enrollments }, { data: transactions }, { data: recentActivity }] = await Promise.all([
     supabase.from('enrollments').select(`
-      *,
+      enrollment_id,
+      enrollment_date,
+      status,
       course:courses (
         course_id,
         title,
@@ -76,22 +74,23 @@ export default async function UserDetailPage({ params }: PageProps) {
       )
     `)
       .eq('user_id', userId).eq('tenant_id', tenantId)
-      .order('enrolled_at', { ascending: false }),
+      .order('enrollment_date', { ascending: false }),
     supabase.from('transactions').select('*')
       .eq('user_id', userId).eq('tenant_id', tenantId)
       .order('transaction_date', { ascending: false }).limit(10),
     supabase.from('lesson_completions').select(`
       completed_at,
-      lesson:lessons (
-        lesson_id,
+      lesson:lessons!inner (
+        id,
         title,
+        tenant_id,
         course:courses (
           course_id,
           title
         )
       )
     `)
-      .eq('user_id', userId).eq('tenant_id', tenantId)
+      .eq('user_id', userId).eq('lesson.tenant_id', tenantId)
       .order('completed_at', { ascending: false }).limit(10),
   ])
 
@@ -270,9 +269,11 @@ export default async function UserDetailPage({ params }: PageProps) {
                       >
                         <div>
                           <p className="font-medium">{enrollment.course?.title}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {t('enrolled', { date: format(new Date(enrollment.enrolled_at), 'P', { locale: dateLocale }) })}
-                          </p>
+                          {enrollment.enrollment_date && (
+                            <p className="text-sm text-muted-foreground">
+                              {t('enrolled', { date: format(new Date(enrollment.enrollment_date), 'P', { locale: dateLocale }) })}
+                            </p>
+                          )}
                         </div>
                         <Badge
                           variant={enrollment.status === 'active' ? 'default' : 'secondary'}

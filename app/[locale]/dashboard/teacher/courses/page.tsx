@@ -1,4 +1,5 @@
 import { ContentListExplorer } from '@/components/teacher/content-list-explorer'
+import { CourseDeleteButton } from '@/components/teacher/course-delete-button'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -149,6 +150,11 @@ export default async function TeacherCoursesPage() {
                                                 {t('preview')}
                                             </Button>
                                         </Link>
+                                        <CourseDeleteButton
+                                            courseId={course.course_id}
+                                            courseTitle={course.title}
+                                            variant="icon"
+                                        />
                                     </div>
                                 </CardContent>
                             </Card>

@@ -22,9 +22,10 @@ import { getCourseEnrollmentCount, archiveCourse, deleteCourse } from '@/app/act
 interface CourseDeleteButtonProps {
   courseId: number
   courseTitle: string
+  variant?: 'default' | 'icon'
 }
 
-export function CourseDeleteButton({ courseId, courseTitle }: CourseDeleteButtonProps) {
+export function CourseDeleteButton({ courseId, courseTitle, variant = 'default' }: CourseDeleteButtonProps) {
   const router = useRouter()
   const t = useTranslations('dashboard.teacher.courseDelete')
   const [open, setOpen] = useState(false)
@@ -48,6 +49,7 @@ export function CourseDeleteButton({ courseId, courseTitle }: CourseDeleteButton
         toast.success(t('archiveSuccess'))
         setOpen(false)
         router.push('/dashboard/teacher/courses')
+        router.refresh()
       } catch (err) {
         toast.error(err instanceof Error && err.message ? err.message : t('archiveError'))
       }
@@ -68,6 +70,7 @@ export function CourseDeleteButton({ courseId, courseTitle }: CourseDeleteButton
         }
         setOpen(false)
         router.push('/dashboard/teacher/courses')
+        router.refresh()
       } catch (err) {
         toast.error(err instanceof Error && err.message ? err.message : t('deleteError'))
       }
@@ -78,10 +81,27 @@ export function CourseDeleteButton({ courseId, courseTitle }: CourseDeleteButton
 
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
-      <AlertDialogTrigger render={<Button variant="destructive" size="sm" />}>
-        <IconTrash className="mr-2 h-4 w-4" />
-        {t('triggerButton')}
-      </AlertDialogTrigger>
+      <AlertDialogTrigger
+        render={
+          variant === 'icon' ? (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('triggerButton')}
+              title={t('triggerButton')}
+              className="shrink-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+              data-testid={`delete-course-${courseId}`}
+            >
+              <IconTrash className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button variant="destructive" size="sm">
+              <IconTrash className="mr-2 h-4 w-4" />
+              {t('triggerButton')}
+            </Button>
+          )
+        }
+      />
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>

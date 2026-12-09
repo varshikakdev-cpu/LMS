@@ -154,71 +154,54 @@ export default async function StudentBillingPage() {
   const supabase = await createClient()
   const t = await getTranslations('dashboard.student.billing')
 
-  // ── 1. Transactions ─────────────────────────────────────────────────────────
-  const { data: rawTransactions } = await supabase
-    .from('transactions')
-    .select('transaction_id, amount, currency, transaction_date, status, payment_provider, product_id, plan_id, provider_subscription_id, provider_metadata')
-    .eq('user_id', userId)
-    .eq('tenant_id', tenantId)
-    .order('transaction_date', { ascending: false })
+  // ── 1-3. Fetch transactions, subscriptions, and payment requests in parallel ──
+  const [{ data: rawTransactions }, { data: rawSubs }, { data: rawRequests }] = await Promise.all([
+    supabase
+      .from('transactions')
+      .select('transaction_id, amount, currency, transaction_date, status, payment_provider, product_id, plan_id, provider_subscription_id, provider_metadata')
+      .eq('user_id', userId)
+      .eq('tenant_id', tenantId)
+      .order('transaction_date', { ascending: false }),
+    supabase
+      .from('subscriptions')
+      .select('subscription_id, subscription_status, current_period_end, end_date, cancel_at_period_end, plan_id, payment_provider, provider_subscription_id, provider_metadata')
+      .eq('user_id', userId)
+      .eq('tenant_id', tenantId)
+      .order('created', { ascending: false }),
+    supabase
+      .from('payment_requests')
+      .select('request_id, status, payment_amount, payment_currency, invoice_number, created_at, product_id')
+      .eq('user_id', userId)
+      .eq('tenant_id', tenantId)
+      .order('created_at', { ascending: false }),
+  ])
 
   const transactions: Transaction[] = (rawTransactions ?? []) as Transaction[]
+  const subscriptions: Subscription[] = (rawSubs ?? []) as Subscription[]
+  const paymentRequests: PaymentRequest[] = (rawRequests ?? []) as PaymentRequest[]
 
-  // Resolve product / plan names
-  const productIds = [...new Set(transactions.filter((tx) => tx.product_id).map((tx) => tx.product_id!))]
-  const planIds = [...new Set(transactions.filter((tx) => tx.plan_id).map((tx) => tx.plan_id!))]
+  // Resolve all referenced product and plan names (plus active plan price) in one parallel round
+  const productIds = [...new Set([
+    ...transactions.filter((tx) => tx.product_id).map((tx) => tx.product_id!),
+    ...paymentRequests.filter((r) => r.product_id).map((r) => r.product_id!),
+  ])]
+  const planIds = [...new Set([
+    ...transactions.filter((tx) => tx.plan_id).map((tx) => tx.plan_id!),
+    ...subscriptions.map((s) => s.plan_id).filter(Boolean),
+  ])]
 
   const [productsRes, plansRes] = await Promise.all([
     productIds.length > 0
       ? supabase.from('products').select('product_id, name').in('product_id', productIds)
       : Promise.resolve({ data: [] }),
     planIds.length > 0
-      ? supabase.from('plans').select('plan_id, plan_name').in('plan_id', planIds)
+      ? supabase.from('plans').select('plan_id, plan_name, price').in('plan_id', planIds)
       : Promise.resolve({ data: [] }),
   ])
 
   const productMap = new Map((productsRes.data ?? []).map((p: ProductNameRow) => [p.product_id, p.name as string]))
-  const planMap = new Map((plansRes.data ?? []).map((p: PlanNameRow) => [p.plan_id, p.plan_name as string]))
-
-  // ── 2. Subscriptions ────────────────────────────────────────────────────────
-  const { data: rawSubs } = await supabase
-    .from('subscriptions')
-    .select('subscription_id, subscription_status, current_period_end, end_date, cancel_at_period_end, plan_id, payment_provider, provider_subscription_id, provider_metadata')
-    .eq('user_id', userId)
-    .eq('tenant_id', tenantId)
-    .order('created', { ascending: false })
-
-  const subscriptions: Subscription[] = (rawSubs ?? []) as Subscription[]
-
-  // Collect extra plan ids from subscriptions not already in planMap
-  const subPlanIds = [...new Set(subscriptions.map((s) => s.plan_id).filter((id) => !planMap.has(id)))]
-  if (subPlanIds.length > 0) {
-    const { data: extraPlans } = await supabase
-      .from('plans')
-      .select('plan_id, plan_name')
-      .in('plan_id', subPlanIds)
-    ;(extraPlans ?? []).forEach((p: PlanNameRow) => planMap.set(p.plan_id, p.plan_name))
-  }
-
-  // ── 3. Payment Requests (offline/manual) ────────────────────────────────────
-  const { data: rawRequests } = await supabase
-    .from('payment_requests')
-    .select('request_id, status, payment_amount, payment_currency, invoice_number, created_at, product_id')
-    .eq('user_id', userId)
-    .eq('tenant_id', tenantId)
-    .order('created_at', { ascending: false })
-
-  const paymentRequests: PaymentRequest[] = (rawRequests ?? []) as PaymentRequest[]
-
-  // Resolve product names for payment_requests not already in productMap
-  const prProductIds = [...new Set(paymentRequests.filter((r) => r.product_id && !productMap.has(r.product_id)).map((r) => r.product_id!))]
-  if (prProductIds.length > 0) {
-    const { data: prProducts } = await supabase
-      .from('products')
-      .select('product_id, name')
-      .in('product_id', prProductIds)
-    ;(prProducts ?? []).forEach((p: ProductNameRow) => productMap.set(p.product_id, p.name))
-  }
+  const planRows = (plansRes.data ?? []) as Array<PlanNameRow & { price?: number | null }>
+  const planMap = new Map(planRows.map((p) => [p.plan_id, p.plan_name as string]))
 
   // Derived
   const activeSubscription = subscriptions.find((s) =>
@@ -236,9 +219,10 @@ export default async function StudentBillingPage() {
     && (pendingRenewal || (!insufficientFunds && Date.parse(activeSubscription?.current_period_end ?? activeSubscription?.end_date ?? '') <= new Date().getTime()))
   const solanaDevnet = /devnet/i.test(process.env.SOLANA_RPC_URL ?? '')
   const lastPaidRenewal = transactions.find((tx) => tx.payment_provider === 'solana_subs' && tx.provider_subscription_id === activeSubscription?.provider_subscription_id && tx.status === 'successful' && tx.provider_metadata?.kind === 'renewal')
-  const { data: activePlan } = activeSubscription
-    ? await supabase.from('plans').select('price').eq('plan_id', activeSubscription.plan_id).maybeSingle()
-    : { data: null }
+  const matchedActivePlan = activeSubscription
+    ? planRows.find((p) => p.plan_id === activeSubscription.plan_id) ?? null
+    : null
+  const activePlan = matchedActivePlan ? { price: matchedActivePlan.price } : null
 
 
   // ── Plan-change (switch) support ────────────────────────────────────────────

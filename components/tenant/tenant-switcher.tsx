@@ -38,7 +38,17 @@ export function TenantSwitcher({ tenants }: { tenants: TenantOption[] }) {
     // Force session refresh to get new JWT claims with updated tenant_id
     await supabase.auth.refreshSession()
 
-    // Navigate to new subdomain
+    // Navigate to new subdomain using the active local origin (.localhost / .lvh.me) or configured production domain
+    const { protocol, hostname, port } = window.location
+    const portSuffix = port ? `:${port}` : ''
+    if (hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '127.0.0.1') {
+      window.location.assign(`${protocol}//${slug}.localhost${portSuffix}/dashboard`)
+      return
+    }
+    if (hostname === 'lvh.me' || hostname.endsWith('.lvh.me')) {
+      window.location.assign(`${protocol}//${slug}.lvh.me${portSuffix}/dashboard`)
+      return
+    }
     const platformDomain = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || 'lmsplatform.com'
     window.location.assign(`https://${slug}.${platformDomain}/dashboard`)
   }
@@ -50,13 +60,13 @@ export function TenantSwitcher({ tenants }: { tenants: TenantOption[] }) {
       >
         <School className="h-4 w-4" />
         <span className="hidden sm:inline max-w-[120px] truncate">
-          {currentTenant?.name || 'Select School'}
+          {currentTenant?.name || 'Select Organization'}
         </span>
         <ChevronsUpDown className="h-3 w-3 opacity-50" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Your Schools</DropdownMenuLabel>
+          <DropdownMenuLabel>Your Organizations</DropdownMenuLabel>
           {tenants.map((t) => (
             <DropdownMenuItem
               key={t.id}
@@ -72,7 +82,7 @@ export function TenantSwitcher({ tenants }: { tenants: TenantOption[] }) {
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => window.location.href = '/create-school'}>
           <Plus className="mr-2 h-4 w-4" />
-          Create New School
+          Create New Organization
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

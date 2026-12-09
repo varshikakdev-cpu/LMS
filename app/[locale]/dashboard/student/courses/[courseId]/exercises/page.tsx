@@ -25,36 +25,36 @@ export default async function ExercisesListPage({ params }: PageProps) {
     // Entitlement gate (#509) — this list exposes every exercise in the course.
     await requireCourseAccess(supabase, userId, parseInt(courseId))
 
-    // Fetch course title separately for breadcrumb reliability
-    const { data: courseData } = await supabase
-        .from('courses')
-        .select('title')
-        .eq('course_id', parseInt(courseId))
-        .eq('tenant_id', tenantId)
-        .single()
+    // Fetch course title and published exercises concurrently
+    const [{ data: courseData }, { data: exercises, error }] = await Promise.all([
+        supabase
+            .from('courses')
+            .select('title')
+            .eq('course_id', parseInt(courseId))
+            .eq('tenant_id', tenantId)
+            .single(),
+        supabase
+            .from('exercises')
+            .select(`
+            id,
+            title,
+            description,
+            exercise_type,
+            difficulty_level,
+            time_limit,
+            is_challengeable,
+            courses(title),
+            exercise_completions(id),
+            exercise_messages(id)
+        `)
+            .eq('course_id', parseInt(courseId))
+            .eq('status', 'published')
+            .eq('tenant_id', tenantId)
+            .eq('exercise_completions.user_id', userId)
+            .eq('exercise_messages.user_id', userId),
+    ])
 
     if (!courseData) notFound()
-
-    // Fetch exercises with completion status and message counts
-    const { data: exercises, error } = await supabase
-        .from('exercises')
-        .select(`
-        id,
-        title,
-        description,
-        exercise_type,
-        difficulty_level,
-        time_limit,
-        is_challengeable,
-        courses(title),
-        exercise_completions(id),
-        exercise_messages(id)
-    `)
-        .eq('course_id', parseInt(courseId))
-        .eq('status', 'published')
-        .eq('tenant_id', tenantId)
-        .eq('exercise_completions.user_id', userId)
-        .eq('exercise_messages.user_id', userId)
 
     if (error) {
         console.error('Error fetching exercises:', error)

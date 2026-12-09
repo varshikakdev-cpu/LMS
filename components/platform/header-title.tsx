@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 const SECTION_KEYS: Record<string, string> = {
   '': 'overview',
   tenants: 'schools',
+  marketplace: 'marketplace',
   revenue: 'revenue',
   payouts: 'payouts',
   billing: 'paymentRequests',
@@ -22,10 +23,16 @@ const SECTION_KEYS: Record<string, string> = {
  */
 export function PlatformHeaderTitle() {
   const t = useTranslations('platform.sidebar')
+  const tNav = useTranslations('userNav')
   const pathname = usePathname()
   const afterPlatform = pathname.replace(/^\/(en|es)/, '').replace(/^\/platform\/?/, '')
   const section = afterPlatform.split('/')[0] ?? ''
-  const label = t(SECTION_KEYS[section] ?? 'brand')
+  const label =
+    section === 'profile'
+      ? tNav('profile')
+      : section === 'settings'
+        ? tNav('settings')
+        : t(SECTION_KEYS[section] ?? 'brand')
   return (
     <span className="text-sm font-medium" aria-current="page">
       {label}

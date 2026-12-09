@@ -18,13 +18,34 @@ function isPrivateOrDynamicPath(pathname) {
   )
 }
 
+function isLocalDevHost(hostname) {
+  return (
+    hostname === 'localhost' ||
+    hostname.endsWith('.localhost') ||
+    hostname === '127.0.0.1' ||
+    hostname === 'lvh.me' ||
+    hostname.endsWith('.lvh.me')
+  )
+}
+
 self.addEventListener('install', (event) => {
+  if (isLocalDevHost(self.location.hostname)) {
+    // Take over immediately in local dev so stale cached chunks are purged.
+    event.waitUntil(self.skipWaiting())
+    return
+  }
   event.waitUntil(
     caches.open(CACHE_VERSION).then((cache) => cache.addAll(PRECACHE_URLS)).catch(() => undefined)
   )
 })
 
 self.addEventListener('activate', (event) => {
+  if (isLocalDevHost(self.location.hostname)) {
+    event.waitUntil(
+      caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key)))).then(() => self.clients.claim())
+    )
+    return
+  }
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
@@ -74,7 +95,11 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Only cache immutable Next.js static bundles and public icons
+  // Only cache immutable Next.js static bundles and public icons in non-dev environments.
+  // Next dev reuses unhashed /_next/static/chunks/* URLs across edits, so caching them
+  // causes stale client bundles and React hydration mismatches.
+  if (isLocalDevHost(url.hostname)) return
+
   const isStaticAsset =
     url.pathname.startsWith('/_next/static/') ||
     url.pathname === '/icon.svg' ||

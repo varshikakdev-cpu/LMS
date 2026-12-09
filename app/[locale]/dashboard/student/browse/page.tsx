@@ -1,7 +1,9 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { BrowseCourseCard } from '@/components/student/browse-course-card'
+import { RecommendedToolsShelf } from '@/components/referrals/recommended-tools-shelf'
 import { CourseSearchBar } from '@/components/shared/course-search-bar'
 import { Button } from '@/components/ui/button'
 import { PageShell, PageHeader } from '@/components/dashboard/page-shell'
@@ -190,6 +192,10 @@ export default async function BrowseCoursesPage({
           </div>
         </>
       )}
+
+      <Suspense fallback={null}>
+        <RecommendedToolsShelf tenantId={tenantId} className="pt-4" />
+      </Suspense>
     </PageShell>
   )
 }

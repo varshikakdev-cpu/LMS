@@ -14,7 +14,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { Eye, EyeOff, Shield } from 'lucide-react'
@@ -25,6 +25,7 @@ import {
   InputGroupButton,
 } from '@/components/ui/input-group'
 import { getSafeNextPath } from '@/lib/auth/safe-next-path'
+import { resolveLoginIdentifier, resolvePostLoginDestination } from '@/app/actions/auth-redirect'
 import { useAnalytics } from '@/lib/analytics/client'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/events'
 import { toAuthFailureCode } from '@/lib/analytics/auth-failure-codes'
@@ -34,6 +35,7 @@ interface LoginFormProps extends React.ComponentPropsWithoutRef<'div'> {
 }
 
 export function LoginForm({ className, tenantId, ...props }: LoginFormProps) {
+  const locale = useLocale()
   const t = useTranslations('auth.login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -61,8 +63,9 @@ export function LoginForm({ className, tenantId, ...props }: LoginFormProps) {
       // tokens and stops the loop, giving signInWithPassword a clean slate.
       await supabase.auth.signOut({ scope: 'local' })
 
+      const loginEmail = await resolveLoginIdentifier(email)
       const { error } = await supabase.auth.signInWithPassword({
-        email,
+        email: loginEmail,
         password,
       })
       if (error) throw error
@@ -106,7 +109,42 @@ export function LoginForm({ className, tenantId, ...props }: LoginFormProps) {
       if (nextPath) {
         router.push(nextPath)
       } else {
-        router.push(`/dashboard/${userRole}`)
+        const dest = await resolvePostLoginDestination(tenantId, userRole)
+        const { protocol, hostname, port } = window.location
+        const portSuffix = port ? `:${port}` : ''
+        const platformDomain = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN
+
+        if (dest.isPlatformRoot) {
+          if (hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '127.0.0.1') {
+            const rootOrigin = `${protocol}//localhost${portSuffix}`
+            if (dest.handoffToken) {
+              window.location.href = `${rootOrigin}/${locale}/auth/confirm?token_hash=${encodeURIComponent(dest.handoffToken)}&type=magiclink&next=${encodeURIComponent(`/${locale}${dest.path}`)}`
+            } else {
+              window.location.href = `${rootOrigin}/${locale}${dest.path}`
+            }
+          } else if (platformDomain && platformDomain !== 'localhost') {
+            const targetDomain = platformDomain.includes(':') ? platformDomain : `${platformDomain}${portSuffix}`
+            window.location.href = `${protocol}//${targetDomain}/${locale}${dest.path}`
+          } else {
+            router.push(dest.path)
+          }
+        } else if (dest.schoolSlug) {
+          if (hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '127.0.0.1') {
+            const targetOrigin = `${protocol}//${dest.schoolSlug}.localhost${portSuffix}`
+            if (dest.handoffToken) {
+              window.location.href = `${targetOrigin}/${locale}/auth/confirm?token_hash=${encodeURIComponent(dest.handoffToken)}&type=magiclink&next=${encodeURIComponent(dest.path)}`
+            } else {
+              window.location.href = `${targetOrigin}/${locale}${dest.path}`
+            }
+          } else if (platformDomain && platformDomain !== 'localhost') {
+            const targetDomain = platformDomain.includes(':') ? platformDomain : `${platformDomain}${portSuffix}`
+            window.location.href = `${protocol}//${dest.schoolSlug}.${targetDomain}/${locale}${dest.path}`
+          } else {
+            router.push(dest.path)
+          }
+        } else {
+          router.push(dest.path)
+        }
       }
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : t('common.error')
@@ -227,8 +265,9 @@ export function LoginForm({ className, tenantId, ...props }: LoginFormProps) {
                 <Input
                   id="email"
                   data-testid="login-email"
-                  type="email"
-                  placeholder="m@example.com"
+                  type="text"
+                  autoComplete="username"
+                  placeholder="Email or username"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}

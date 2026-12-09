@@ -159,7 +159,7 @@ export default async function PlatformOverviewPage() {
       tone: 'danger',
       icon: IconClockPause,
       count: pastDue.length,
-      title: pastDue.length === 1 ? 'school past due' : 'schools past due',
+      title: pastDue.length === 1 ? 'organization past due' : 'organizations past due',
       description:
         urgent > 0
           ? `${urgent} downgrade${urgent === 1 ? 's' : ''} to free within 3 days unless payment lands.`
@@ -210,13 +210,13 @@ export default async function PlatformOverviewPage() {
       value: usd(mrr),
       detail:
         (stats.mrr_waived ?? 0) > 0
-          ? `Paying schools only · ${usd(stats.mrr_waived ?? 0)}/mo given free to comped & internal`
-          : 'Paying schools only, normalised to monthly',
+          ? `Paying organizations only · ${usd(stats.mrr_waived ?? 0)}/mo given free to comped & internal`
+          : 'Paying organizations only, normalised to monthly',
       href: '/platform/revenue',
       testId: 'metric-monthly-recurring-revenue',
     },
     {
-      label: 'Active schools',
+      label: 'Active organizations',
       value: totalTenants,
       detail: schoolMixDetail,
       href: '/platform/tenants',
@@ -225,7 +225,7 @@ export default async function PlatformOverviewPage() {
     {
       label: 'Students',
       value: (stats.total_students ?? 0).toLocaleString('en-US'),
-      detail: 'Distinct student accounts, all schools',
+      detail: 'Distinct student accounts, all organizations',
       href: '/platform/tenants',
       testId: 'metric-total-students',
     },
@@ -249,7 +249,7 @@ export default async function PlatformOverviewPage() {
     <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-overview">
       <PlatformPageHeader
         title="Overview"
-        description="What needs you first, then the numbers. Everything here is live across every school."
+        description="What needs you first, then the numbers. Everything here is live across every organization."
       />
 
       {/* ── Needs attention ─────────────────────────────────────────────── */}
@@ -268,7 +268,7 @@ export default async function PlatformOverviewPage() {
             <div>
               <p className="font-medium">All clear</p>
               <p className="text-xs text-muted-foreground">
-                No payments to confirm, no school past due, every paid plan purchasable.
+                No payments to confirm, no organization past due, every paid plan purchasable.
               </p>
             </div>
           </div>
@@ -322,13 +322,13 @@ export default async function PlatformOverviewPage() {
       <StatStrip stats={metrics} className="mb-8" data-testid="platform-metrics" />
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        {/* ── Recent schools ───────────────────────────────────────────── */}
+        {/* ── Recent organizations ──────────────────────────────────────── */}
         <PlatformSection
-          title="Recent schools"
+          title="Recent organizations"
           description="Newest sign-ups first."
           action={
             <Link href="/platform/tenants" className="text-primary hover:underline underline-offset-4">
-              All schools
+              All organizations
             </Link>
           }
           data-testid="recent-tenants"
@@ -337,14 +337,14 @@ export default async function PlatformOverviewPage() {
             {recentRows.length === 0 ? (
               <PlatformEmptyState
                 icon={IconSchool}
-                title="No schools yet"
-                description="The first school someone creates will show up here."
+                title="No organizations yet"
+                description="The first organization someone creates will show up here."
               />
             ) : (
               <table className="w-full text-sm">
                 <thead className="border-b border-border">
                   <tr>
-                    <th className={TH}>School</th>
+                    <th className={TH}>Organization</th>
                     <th className={TH}>Plan</th>
                     <th className={TH}>Status</th>
                     <th className={TH_RIGHT}>Students</th>
@@ -396,12 +396,12 @@ export default async function PlatformOverviewPage() {
         {/* ── Plan mix ─────────────────────────────────────────────────── */}
         <PlatformSection
           title="Plan mix"
-          description={`Paying schools only (${stats.paying_tenants ?? totalTenants} of ${totalTenants}); comped and internal are counted above`}
+          description={`Paying organizations only (${stats.paying_tenants ?? totalTenants} of ${totalTenants}); comped and internal are counted above`}
           data-testid="plan-distribution"
         >
           <PlatformPanel className="px-5 py-4">
             {planRows.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No active schools yet.</p>
+              <p className="text-sm text-muted-foreground">No active organizations yet.</p>
             ) : (
               <ol className="space-y-3">
                 {planRows.map(([plan, count]) => {

@@ -136,7 +136,7 @@ export default async function VerificationPage({ params }: PageProps) {
     const isRevoked = !!certificate.revoked_at
     const isExpired = certificate.expires_at ? new Date(certificate.expires_at) < new Date() : false
     const cryptoCheck = await verifyCredentialAuthenticity(supabase, certificate.credential_json)
-    const isAuthentic = cryptoCheck.authentic
+    const isTampered = Boolean(cryptoCheck.proof) && !cryptoCheck.authentic
     const brand = await getSchoolBrand(certificate.tenant_id)
     const design = resolveCertificateDesign(certificate.certificate_templates?.design_settings, brand.outputs)
     const primaryColor = design.primary
@@ -200,7 +200,7 @@ export default async function VerificationPage({ params }: PageProps) {
                                 Certificate Expired
                             </span>
                         </div>
-                    ) : !isAuthentic ? (
+                    ) : isTampered ? (
                         <div className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-destructive/10 border border-destructive/30 mb-6">
                             <IconShieldX size={18} className="text-destructive" />
                             <span className="text-sm font-medium text-destructive tracking-wide">

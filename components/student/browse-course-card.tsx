@@ -135,9 +135,13 @@ function BrowseCardAction({
   switch (variant) {
     case 'enrolled':
       return (
-        <Link href={`/dashboard/student/courses/${courseId}`} className="w-full">
-          <Button className="w-full">{t('goCourse')}</Button>
-        </Link>
+        <Button
+          nativeButton={false}
+          render={<Link href={`/dashboard/student/courses/${courseId}`} />}
+          className="w-full"
+        >
+          {t('goCourse')}
+        </Button>
       )
     case 'enrollable':
       return (
@@ -151,21 +155,27 @@ function BrowseCardAction({
       )
     case 'not-in-plan':
       return (
-        <Link href="/pricing" className="w-full">
-          <Button variant="outline" className="w-full gap-2">
-            <IconLock className="w-4 h-4" />
-            {t('upgradePlan')}
-          </Button>
-        </Link>
+        <Button
+          nativeButton={false}
+          render={<Link href="/pricing" />}
+          variant="outline"
+          className="w-full gap-2"
+        >
+          <IconLock className="w-4 h-4" />
+          {t('upgradePlan')}
+        </Button>
       )
     case 'no-subscription':
       return (
-        <Link href="/pricing" className="w-full">
-          <Button variant="outline" className="w-full gap-2">
-            <IconLock className="w-4 h-4" />
-            {t('subscribeAccess')}
-          </Button>
-        </Link>
+        <Button
+          nativeButton={false}
+          render={<Link href="/pricing" />}
+          variant="outline"
+          className="w-full gap-2"
+        >
+          <IconLock className="w-4 h-4" />
+          {t('subscribeAccess')}
+        </Button>
       )
   }
 }

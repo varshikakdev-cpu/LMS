@@ -1,4 +1,5 @@
 import { subscriptionLifecycleApplies, normalizeBillingMode } from '@/lib/billing/billing-mode'
+import { Suspense } from 'react'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCurrentTenantId, getCurrentUserId } from '@/lib/supabase/tenant'
 import { redirect } from 'next/navigation'
@@ -23,6 +24,7 @@ import { DraftsNudge } from '@/components/admin/dashboard/drafts-nudge'
 import { PlanFooter } from '@/components/admin/dashboard/plan-footer'
 import { getInstitutionSeatUtilization } from '@/lib/institution/institution-service'
 import { SeatUtilizationWidget } from '@/components/institution/seat-utilization-widget'
+import { RecommendedToolsShelf } from '@/components/referrals/recommended-tools-shelf'
 
 const DAY_MS = 86_400_000
 /**
@@ -496,6 +498,10 @@ export default async function AdminDashboardPage({
         maxStudents={unlimitedByMode ? -1 : (planLimits?.max_students ?? -1)}
         lifecycleApplies={subscriptionLifecycleApplies(billingMode)}
       />
+
+      <Suspense fallback={null}>
+        <RecommendedToolsShelf tenantId={tenantId} />
+      </Suspense>
     </div>
   )
 }

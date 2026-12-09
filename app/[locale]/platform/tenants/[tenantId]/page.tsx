@@ -52,6 +52,7 @@ export default async function TenantDetailPage({
     { data: adminUsers },
     { data: subscription },
     { data: modeLog },
+    { data: emailSettings },
     siteUrl,
   ] = await Promise.all([
     adminClient
@@ -87,6 +88,11 @@ export default async function TenantDetailPage({
       .eq('tenant_id', tenantId)
       .order('created_at', { ascending: false })
       .limit(20),
+    adminClient
+      .from('tenant_settings')
+      .select('setting_key, setting_value')
+      .eq('tenant_id', tenantId)
+      .in('setting_key', ['contact_email', 'support_email']),
     getTenantSiteUrl(tenant.slug),
   ])
 
@@ -107,10 +113,28 @@ export default async function TenantDetailPage({
       ...(tenant.comped_by ? [tenant.comped_by as string] : []),
     ]),
   )
-  const { data: adminProfiles } = adminUserIds.length > 0
-    ? await adminClient.from('profiles').select('id, full_name').in('id', adminUserIds)
-    : { data: [] }
+  const [{ data: adminProfiles }, adminAuthUsers] = await Promise.all([
+    adminUserIds.length > 0
+      ? adminClient.from('profiles').select('id, full_name').in('id', adminUserIds)
+      : Promise.resolve({ data: [] as { id: string; full_name: string | null }[] }),
+    Promise.all(
+      (adminUsers || []).map(async (u) => {
+        const { data } = await adminClient.auth.admin.getUserById(u.user_id)
+        return [u.user_id, data?.user?.email ?? null] as const
+      }),
+    ),
+  ])
   const profileMap = (adminProfiles || []).reduce((acc, p) => ({ ...acc, [p.id]: p.full_name }), {} as Record<string, string>)
+  const adminEmailMap = Object.fromEntries(adminAuthUsers) as Record<string, string | null>
+
+  const orgSettingEmail = (key: 'contact_email' | 'support_email'): string | null => {
+    const row = (emailSettings || []).find((s) => s.setting_key === key)
+    const val = (row?.setting_value as { value?: unknown } | null)?.value
+    return typeof val === 'string' && val.trim() ? val.trim() : null
+  }
+  const contactEmail = orgSettingEmail('contact_email')
+  const supportEmail = orgSettingEmail('support_email')
+  const billingEmail = (tenant.billing_email as string | null)?.trim() || null
 
   const billingMode = normalizeBillingMode(tenant.billing_mode)
   const billingStatus = tenant.billing_status ?? 'active'
@@ -311,6 +335,24 @@ export default async function TenantDetailPage({
           </PlatformPanel>
         </PlatformSection>
 
+        {/* Organization Emails */}
+        <PlatformSection
+          title="Organization emails"
+          description="Billing, contact, and support addresses for this organization."
+          data-testid="tenant-emails"
+        >
+          <PlatformPanel className="px-5 py-4">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+              <dt className="text-muted-foreground">Billing email</dt>
+              <dd className="font-medium break-all">{billingEmail ?? '—'}</dd>
+              <dt className="text-muted-foreground">Contact email</dt>
+              <dd className="font-medium break-all">{contactEmail ?? '—'}</dd>
+              <dt className="text-muted-foreground">Support email</dt>
+              <dd className="font-medium break-all">{supportEmail ?? '—'}</dd>
+            </dl>
+          </PlatformPanel>
+        </PlatformSection>
+
         {/* Admin Users */}
         <PlatformSection
           title="Admins"
@@ -329,7 +371,12 @@ export default async function TenantDetailPage({
               <ul className="divide-y divide-border text-sm">
                 {adminUsers.map((u) => (
                   <li key={u.user_id} className="flex items-center justify-between gap-4 px-5 py-3">
-                    <span className="truncate font-medium">{profileMap[u.user_id] || 'Unnamed admin'}</span>
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{profileMap[u.user_id] || 'Unnamed admin'}</div>
+                      {adminEmailMap[u.user_id] && (
+                        <div className="truncate text-xs text-muted-foreground">{adminEmailMap[u.user_id]}</div>
+                      )}
+                    </div>
                     <span className="shrink-0 text-xs text-muted-foreground">
                       {u.joined_at ? <>Joined <RelativeTime value={u.joined_at} /></> : '—'}
                     </span>

@@ -32,6 +32,24 @@ export function PwaRegister() {
   useEffect(() => {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return
 
+    if (process.env.NODE_ENV !== 'production') {
+      // Dev mode serves mutable /_next/static/chunks/* URLs; unregister any
+      // stale SW and purge its cache so edits never hydrate against old chunks.
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((r) => {
+          void r.unregister()
+        })
+      }).catch(() => undefined)
+      if ('caches' in window) {
+        window.caches.keys().then((keys) => {
+          keys.filter((k) => k.startsWith('makt-static')).forEach((k) => {
+            void window.caches.delete(k)
+          })
+        }).catch(() => undefined)
+      }
+      return
+    }
+
     let active = true
     navigator.serviceWorker
       .register('/sw.js', { scope: '/' })

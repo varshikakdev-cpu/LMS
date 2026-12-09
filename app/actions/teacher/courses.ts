@@ -160,6 +160,7 @@ export async function createCourse(courseData: CourseFormData) {
       author_id: user.id,
       tenant_id: tenantId,
       status: courseData.status || 'draft',
+      require_sequential_completion: true,
       learning_objectives: sanitizeObjectives(courseData.learning_objectives),
       estimated_duration_minutes: sanitizeDuration(courseData.estimated_duration_minutes),
     })

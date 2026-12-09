@@ -1,8 +1,10 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, useSyncExternalStore } from "react"
 import { IconCircleCheck, IconFileText } from "@tabler/icons-react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
+
+const emptySubscribe = () => () => {}
 
 interface ExamSubmission {
   submission_id: number
@@ -17,12 +19,23 @@ interface RecentActivityProps {
 
 export function RecentActivity({ submissions }: RecentActivityProps) {
   const t = useTranslations('recentActivity')
+  const locale = useLocale()
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false)
 
-  const relativeFormatter = useMemo(() => new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }), [])
-  const dateFormatter = useMemo(() => new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }), [])
+  const ssrDateFormatter = useMemo(
+    () => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' }),
+    [locale]
+  )
+  const relativeFormatter = useMemo(() => new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }), [locale])
+  const dateFormatter = useMemo(
+    () => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }),
+    [locale]
+  )
 
   const getTimeAgo = (dateString: string) => {
     const date = new Date(dateString)
+    if (!mounted) return ssrDateFormatter.format(date)
+
     const now = new Date()
     const diffMs = now.getTime() - date.getTime()
     const diffMinutes = Math.floor(diffMs / (1000 * 60))

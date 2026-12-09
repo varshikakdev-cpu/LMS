@@ -3,7 +3,7 @@
 
 -- 1. Extend issuer_keys with tenant isolation and key lifecycle tracking
 ALTER TABLE public.issuer_keys
-  ADD COLUMN IF NOT EXISTS tenant_id TEXT REFERENCES public.schools(id) ON DELETE CASCADE,
+  ADD COLUMN IF NOT EXISTS tenant_id UUID REFERENCES public.tenants(id) ON DELETE CASCADE,
   ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'active' CHECK (status IN ('active', 'rotated', 'revoked')),
   ADD COLUMN IF NOT EXISTS rotated_at TIMESTAMPTZ;
 
@@ -21,7 +21,7 @@ CREATE INDEX IF NOT EXISTS idx_certificates_signing_key ON public.certificates(s
 CREATE TABLE IF NOT EXISTS public.credential_status_entries (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   certificate_id UUID NOT NULL REFERENCES public.certificates(certificate_id) ON DELETE CASCADE,
-  tenant_id TEXT REFERENCES public.schools(id) ON DELETE CASCADE,
+  tenant_id UUID REFERENCES public.tenants(id) ON DELETE CASCADE,
   status VARCHAR(50) NOT NULL DEFAULT 'valid' CHECK (status IN ('valid', 'suspended', 'revoked')),
   revocation_reason TEXT,
   revoked_at TIMESTAMPTZ,
@@ -39,7 +39,7 @@ CREATE INDEX IF NOT EXISTS idx_credential_status_status ON public.credential_sta
 CREATE TABLE IF NOT EXISTS public.credential_audit_events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   certificate_id UUID REFERENCES public.certificates(certificate_id) ON DELETE CASCADE,
-  tenant_id TEXT REFERENCES public.schools(id) ON DELETE CASCADE,
+  tenant_id UUID REFERENCES public.tenants(id) ON DELETE CASCADE,
   actor_id UUID REFERENCES public.profiles(id),
   event_type VARCHAR(50) NOT NULL CHECK (event_type IN ('issued', 'revoked', 'verified', 'key_rotated', 'tamper_detected')),
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -69,10 +69,11 @@ CREATE POLICY "staff_manage_credential_status" ON public.credential_status_entri
   FOR ALL TO authenticated
   USING (
     EXISTS (
-      SELECT 1 FROM public.school_memberships sm
-      WHERE sm.school_id = credential_status_entries.tenant_id
-        AND sm.user_id = auth.uid()
-        AND sm.role IN ('owner', 'admin', 'instructor')
+      SELECT 1 FROM public.tenant_users tu
+      WHERE tu.tenant_id = credential_status_entries.tenant_id
+        AND tu.user_id = auth.uid()
+        AND tu.status = 'active'
+        AND tu.role::text IN ('admin', 'teacher')
     )
   );
 
@@ -82,10 +83,11 @@ CREATE POLICY "staff_view_credential_audit" ON public.credential_audit_events
   FOR SELECT TO authenticated
   USING (
     EXISTS (
-      SELECT 1 FROM public.school_memberships sm
-      WHERE sm.school_id = credential_audit_events.tenant_id
-        AND sm.user_id = auth.uid()
-        AND sm.role IN ('owner', 'admin', 'instructor')
+      SELECT 1 FROM public.tenant_users tu
+      WHERE tu.tenant_id = credential_audit_events.tenant_id
+        AND tu.user_id = auth.uid()
+        AND tu.status = 'active'
+        AND tu.role::text IN ('admin', 'teacher')
     )
   );
 
@@ -94,10 +96,11 @@ CREATE POLICY "service_record_credential_audit" ON public.credential_audit_event
   FOR INSERT TO authenticated
   WITH CHECK (
     EXISTS (
-      SELECT 1 FROM public.school_memberships sm
-      WHERE sm.school_id = credential_audit_events.tenant_id
-        AND sm.user_id = auth.uid()
-        AND sm.role IN ('owner', 'admin', 'instructor')
+      SELECT 1 FROM public.tenant_users tu
+      WHERE tu.tenant_id = credential_audit_events.tenant_id
+        AND tu.user_id = auth.uid()
+        AND tu.status = 'active'
+        AND tu.role::text IN ('admin', 'teacher')
     )
   );
 
@@ -108,10 +111,11 @@ CREATE POLICY "tenant_staff_view_issuer_keys" ON public.issuer_keys
   USING (
     tenant_id IS NULL OR
     EXISTS (
-      SELECT 1 FROM public.school_memberships sm
-      WHERE sm.school_id = issuer_keys.tenant_id
-        AND sm.user_id = auth.uid()
-        AND sm.role IN ('owner', 'admin', 'instructor')
+      SELECT 1 FROM public.tenant_users tu
+      WHERE tu.tenant_id = issuer_keys.tenant_id
+        AND tu.user_id = auth.uid()
+        AND tu.status = 'active'
+        AND tu.role::text IN ('admin', 'teacher')
     )
   );
 
@@ -120,9 +124,10 @@ CREATE POLICY "tenant_staff_manage_issuer_keys" ON public.issuer_keys
   FOR ALL TO authenticated
   USING (
     EXISTS (
-      SELECT 1 FROM public.school_memberships sm
-      WHERE sm.school_id = issuer_keys.tenant_id
-        AND sm.user_id = auth.uid()
-        AND sm.role IN ('owner', 'admin')
+      SELECT 1 FROM public.tenant_users tu
+      WHERE tu.tenant_id = issuer_keys.tenant_id
+        AND tu.user_id = auth.uid()
+        AND tu.status = 'active'
+        AND tu.role::text = 'admin'
     )
   );

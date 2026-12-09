@@ -4,7 +4,10 @@ import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { IconBarbell, IconPlayerPlay, IconFileText } from '@tabler/icons-react'
+import { IconBarbell, IconPlayerPlay, IconFileText, IconVideo, IconCalendarEvent } from '@tabler/icons-react'
+import { LessonNotesHeaderTrigger, LessonNotesProvider } from '@/components/student/lesson-notes-popup'
+import { getCourseStudyNotes } from '@/app/actions/student/lesson-notes'
+import { listStudentMeetings } from '@/app/actions/online-meetings'
 import { LessonExplorer, type StudentLesson, type StudentModuleSection } from '@/components/student/lesson-explorer'
 import { CourseReviews, type Review } from '@/components/student/course-reviews'
 import dynamic from 'next/dynamic'
@@ -51,7 +54,7 @@ export default async function CourseOverviewPage({ params }: PageProps) {
   // the entitlement gate below still runs for every course that exists.
   const { data: course, error } = await supabase
     .from('courses')
-    .select('course_id, title, description, thumbnail_url, author_id')
+    .select('course_id, title, description, thumbnail_url, author_id, require_sequential_completion')
     .eq('course_id', numericCourseId)
     .eq('tenant_id', tenantId)
     .maybeSingle()
@@ -81,6 +84,8 @@ export default async function CourseOverviewPage({ params }: PageProps) {
     { data: tutorConfig },
     { data: reviewsData },
     communityEntry,
+    initialCourseNotes,
+    courseMeetings,
   ] = await Promise.all([
     course.author_id
       ? supabase.from('profiles').select('full_name, avatar_url').eq('id', course.author_id).single()
@@ -142,6 +147,8 @@ export default async function CourseOverviewPage({ params }: PageProps) {
     // #868: after the access gate above, so only a viewer who can open the
     // course feed ever gets a link to it.
     loadCourseCommunityEntry({ tenantId, viewerId: userId, courseId: numericCourseId }),
+    getCourseStudyNotes(numericCourseId),
+    listStudentMeetings(numericCourseId),
   ])
 
   const authorProfile = authorData
@@ -157,6 +164,7 @@ export default async function CourseOverviewPage({ params }: PageProps) {
     modules: ((courseModules || []) as unknown) as CourseModule[],
     lessons: (lessons || []) as ProgressionLesson[],
     completedLessonIds,
+    requireSequentialCourse: course.require_sequential_completion === true,
     lastViewedLessonId,
   })
 
@@ -243,7 +251,12 @@ export default async function CourseOverviewPage({ params }: PageProps) {
     }
   })
 
-  return (
+  const noteLesson = targetLesson || lessons?.[0] || null
+  const activeCourseMeets = courseMeetings.filter(
+    (m) => m.status === 'live' || m.status === 'scheduled'
+  )
+
+  const pageBody = (
     <PageShell variant="wide">
       <PageHeader
         back={{ href: '/dashboard/student', label: t('backToLearning') }}
@@ -260,6 +273,7 @@ export default async function CourseOverviewPage({ params }: PageProps) {
         }
         actions={
           <>
+            {noteLesson && <LessonNotesHeaderTrigger />}
             {exerciseCount > 0 && (
               <Link href={`/dashboard/student/courses/${courseId}/exercises`}>
                 <Button size="sm" variant="outline" className="gap-2">
@@ -334,6 +348,39 @@ export default async function CourseOverviewPage({ params }: PageProps) {
         </CardContent>
       </Card>
 
+      {activeCourseMeets.length > 0 && (
+        <Card className="border-primary/20 bg-primary/[0.03]" data-testid="course-online-meets-card">
+          <CardContent className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <IconVideo className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold">
+                  {activeCourseMeets[0].status === 'live' ? 'Live Online Meet in Progress' : 'Upcoming Online Meet'}
+                </p>
+                <p className="text-sm font-medium text-foreground mt-0.5">{activeCourseMeets[0].title}</p>
+                <p className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
+                  <IconCalendarEvent className="h-3.5 w-3.5" />
+                  {new Date(activeCourseMeets[0].scheduledAt).toLocaleString()} · {activeCourseMeets[0].durationMinutes} min
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Link href={`/dashboard/meetings/${activeCourseMeets[0].id}`}>
+                <Button size="sm" className="gap-1.5">
+                  <IconVideo className="h-4 w-4" />
+                  Join Meet
+                </Button>
+              </Link>
+              <Link href="/dashboard/student/meetings">
+                <Button size="sm" variant="outline">All Meets</Button>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       <section className="space-y-4">
         <h2 className="text-lg font-semibold tracking-tight">{t('curriculum')}</h2>
         <LessonExplorer lessons={lessonItems} modules={moduleSections} courseId={courseId} />
@@ -349,4 +396,20 @@ export default async function CourseOverviewPage({ params }: PageProps) {
       />
     </PageShell>
   )
+
+  if (noteLesson) {
+    return (
+      <LessonNotesProvider
+        courseId={numericCourseId}
+        lessonId={noteLesson.id}
+        lessonTitle={noteLesson.title || ''}
+        lessonSequence={noteLesson.sequence ?? 1}
+        initialNotes={initialCourseNotes}
+      >
+        {pageBody}
+      </LessonNotesProvider>
+    )
+  }
+
+  return pageBody
 }

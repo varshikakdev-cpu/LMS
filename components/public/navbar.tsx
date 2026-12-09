@@ -10,6 +10,7 @@ import { NavbarTenantSwitcher } from "@/components/tenant/navbar-tenant-switcher
 import type { HeaderSettings } from "@/lib/landing-pages/types";
 import type { TenantOption } from "@/components/tenant/navbar-tenant-switcher";
 import { getCurrentUserId } from '@/lib/supabase/tenant'
+import { isSuperAdmin } from '@/lib/supabase/get-user-role'
 import { CartNavBadge } from "@/components/marketplace/cart-nav-badge";
 
 const DEFAULT_TENANT_ID = '00000000-0000-0000-0000-000000000001'
@@ -19,48 +20,54 @@ interface NavbarProps {
 }
 
 export async function Navbar({ headerSettings }: NavbarProps = {}) {
-    const supabase = await createClient();
-    const userId = await getCurrentUserId()
-    const t = await getTranslations('navbar');
-    const tenant = await getCurrentTenant();
+    const [userId, t, tenant] = await Promise.all([
+        getCurrentUserId(),
+        getTranslations('navbar'),
+        getCurrentTenant(),
+    ]);
 
     const isMainPlatform = !tenant || tenant.id === DEFAULT_TENANT_ID
 
-    // Load branding overrides from tenant_settings. `setting_value` is jsonb, so
-    // the stored shape is only a claim until it is read — anything that is not a
-    // string is dropped rather than rendered.
+    // Run branding & user-tenant lookups in parallel and skip queries that
+    // aren't used on the root domain or for super admins.
+    const [brandingRes, superAdmin] = await Promise.all([
+        !isMainPlatform && tenant
+            ? (await createClient())
+                .from('tenant_settings')
+                .select('setting_key, setting_value')
+                .eq('tenant_id', tenant.id)
+                .in('setting_key', ['site_name', 'logo_url'])
+            : Promise.resolve({ data: null }),
+        userId ? isSuperAdmin() : Promise.resolve(false),
+    ]);
+
     let brandingOverrides: Record<string, string | undefined> = {};
-    if (tenant) {
-        const { data: tsData } = await supabase
-            .from('tenant_settings')
-            .select('setting_key, setting_value')
-            .eq('tenant_id', tenant.id)
-            .in('setting_key', ['site_name', 'logo_url']);
-        if (tsData) {
-            brandingOverrides = tsData.reduce<Record<string, string | undefined>>((acc, s) => {
-                const stored = (s.setting_value as { value?: unknown } | null)?.value;
-                if (typeof stored === 'string' && stored.trim()) acc[s.setting_key] = stored;
-                return acc;
-            }, {});
-        }
+    if (brandingRes.data) {
+        brandingOverrides = brandingRes.data.reduce<Record<string, string | undefined>>((acc, s) => {
+            const stored = (s.setting_value as { value?: unknown } | null)?.value;
+            if (typeof stored === 'string' && stored.trim()) acc[s.setting_key] = stored;
+            return acc;
+        }, {});
     }
 
-    // Get user's tenants for the switcher
     let userTenants: TenantOption[] = [];
-    if (userId) {
+    const isSA = superAdmin;
+    if (userId && !isSA) {
+        const supabase = await createClient();
         const { data } = await supabase
             .from('tenant_users')
             .select('role, tenant:tenants(id, slug, name)')
             .eq('user_id', userId)
             .eq('status', 'active');
         userTenants = (data ?? []).flatMap((tu) => {
-            // PostgREST types an embedded to-one relation as possibly-array.
             const row = Array.isArray(tu.tenant) ? tu.tenant[0] : tu.tenant;
             return row ? [{ id: row.id, slug: row.slug, name: row.name, role: tu.role }] : [];
         });
     }
 
-    const brandName = brandingOverrides.site_name || tenant?.name || APP_NAME;
+    const brandName = isMainPlatform
+        ? APP_NAME
+        : (brandingOverrides.site_name || tenant?.name || APP_NAME);
     const logoUrl = brandingOverrides.logo_url || tenant?.logo_url;
     const platformLogo = '/brand/logo-mark.svg';
 
@@ -86,7 +93,7 @@ export async function Navbar({ headerSettings }: NavbarProps = {}) {
                         </span>
                     </Link>
 
-                    {userTenants.length > 1 && (
+                    {!isSA && userTenants.length > 1 && (
                         <NavbarTenantSwitcher tenants={userTenants} />
                     )}
                 </div>
@@ -98,7 +105,7 @@ export async function Navbar({ headerSettings }: NavbarProps = {}) {
                             <Link href="/courses" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                                 {t('courses')}
                             </Link>
-                            <Link href="/#features" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+                            <Link href="/features" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                                 {t('features')}
                             </Link>
                             <Link href="/platform-pricing" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
@@ -134,7 +141,7 @@ export async function Navbar({ headerSettings }: NavbarProps = {}) {
                     {(headerSettings?.showLanguageSwitcher !== false) && <LanguageSwitcher />}
 
                     {userId ? (
-                        <Button nativeButton={false} variant="outline" render={<Link href="/dashboard/student" />}>
+                        <Button nativeButton={false} variant="outline" render={<Link href={isSA ? "/platform" : "/dashboard"} />}>
                             {t('dashboard')}
                         </Button>
                     ) : (

@@ -1,5 +1,6 @@
 'use client'
 
+import { IconLoader2 } from '@tabler/icons-react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,6 +20,7 @@ interface ConfirmDialogProps {
   confirmText?: string
   cancelText?: string
   variant?: 'default' | 'destructive'
+  loading?: boolean
   onConfirm: () => void
 }
 
@@ -30,6 +32,7 @@ export function ConfirmDialog({
   confirmText = 'Confirm',
   cancelText = 'Cancel',
   variant = 'default',
+  loading = false,
   onConfirm
 }: ConfirmDialogProps) {
   return (
@@ -40,11 +43,13 @@ export function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{cancelText}</AlertDialogCancel>
+          <AlertDialogCancel disabled={loading}>{cancelText}</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
+            disabled={loading}
             className={variant === 'destructive' ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90' : ''}
           >
+            {loading && <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />}
             {confirmText}
           </AlertDialogAction>
         </AlertDialogFooter>

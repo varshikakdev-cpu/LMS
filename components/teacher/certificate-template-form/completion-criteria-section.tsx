@@ -23,6 +23,53 @@ export function CompletionCriteriaSection() {
             </div>
 
             <div className="space-y-5 pl-[42px]">
+                {/* Quick Real-Time Restriction Presets */}
+                <div className="space-y-2">
+                    <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        Restriction Presets (Enforced in Real Time)
+                    </Label>
+                    <div className="flex flex-wrap gap-2">
+                        {[
+                            { label: 'Strict (100% + 70% Exam)', pct: 100, score: 70, allExams: true },
+                            { label: 'Standard (80% + 60% Exam)', pct: 80, score: 60, allExams: true },
+                            { label: 'Completion Only (100%)', pct: 100, score: 0, allExams: false },
+                        ].map((preset) => {
+                            const active =
+                                formData.min_lesson_completion_pct === preset.pct &&
+                                formData.min_exam_pass_score === preset.score &&
+                                formData.requires_all_exams === preset.allExams
+                            return (
+                                <button
+                                    key={preset.label}
+                                    type="button"
+                                    onClick={() =>
+                                        setFormData((prev) => ({
+                                            ...prev,
+                                            min_lesson_completion_pct: preset.pct,
+                                            min_exam_pass_score: preset.score,
+                                            requires_all_exams: preset.allExams,
+                                        }))
+                                    }
+                                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                                        active
+                                            ? 'border-primary bg-primary/10 text-primary'
+                                            : 'border-border bg-background text-muted-foreground hover:bg-muted/50'
+                                    }`}
+                                >
+                                    {preset.label}
+                                </button>
+                            )
+                        })}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                        Active rule: Students must complete <strong className="text-foreground">{formData.min_lesson_completion_pct}%</strong> of lessons
+                        {formData.min_exam_pass_score > 0
+                            ? <> and score at least <strong className="text-foreground">{formData.min_exam_pass_score}%</strong> on {formData.requires_all_exams ? 'all exams' : 'the exam average'}</>
+                            : ' (no minimum exam score required)'}{' '}
+                        before a certificate can be issued.
+                    </p>
+                </div>
+
                 {/* Min lesson completion */}
                 <div className="space-y-3">
                     <div className="flex items-center justify-between">

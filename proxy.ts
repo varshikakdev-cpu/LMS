@@ -12,7 +12,13 @@ import { locales, defaultLocale } from './i18n'
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!
 
+const SUPER_ADMIN_TTL_MS = 30_000
+const superAdminCache = new Map<string, { isSA: boolean; expiresAt: number }>()
+
 async function checkSuperAdmin(userId: string): Promise<boolean> {
+  const cached = superAdminCache.get(userId)
+  if (cached && cached.expiresAt > Date.now()) return cached.isSA
+
   try {
     const res = await fetch(
       `${SUPABASE_URL}/rest/v1/super_admins?user_id=eq.${userId}&select=user_id&limit=1`,
@@ -26,7 +32,9 @@ async function checkSuperAdmin(userId: string): Promise<boolean> {
     )
     if (!res.ok) return false
     const rows = await res.json()
-    return Array.isArray(rows) && rows.length > 0
+    const isSA = Array.isArray(rows) && rows.length > 0
+    superAdminCache.set(userId, { isSA, expiresAt: Date.now() + SUPER_ADMIN_TTL_MS })
+    return isSA
   } catch {
     return false
   }
@@ -87,6 +95,16 @@ function getTenantSlugFromHost(host: string): string | null {
   // Check for subdomain pattern: slug.platform.com
   if (hostname.endsWith(`.${PLATFORM_DOMAIN}`)) {
     const slug = hostname.replace(`.${PLATFORM_DOMAIN}`, '')
+    if (slug && !slug.includes('.')) {
+      return slug
+    }
+  }
+
+  // In non-production dev, also support RFC 6761 `<slug>.localhost` subdomains
+  // (so browsers like Chrome/Phantom can preview tenants without third-party
+  // wildcard domains such as lvh.me or /etc/hosts modifications).
+  if (process.env.NODE_ENV !== 'production' && hostname.endsWith('.localhost')) {
+    const slug = hostname.slice(0, -'.localhost'.length)
     if (slug && !slug.includes('.')) {
       return slug
     }
@@ -309,7 +327,10 @@ export default async function proxy(request: NextRequest) {
       // publicRedirectUrl gives us the correct scheme + (dev) port from the
       // current request; we only swap the hostname to the bare platform domain.
       const platformUrl = publicRedirectUrl(request, '/')
-      platformUrl.hostname = (process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || request.headers.get('host') || 'localhost:3000').split(':')[0]
+      const currentHostname = (requestAuthority(request) || '').split(':')[0]
+      platformUrl.hostname = currentHostname.endsWith('.localhost')
+        ? 'localhost'
+        : (process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || request.headers.get('host') || 'localhost:3000').split(':')[0]
       return NextResponse.redirect(platformUrl)
     }
     tenantId = tenant.id
@@ -457,9 +478,21 @@ export default async function proxy(request: NextRequest) {
 
   // Auth Guards — public routes
   if (isPublicRoute) {
-    if (user && (normalizedPath.startsWith('/auth/login') || normalizedPath.startsWith('/auth/sign-up'))) {
-      const dashboardUrl = publicRedirectUrl(request, `/${locale}/dashboard/${userRole}`)
-      return NextResponse.redirect(dashboardUrl)
+    if (user && request.method === 'GET' && !request.headers.has('next-action') && (normalizedPath.startsWith('/auth/login') || normalizedPath.startsWith('/auth/sign-up'))) {
+      // Only auto-redirect to the dashboard when no explicit `redirectTo` (or `next`)
+      // query is present.  This allows login flows that specify a destination
+      // (e.g. /platform for Super Admins) to proceed through the login form
+      // instead of being bounced straight to /dashboard/<role>.
+      const hasRedirect = request.nextUrl.searchParams.has('redirectTo') || request.nextUrl.searchParams.has('next')
+      if (!hasRedirect) {
+        if (tenantId === DEFAULT_TENANT_ID && await checkSuperAdmin(user.id)) {
+          return NextResponse.redirect(publicRedirectUrl(request, `/${locale}/platform`))
+        }
+        const dashboardUrl = publicRedirectUrl(request, `/${locale}/dashboard/${userRole}`)
+        return NextResponse.redirect(dashboardUrl)
+      }
+      // Fall through — let the login page render so the user can authenticate
+      // and the client-side form will honour the redirectTo / next param.
     }
 
     // Copy ALL Set-Cookie headers from supabaseResponse to intlResponse.
@@ -503,15 +536,30 @@ export default async function proxy(request: NextRequest) {
     }
   )
 
-  // Check if user is a member of the current tenant and get their tenant role
-  if (!normalizedPath.startsWith('/join-school')) {
-    const { data: membership } = await supabase
-      .from('tenant_users')
-      .select('id, role')
-      .eq('user_id', user.id)
-      .eq('tenant_id', tenantId)
-      .eq('status', 'active')
-      .single()
+  const isDashboardPath = normalizedPath.startsWith('/dashboard')
+  const needsMembershipCheck = !normalizedPath.startsWith('/join-school') && !normalizedPath.startsWith('/platform')
+
+  // Run super-admin routing check and tenant_users membership query concurrently
+  // on /dashboard* requests instead of blocking sequentially.
+  const [isDashboardSuperAdmin, membershipRes] = await Promise.all([
+    isDashboardPath ? checkSuperAdmin(user.id) : Promise.resolve(false),
+    needsMembershipCheck
+      ? supabase
+          .from('tenant_users')
+          .select('id, role')
+          .eq('user_id', user.id)
+          .eq('tenant_id', tenantId)
+          .eq('status', 'active')
+          .single()
+      : Promise.resolve({ data: null }),
+  ])
+
+  if (isDashboardSuperAdmin) {
+    return NextResponse.redirect(publicRedirectUrl(request, `/${locale}/platform`))
+  }
+
+  if (needsMembershipCheck) {
+    const membership = membershipRes.data
 
     if (!membership) {
       const joinUrl = publicRedirectUrl(request, `/${locale}/join-school`)
@@ -595,6 +643,7 @@ export default async function proxy(request: NextRequest) {
   if (user) {
     finalResponse.headers.set('x-user-id', user.id)
     finalResponse.headers.set('x-middleware-request-x-user-id', user.id)
+    finalResponse.headers.set('x-middleware-request-x-user-role', userRole)
   }
 
   return finalResponse

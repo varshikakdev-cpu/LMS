@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 
 import { createClient } from '@/lib/supabase/client'
 
-export const useCurrentUserName = () => {
+export const useCurrentUserName = (enabled = true) => {
   const [name, setName] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!enabled) return
+
     const fetchProfileName = async () => {
       const { data, error } = await createClient().auth.getSession()
       if (error) {
@@ -16,7 +18,7 @@ export const useCurrentUserName = () => {
     }
 
     fetchProfileName()
-  }, [])
+  }, [enabled])
 
   return name || '?'
 }

@@ -28,6 +28,7 @@ export async function setTenantBillingMode(input: {
   comped_until?: string | null
   fee_percent_override?: number | string | null
   reason?: string | null
+  celebrateOffer?: boolean
 }) {
   const superAdminId = await verifySuperAdmin()
 
@@ -52,6 +53,13 @@ export async function setTenantBillingMode(input: {
 
   const untilChanged =
     (tenant.comped_until ? new Date(tenant.comped_until).toISOString() : null) !== v.comped_until
+  const noticeUpdate =
+    input.celebrateOffer === false
+      ? { offer_popup_dismissed: true }
+      : currentMode !== v.mode || untilChanged || input.celebrateOffer === true
+        ? {}
+        : undefined
+
   const update =
     v.mode === 'paid'
       ? {
@@ -71,7 +79,7 @@ export async function setTenantBillingMode(input: {
           comped_by: superAdminId,
           comped_at: nowIso,
           fee_percent_override: v.fee_percent_override,
-          ...(currentMode !== v.mode || untilChanged ? { comped_notice_sent: {} } : {}),
+          ...(noticeUpdate !== undefined ? { comped_notice_sent: noticeUpdate } : {}),
           updated_at: nowIso,
         }
 
@@ -81,5 +89,6 @@ export async function setTenantBillingMode(input: {
   await reconcileAccessCutoffSafely(adminClient, input.tenantId)
 
   revalidatePath('/platform/tenants')
+  revalidatePath('/dashboard/admin')
   return { success: true }
 }

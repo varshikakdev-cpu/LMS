@@ -1,5 +1,5 @@
 import { withSlug } from '@/lib/slug'
-import type { ComponentProps } from 'react'
+import { Suspense, type ComponentProps } from 'react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getTranslations } from 'next-intl/server'
@@ -47,8 +47,7 @@ async function getData(userId: string, tenantId: string) {
           title,
           description,
           thumbnail_url,
-          lessons (id, title, lesson_completions(id, user_id)),
-          exams (exam_id, title, exam_date)
+          lessons (id, lesson_completions(id, user_id))
         )
       `)
       .eq('user_id', userId)
@@ -69,13 +68,13 @@ async function getData(userId: string, tenantId: string) {
     supabase
       .from('exams')
       .select(`
-        exam_id, title, exam_date,
+        exam_id, title, exam_date, course_id,
         course:courses(title)
       `)
       .eq('tenant_id', tenantId)
       .gte('exam_date', new Date().toISOString())
       .order('exam_date', { ascending: true })
-      .limit(5),
+      .limit(20),
 
     supabase
       .from('subscriptions')
@@ -117,15 +116,18 @@ async function getData(userId: string, tenantId: string) {
     courses,
     examSubmissions: examSubmissions.data || [],
     lessonCompletions: lessonCompletions.data || [],
-    upcomingExams: (upcomingExams.data || []) as unknown as ComponentProps<typeof UpcomingExams>['exams'],
+    // Scope upcoming exams to courses the student can actually access (#BUG-FIX:
+    // was showing every exam in the tenant regardless of enrollment).
+    upcomingExams: ((upcomingExams.data || []) as unknown as (ComponentProps<typeof UpcomingExams>['exams'][number] & { course_id?: number })[])
+      .filter((e) => e.course_id == null || accessibleCourseIds.has(e.course_id))
+      .slice(0, 5) as ComponentProps<typeof UpcomingExams>['exams'],
     hasActiveSubscription: (activeSubscription.data?.length ?? 0) > 0,
     planName: (activeSubscription.data?.[0]?.plan as { plan_name?: string } | null | undefined)?.plan_name || null,
   }
 }
 
 export default async function StudentDashboard() {
-  const tenantId = await getCurrentTenantId()
-  const user = await getSessionUser()
+  const [tenantId, user] = await Promise.all([getCurrentTenantId(), getSessionUser()])
   if (!user) {
     redirect('/auth/login')
   }
@@ -165,7 +167,9 @@ export default async function StudentDashboard() {
         </div>
 
         {/* Flashcards due for review (#849) — hidden when none are */}
-        <DueReviewsBanner userId={user.id} tenantId={tenantId} />
+        <Suspense>
+          <DueReviewsBanner userId={user.id} tenantId={tenantId} />
+        </Suspense>
 
         {/* Inline stats — compact, not card-based */}
         {data.courses.length > 0 && (
@@ -222,7 +226,9 @@ export default async function StudentDashboard() {
             )}
 
             {/* "Your challenges" (F2) — hidden when the school has them off or there are none */}
-            <StudentRetosCard tenantId={tenantId} userId={user.id} />
+            <Suspense>
+              <StudentRetosCard tenantId={tenantId} userId={user.id} />
+            </Suspense>
 
             {/* Empty State — no courses at all */}
             {data.courses.length === 0 && (

@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import type { User } from "@supabase/supabase-js"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -21,19 +21,32 @@ import { openFeedbackDialog } from "@/lib/sentry/feedback"
 
 interface UserNavProps {
   user: User | null
+  role?: 'student' | 'teacher' | 'admin' | null
+  displayName?: string | null
+  profileHref?: string
+  settingsHref?: string
 }
 
-export function UserNav({ user }: UserNavProps) {
+export function UserNav({
+  user,
+  role,
+  displayName,
+  profileHref = "/dashboard/profile",
+  settingsHref = "/dashboard/settings",
+}: UserNavProps) {
+  const locale = useLocale()
   const t = useTranslations('userNav')
-  const currentName = user?.user_metadata?.full_name || user?.email || "User"
+  const currentName = displayName?.trim() || user?.user_metadata?.full_name || user?.email || "User"
   const logout = useLogout()
+  const localizedProfileHref = profileHref.startsWith(`/${locale}/`) ? profileHref : `/${locale}${profileHref}`
+  const localizedSettingsHref = settingsHref.startsWith(`/${locale}/`) ? settingsHref : `/${locale}${settingsHref}`
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
           <Button data-testid="user-nav-trigger" variant="ghost" className="relative h-8 w-8 rounded-full border border-border/50 overflow-hidden transition-colors">
-            <CurrentUserAvatar />
+            <CurrentUserAvatar name={currentName} />
           </Button>
         }
       />
@@ -52,11 +65,11 @@ export function UserNav({ user }: UserNavProps) {
           <DropdownMenuSeparator />
         </DropdownMenuGroup>
         <DropdownMenuGroup>
-          <DropdownMenuItem className="rounded-lg mx-1 cursor-pointer gap-2 focus:bg-accent text-muted-foreground focus:text-accent-foreground" render={<Link href="/dashboard/profile" />}>
+          <DropdownMenuItem className="rounded-lg mx-1 cursor-pointer gap-2 focus:bg-accent text-muted-foreground focus:text-accent-foreground" render={<Link href={localizedProfileHref} />}>
             <IconUser className="h-4 w-4" />
             <span>{t('profile')}</span>
           </DropdownMenuItem>
-          <DropdownMenuItem className="rounded-lg mx-1 cursor-pointer gap-2 focus:bg-accent text-muted-foreground focus:text-accent-foreground" render={<Link href="/dashboard/settings" />}>
+          <DropdownMenuItem className="rounded-lg mx-1 cursor-pointer gap-2 focus:bg-accent text-muted-foreground focus:text-accent-foreground" render={<Link href={localizedSettingsHref} />}>
             <IconSettings className="h-4 w-4" />
             <span>{t('settings')}</span>
           </DropdownMenuItem>
@@ -86,10 +99,14 @@ export function UserNav({ user }: UserNavProps) {
             app/[locale]/dashboard/layout.tsx. These two breakpoints are a pair —
             whenever the header hides the card, this has to show it, or the
             streak and coins become unreachable between 768px and 1023px. */}
-        <DropdownMenuSeparator className="flex lg:hidden" />
-        <DropdownMenuGroup className="flex lg:hidden p-2">
-          <GamificationHeaderCard />
-        </DropdownMenuGroup>
+        {role === 'student' && (
+          <>
+            <DropdownMenuSeparator className="flex lg:hidden" />
+            <DropdownMenuGroup className="flex lg:hidden p-2">
+              <GamificationHeaderCard />
+            </DropdownMenuGroup>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

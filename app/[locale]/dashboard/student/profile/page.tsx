@@ -54,10 +54,8 @@ async function getProfileData(userId: string, tenantId: string) {
     const supabase = createAdminClient()
     const profileClient = await createClient()
 
-    // Access is decided by entitlements; enrollments only carry progress.
-    const accessibleCourseIds = [...(await fetchAccessibleCourseIds(supabase, userId, tenantId))]
-
-    const [profileRes, subscriptionRes, transactionsRes, certificatesRes, enrollmentsRes] = await Promise.all([
+    const [accessibleCourseIds, profileRes, subscriptionRes, transactionsRes, certificatesRes, enrollmentsRes] = await Promise.all([
+        fetchAccessibleCourseIds(supabase, userId, tenantId),
         profileClient
             .from('profiles')
             .select('*')
@@ -102,9 +100,8 @@ async function getProfileData(userId: string, tenantId: string) {
             .eq('user_id', userId)
             .eq('tenant_id', tenantId)
             .eq('status', 'active')
-            .in('course_id', accessibleCourseIds.length > 0 ? accessibleCourseIds : [-1])
             .order('enrollment_date', { ascending: false })
-            .limit(6),
+            .limit(20),
     ])
 
     // user_roles references auth.users, not profiles; embedding it makes the
@@ -113,8 +110,10 @@ async function getProfileData(userId: string, tenantId: string) {
         throw new Error('Unable to load your profile')
     }
 
-    // Enrich enrolled courses with basic data + progress
-    const enrollmentRows = enrollmentsRes.data || []
+    // Enrich enrolled courses with basic data + progress (filtered by live entitlements)
+    const enrollmentRows = (enrollmentsRes.data || [])
+        .filter((e) => accessibleCourseIds.has(e.course_id))
+        .slice(0, 6)
     const courseIds = enrollmentRows.map(e => e.course_id)
 
     let enrolledCourses: EnrolledCourse[] = []

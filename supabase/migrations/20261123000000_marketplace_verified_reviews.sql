@@ -32,7 +32,7 @@ END $$;
 -- 2. Create review_edit_history table
 CREATE TABLE IF NOT EXISTS public.review_edit_history (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  review_id bigint NOT NULL REFERENCES public.reviews(id) ON DELETE CASCADE,
+  review_id integer NOT NULL REFERENCES public.reviews(review_id) ON DELETE CASCADE,
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   previous_rating integer NOT NULL CHECK (previous_rating >= 1 AND previous_rating <= 5),
   previous_text text,
@@ -47,7 +47,7 @@ CREATE INDEX IF NOT EXISTS idx_review_edit_history_user_id ON public.review_edit
 -- 3. Create review_abuse_reports table
 CREATE TABLE IF NOT EXISTS public.review_abuse_reports (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  review_id bigint NOT NULL REFERENCES public.reviews(id) ON DELETE CASCADE,
+  review_id integer NOT NULL REFERENCES public.reviews(review_id) ON DELETE CASCADE,
   reporter_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   reason text NOT NULL CHECK (reason IN ('spam', 'offensive', 'fake', 'harassment', 'off_topic', 'other')),
   details text,
@@ -65,7 +65,7 @@ CREATE INDEX IF NOT EXISTS idx_review_abuse_reports_status ON public.review_abus
 -- 4. Create review_moderation_logs table
 CREATE TABLE IF NOT EXISTS public.review_moderation_logs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  review_id bigint NOT NULL REFERENCES public.reviews(id) ON DELETE CASCADE,
+  review_id integer NOT NULL REFERENCES public.reviews(review_id) ON DELETE CASCADE,
   moderator_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   action text NOT NULL CHECK (action IN ('flag', 'hide', 'restore', 'remove', 'dismiss_report', 'reinstate')),
   reason text NOT NULL,
@@ -79,7 +79,7 @@ CREATE INDEX IF NOT EXISTS idx_review_moderation_logs_created_at ON public.revie
 
 -- 5. Create course_rating_aggregates table
 CREATE TABLE IF NOT EXISTS public.course_rating_aggregates (
-  course_id bigint PRIMARY KEY REFERENCES public.courses(id) ON DELETE CASCADE,
+  course_id bigint PRIMARY KEY REFERENCES public.courses(course_id) ON DELETE CASCADE,
   total_reviews integer NOT NULL DEFAULT 0 CHECK (total_reviews >= 0),
   average_rating numeric(3, 2) NOT NULL DEFAULT 0.00 CHECK (average_rating >= 0 AND average_rating <= 5),
   star_1_count integer NOT NULL DEFAULT 0 CHECK (star_1_count >= 0),
@@ -227,7 +227,7 @@ BEGIN
     -- Fetch course author and tenant
     SELECT author_id, tenant_id INTO v_course_author_id, v_course_tenant_id
     FROM public.courses
-    WHERE id = NEW.entity_id;
+    WHERE course_id = NEW.entity_id;
 
     IF NOT FOUND THEN
       RAISE EXCEPTION 'Invalid course: Course ID % does not exist.', NEW.entity_id;
@@ -243,7 +243,8 @@ BEGIN
       SELECT 1 FROM public.tenant_users
       WHERE tenant_id = v_course_tenant_id
         AND user_id = NEW.user_id
-        AND role IN ('admin', 'owner', 'teacher', 'instructor')
+        AND status = 'active'
+        AND role::text IN ('admin', 'teacher')
     ) THEN
       RAISE EXCEPTION 'Conflict of interest: Institutional staff and instructors cannot review courses from their own school.';
     END IF;
@@ -275,7 +276,7 @@ BEGIN
     WHERE o.buyer_id = NEW.user_id
       AND oi.course_id = NEW.entity_id
       AND o.status = 'completed'
-      AND o.payment_method <> 'simulated'
+      AND COALESCE(o.payment_provider, '') <> 'simulator'
     ORDER BY o.created_at DESC
     LIMIT 1;
 
@@ -315,10 +316,7 @@ CREATE POLICY "Public can view published reviews"
   USING (
     status = 'published'
     OR (auth.uid() IS NOT NULL AND auth.uid() = user_id)
-    OR EXISTS (
-      SELECT 1 FROM public.tenant_users
-      WHERE user_id = auth.uid() AND role IN ('super_admin', 'platform_moderator')
-    )
+    OR public.is_super_admin()
   );
 
 DROP POLICY IF EXISTS "Users can update own reviews" ON public.reviews;
@@ -334,10 +332,7 @@ CREATE POLICY "Users can view edit history of own reviews"
   TO authenticated
   USING (
     auth.uid() = user_id
-    OR EXISTS (
-      SELECT 1 FROM public.tenant_users
-      WHERE user_id = auth.uid() AND role IN ('super_admin', 'platform_moderator')
-    )
+    OR public.is_super_admin()
   );
 
 CREATE POLICY "Users can insert edit history for own reviews"
@@ -351,10 +346,7 @@ CREATE POLICY "Reporters can view own abuse reports"
   TO authenticated
   USING (
     auth.uid() = reporter_id
-    OR EXISTS (
-      SELECT 1 FROM public.tenant_users
-      WHERE user_id = auth.uid() AND role IN ('super_admin', 'platform_moderator')
-    )
+    OR public.is_super_admin()
   );
 
 CREATE POLICY "Authenticated users can submit abuse reports"
@@ -365,33 +357,18 @@ CREATE POLICY "Authenticated users can submit abuse reports"
 CREATE POLICY "Moderators can update abuse reports"
   ON public.review_abuse_reports FOR UPDATE
   TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM public.tenant_users
-      WHERE user_id = auth.uid() AND role IN ('super_admin', 'platform_moderator')
-    )
-  );
+  USING (public.is_super_admin());
 
 -- 9.4 public.review_moderation_logs Policies
 CREATE POLICY "Moderators can view moderation logs"
   ON public.review_moderation_logs FOR SELECT
   TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM public.tenant_users
-      WHERE user_id = auth.uid() AND role IN ('super_admin', 'platform_moderator')
-    )
-  );
+  USING (public.is_super_admin());
 
 CREATE POLICY "Moderators can insert moderation logs"
   ON public.review_moderation_logs FOR INSERT
   TO authenticated
-  WITH CHECK (
-    EXISTS (
-      SELECT 1 FROM public.tenant_users
-      WHERE user_id = auth.uid() AND role IN ('super_admin', 'platform_moderator')
-    )
-  );
+  WITH CHECK (public.is_super_admin());
 
 -- 9.5 public.course_rating_aggregates Policies
 CREATE POLICY "Public can view course rating aggregates"

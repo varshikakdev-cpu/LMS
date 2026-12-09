@@ -93,7 +93,7 @@ export default async function PlatformBillingHealthPage() {
     <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-billing-health">
       <PlatformPageHeader
         title="Billing health"
-        description="Schools that are past due or over their plan limits, with the countdown to automatic downgrade or access cutoff — and whether the plans themselves can be bought."
+        description="Organizations that are past due or over their plan limits, with the countdown to automatic downgrade or access cutoff — and whether the plans themselves can be bought."
       />
 
       {/*
@@ -322,7 +322,7 @@ export default async function PlatformBillingHealthPage() {
       <StatStrip stats={metrics} className="mb-8" data-testid="billing-health-metrics" />
 
       <PlatformSection
-        title="At-risk schools"
+        title="At-risk organizations"
         description="Red countdowns downgrade within 3 days; amber within a week."
         data-testid="billing-health-by-tenant"
       >
@@ -330,7 +330,7 @@ export default async function PlatformBillingHealthPage() {
           {atRisk.length === 0 ? (
             <PlatformEmptyState
               icon={IconCircleCheck}
-              title="No schools at risk"
+              title="No organizations at risk"
               description="Nobody is past due or over their plan limits."
               className="py-8"
             />
@@ -339,7 +339,7 @@ export default async function PlatformBillingHealthPage() {
               <table className="w-full text-sm">
                 <thead className="border-b border-border">
                   <tr>
-                    <th className={TH}>School</th>
+                    <th className={TH}>Organization</th>
                     <th className={TH}>Plan</th>
                     <th className={TH}>Reason</th>
                     <th className={TH}>Payment method</th>

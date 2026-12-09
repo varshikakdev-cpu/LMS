@@ -76,17 +76,26 @@ export default async function LandingPage() {
       }
 
       // Fallback: default school landing page
-      const { data: products } = await supabase
-        .from('products')
-        .select('product_id, name, description, price, currency, image')
-        .eq('tenant_id', tenantId)
-        .eq('status', 'active')
-        .order('created_at', { ascending: false })
-        .limit(9)
+      const [{ data: products }, { data: courses }] = await Promise.all([
+        supabase
+          .from('products')
+          .select('product_id, name, description, price, currency, image')
+          .eq('tenant_id', tenantId)
+          .eq('status', 'active')
+          .order('created_at', { ascending: false })
+          .limit(9),
+        supabase
+          .from('courses')
+          .select('course_id, title, description, thumbnail_url')
+          .eq('tenant_id', tenantId)
+          .eq('status', 'published')
+          .order('created_at', { ascending: false })
+          .limit(9),
+      ])
       return (
         <>
           <JsonLd data={orgStructuredData} />
-          <SchoolLandingPage tenant={tenant} products={products ?? []} />
+          <SchoolLandingPage tenant={tenant} products={products ?? []} courses={courses ?? []} />
         </>
       )
     }

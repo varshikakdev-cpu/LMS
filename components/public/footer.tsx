@@ -107,7 +107,20 @@ export async function Footer({ footerSettings }: FooterProps = {}) {
                         <h4 className="font-semibold text-foreground mb-4">{t('platform')}</h4>
                         <ul className="space-y-2 text-sm text-muted-foreground">
                             <li><Link href="/courses" className="hover:text-foreground transition-colors">{t('courses')}</Link></li>
-                            <li><Link href="/pricing" className="hover:text-foreground transition-colors">{t('pricing')}</Link></li>
+                            <li>
+                                <Link
+                                    href={!tenant || tenant.id === DEFAULT_TENANT_ID ? '/platform-pricing' : '/pricing'}
+                                    className="hover:text-foreground transition-colors"
+                                >
+                                    {t('pricing')}
+                                </Link>
+                            </li>
+                            {(!tenant || tenant.id === DEFAULT_TENANT_ID) && (
+                                <>
+                                    <li><Link href="/features" className="hover:text-foreground transition-colors">Features</Link></li>
+                                    <li><Link href="/creators" className="hover:text-foreground transition-colors">For Creators</Link></li>
+                                </>
+                            )}
                         </ul>
                     </div>
 
@@ -115,6 +128,7 @@ export async function Footer({ footerSettings }: FooterProps = {}) {
                         <h4 className="font-semibold text-foreground mb-4">{t('company')}</h4>
                         <ul className="space-y-2 text-sm text-muted-foreground">
                             <li><Link href="/about" className="hover:text-foreground transition-colors">{t('aboutUs')}</Link></li>
+                            <li><Link href="/contact" className="hover:text-foreground transition-colors">Contact</Link></li>
                         </ul>
                     </div>
                 </div>

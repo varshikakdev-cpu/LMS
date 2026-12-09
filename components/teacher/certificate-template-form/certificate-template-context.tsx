@@ -96,9 +96,11 @@ export function CertificateTemplateProvider({
         min_exam_pass_score: initialData?.min_exam_pass_score ?? 70,
         requires_all_exams: initialData?.requires_all_exams ?? true,
         expiration_days: initialData?.expiration_days ?? null,
-        design_settings: initialData?.design_settings || {
+        design_settings: {
             ...DEFAULT_CERTIFICATE_DESIGN,
-            logo_url: ''
+            logo_url: '',
+            ...initialData?.design_settings,
+            template_style: initialData?.design_settings?.template_style || 'classic',
         }
     })
 

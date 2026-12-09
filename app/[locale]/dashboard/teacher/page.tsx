@@ -28,6 +28,8 @@ import { CourseArchitectCta } from '@/components/teacher/course-architect/course
 import { OnboardingChecklist } from '@/components/shared/onboarding-checklist'
 import { UnansweredQuestionsCard } from '@/components/community/unanswered-questions-card'
 import { PromptsToGradeCard } from '@/components/community/prompts-to-grade-card'
+import { PendingSubmissionsCard } from '@/components/teacher/pending-submissions-card'
+import { RecommendedToolsShelf } from '@/components/referrals/recommended-tools-shelf'
 import { TeacherDashboardTour } from '@/components/tours/teacher-dashboard-tour'
 import { getUiState } from '@/lib/supabase/ui-state'
 import { isTourCompleted, areToursEnabled, isChecklistDismissed, checklistStateKey } from '@/lib/ui-state-keys'
@@ -48,17 +50,22 @@ export default async function TeacherDashboard() {
     redirect('/auth/login')
   }
 
-  // 1. Get courses first (to avoid complex join errors)
-  const { data: coursesData, error: coursesError } = await supabase
-    .from('courses')
-    .select(`
+  // 1. Fetch courses + profile + UI state in parallel (Round 1)
+  const [{ data: coursesData, error: coursesError }, profileRes, uiState] = await Promise.all([
+    supabase
+      .from('courses')
+      .select(`
             *,
             lessons(id),
-            exams(exam_id)
+            exams(exam_id),
+            enrollments(enrollment_id)
         `)
-    .eq('author_id', userId)
-    .eq('tenant_id', tenantId)
-    .order('created_at', { ascending: false })
+      .eq('author_id', userId)
+      .eq('tenant_id', tenantId)
+      .order('created_at', { ascending: false }),
+    supabase.from('profiles').select('full_name').eq('id', userId).single(),
+    getUiState(userId),
+  ])
 
   if (coursesError) {
     console.error('Error fetching courses:', coursesError)
@@ -67,9 +74,8 @@ export default async function TeacherDashboard() {
   const courses = coursesData || []
   const courseIds = courses.map(c => c.course_id)
 
-  // 2. Fetch other related data in parallel using courseIds
-  const [enrollmentsRes, allEnrollmentsRes, submissionsRes, profileRes, uiState] = await Promise.all([
-    // Recent activity enrollments
+  // 2. Fetch course-scoped activity in parallel (Round 2)
+  const [enrollmentsRes, submissionsRes] = await Promise.all([
     courseIds.length > 0
       ? supabase
         .from('enrollments')
@@ -84,44 +90,27 @@ export default async function TeacherDashboard() {
         .limit(5)
       : Promise.resolve({ data: [] }),
 
-    // Total enrollment count across all courses
-    courseIds.length > 0
-      ? supabase
-        .from('enrollments')
-        .select('enrollment_id')
-        .in('course_id', courseIds)
-        .eq('tenant_id', tenantId)
-      : Promise.resolve({ data: [] }),
-
-    // Submissions for these courses
+    // Pending-review submissions for these courses (head-only count — #PERF-FIX).
     courseIds.length > 0
       ? supabase
         .from('exam_submissions')
-        .select('submission_id, exam_id, exams!inner(course_id)')
+        .select('submission_id, exams!inner(course_id)', { count: 'exact', head: true })
         .in('exams.course_id', courseIds)
         .eq('tenant_id', tenantId)
-      : Promise.resolve({ data: [] }),
-
-    supabase
-      .from('profiles')
-      .select('full_name')
-      .eq('id', userId)
-      .single(),
-
-    getUiState(userId),
+        .eq('review_status', 'pending')
+      : Promise.resolve({ data: null, count: 0 }),
   ])
 
   // PostgREST returns objects for these to-one embeds; the untyped client infers arrays
   const recentEnrollments = (enrollmentsRes.data || []) as unknown as EnrollmentActivity[]
-  const totalEnrollmentsList = allEnrollmentsRes.data || []
-  const allSubmissions = submissionsRes.data || []
   const profile = profileRes.data
 
   // Calculate totals
   const totalCourses = courses.length
-  const totalStudents = totalEnrollmentsList.length
+  const totalStudents = courses.reduce((acc, c) => acc + (c.enrollments?.length || 0), 0)
   const totalLessons = courses.reduce((acc, c) => acc + (c.lessons?.length || 0), 0)
-  const totalPendingReviews = allSubmissions.length
+  // head-only count from the pending-review query (#BUG-FIX: was counting ALL submissions)
+  const totalPendingReviews = submissionsRes.count ?? 0
 
   return (
     <PageShell variant="default" data-testid="teacher-dashboard">
@@ -251,6 +240,10 @@ export default async function TeacherDashboard() {
         <PromptsToGradeCard tenantId={tenantId} courses={courses} />
       </Suspense>
 
+      <Suspense fallback={null}>
+        <PendingSubmissionsCard tenantId={tenantId} courseIds={courseIds} />
+      </Suspense>
+
       {totalCourses === 0 && <AiSetupGate><CourseArchitectCta /></AiSetupGate>}
 
       {/* Getting Started Checklist — shown until dismissed */}
@@ -340,6 +333,11 @@ export default async function TeacherDashboard() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Link href={`/dashboard/teacher/courses/${course.course_id}/lessons/new`}>
+                        <Button size="icon-xs" variant="ghost" aria-label="Add lesson" title="Add lesson">
+                          <IconPlus size={14} />
+                        </Button>
+                      </Link>
                       <Link href={`/dashboard/teacher/courses/${course.course_id}`}>
                         <Button size="icon-xs" variant="ghost" aria-label={t('courses.editCourse')}>
                           <IconEdit size={14} />
@@ -432,6 +430,10 @@ export default async function TeacherDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      <Suspense fallback={null}>
+        <RecommendedToolsShelf tenantId={tenantId} />
+      </Suspense>
     </PageShell>
   )
 }

@@ -2,6 +2,7 @@ import { withSlug } from '@/lib/slug'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { signStoredAttachments } from '@/lib/ai/attachments'
 import { redirect, notFound } from 'next/navigation'
+import { after } from 'next/server'
 import Link from 'next/link'
 import { LessonSidebar } from '@/components/student/lesson-sidebar'
 import { LessonContent } from './lesson-content'
@@ -31,6 +32,8 @@ const LessonAIChat = dynamic(
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { LessonCompletionBadge } from '@/components/student/lesson-completion-badge'
+import { LessonNotesHeaderTrigger, LessonNotesProvider } from '@/components/student/lesson-notes-popup'
+import { getCourseStudyNotes } from '@/app/actions/student/lesson-notes'
 import { AskTutorChip } from '@/components/student/ask-tutor-chip'
 import { TaskInstructions } from '@/components/student/task-instructions'
 import { LessonProgressLine } from '@/components/student/lesson-progress-line'
@@ -71,19 +74,21 @@ export default async function LessonPage({ params }: PageProps) {
   // Started now, awaited below; it never rejects.
   const communityEnabled = isCommunityEnabled(tenantId)
 
-  // Last-seen tracking (#650): one lesson_views row per (user, lesson), stamped
-  // on every open. The teacher Students tab reads it as "last activity", so a
-  // student who re-reads without completing anything no longer looks stalled.
-  // Values are server-derived; a failure must never block the lesson itself.
-  const viewTracked = supabase
-    .from('lesson_views')
-    .upsert(
-      { lesson_id: parseInt(lessonId), user_id: userId, viewed_at: new Date().toISOString() },
-      { onConflict: 'user_id,lesson_id' }
-    )
-    .then(({ error }: { error: { message: string } | null }) => {
+  // Last-seen tracking (#650): run in `after()` so it never blocks lesson SSR.
+  after(async () => {
+    try {
+      const bgClient = createAdminClient()
+      const { error } = await bgClient
+        .from('lesson_views')
+        .upsert(
+          { lesson_id: parseInt(lessonId), user_id: userId, viewed_at: new Date().toISOString() },
+          { onConflict: 'user_id,lesson_id' }
+        )
       if (error) console.error('lesson_views upsert failed:', error.message)
-    })
+    } catch {
+      // Never block or crash on analytics view stamp
+    }
+  })
 
   const { data: lessonData, error: lessonError } = await supabase
     .from('lessons')
@@ -114,7 +119,6 @@ export default async function LessonPage({ params }: PageProps) {
   if (lessonError || !lessonData) {
     notFound()
   }
-  await viewTracked
 
   // The lesson is looked up by id alone, so the gate above is only as good as
   // the URL's courseId actually owning it (#509).
@@ -237,7 +241,7 @@ export default async function LessonPage({ params }: PageProps) {
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
   })()
 
-  const [{ data: allLessons }, { data: courseModules }, { data: completions }, { data: lessonResources }, checkpoints] = await Promise.all([
+  const [{ data: allLessons }, { data: courseModules }, { data: completions }, { data: lessonResources }, checkpoints, initialCourseNotes] = await Promise.all([
     supabase
       .from('lessons')
       .select('id, title, sequence, module_id')
@@ -262,6 +266,7 @@ export default async function LessonPage({ params }: PageProps) {
       .eq('tenant_id', tenantId)
       .order('display_order', { ascending: true }),
     loadLessonCheckpoints(supabase, { tenantId, lessonId: lesson.id, userId }),
+    getCourseStudyNotes(numericCourseId),
   ])
   const communityHref = (await communityEnabled)
     ? `/dashboard/student/courses/${courseId}/community`
@@ -399,6 +404,13 @@ export default async function LessonPage({ params }: PageProps) {
 
   // 4rem offsets the dashboard layout's h-16 header so the shell fits the viewport
   return (
+    <LessonNotesProvider
+      courseId={numericCourseId}
+      lessonId={lesson.id}
+      lessonTitle={lesson.title || ''}
+      lessonSequence={lesson.sequence ?? 0}
+      initialNotes={initialCourseNotes}
+    >
     <div className="flex h-[calc(100dvh-4rem)] bg-background overflow-hidden">
       {/* Main content */}
       <CheckpointsProvider checkpoints={checkpoints} courseId={parseInt(courseId)}>
@@ -423,8 +435,11 @@ export default async function LessonPage({ params }: PageProps) {
               <h1 className="text-base sm:text-lg md:text-xl font-bold tracking-tight line-clamp-1">{lesson.title}</h1>
             </div>
 
-            {/* Mobile Sidebar Toggle */}
-            <div className="md:hidden">
+            <div className="flex items-center gap-2 shrink-0">
+              <LessonNotesHeaderTrigger />
+
+              {/* Mobile Sidebar Toggle */}
+              <div className="md:hidden">
               <Sheet>
                 <SheetTrigger
                   render={
@@ -449,6 +464,7 @@ export default async function LessonPage({ params }: PageProps) {
                   />
                 </SheetContent>
               </Sheet>
+              </div>
             </div>
           </div>
         </header>
@@ -561,5 +577,6 @@ export default async function LessonPage({ params }: PageProps) {
         />
       </div>
     </div>
+    </LessonNotesProvider>
   )
 }

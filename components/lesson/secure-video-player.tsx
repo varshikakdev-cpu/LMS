@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { getLessonVideoPlayback, recordLessonVideoProgress, type VideoPlaybackResult } from '@/app/actions/student/video'
+import { isDirectVideoUrl } from '@/lib/storage/lesson-video-upload'
 import { resolveVideoEmbed, VIDEO_IFRAME_ALLOW } from '@/lib/video/embed'
 import { toast } from 'sonner'
 
@@ -210,9 +211,10 @@ export function SecureVideoPlayer({
     )
   }
 
-  // Legacy external video fallback
+  // Legacy external & directly uploaded Supabase Storage video playback
   if (playbackData.type === 'external') {
     const embed = resolveVideoEmbed(playbackData.playbackUrl)
+    const isDirectVideo = !embed && isDirectVideoUrl(playbackData.playbackUrl)
     return (
       <div ref={containerRef} className={`relative aspect-video w-full overflow-hidden rounded-xl bg-black shadow-lg ring-1 ring-border group ${className}`}>
         {embed ? (
@@ -222,6 +224,16 @@ export function SecureVideoPlayer({
             allow={VIDEO_IFRAME_ALLOW}
             allowFullScreen
             className="h-full w-full border-0"
+          />
+        ) : isDirectVideo && playbackData.playbackUrl ? (
+          <video
+            src={playbackData.playbackUrl}
+            controls
+            playsInline
+            preload="metadata"
+            controlsList="nodownload"
+            data-testid="lesson-native-video-player"
+            className="h-full w-full bg-black object-contain"
           />
         ) : (
           <div className="flex flex-col items-center justify-center h-full p-4 text-center">

@@ -2,6 +2,7 @@
 
 import { useDeferredValue, useId, useRef, useState, useTransition, type KeyboardEvent, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTheme } from 'next-themes'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { IconCircleCheck } from '@tabler/icons-react'
@@ -131,6 +132,7 @@ const ARIA_DISABLED_CLASS = 'aria-disabled:pointer-events-none aria-disabled:opa
 export function ThemeKitPicker({ stored, customBranding, variant, onContinue, onBack }: ThemeKitPickerProps) {
   const t = useTranslations('themeKit')
   const router = useRouter()
+  const { setTheme: setColorMode } = useTheme()
   const baseId = useId()
   const saveRef = useRef<HTMLButtonElement>(null)
 
@@ -233,6 +235,7 @@ export function ThemeKitPicker({ stored, customBranding, variant, onContinue, on
         return
       }
       toast.success(t('saved'))
+      setColorMode(KIT_THEMES[theme].defaultMode)
       router.refresh()
       then?.()
     })
@@ -261,6 +264,7 @@ export function ThemeKitPicker({ stored, customBranding, variant, onContinue, on
         return
       }
       toast.success(t('resetDone'))
+      setColorMode('system')
       const fallback = initialSelection(null, customBranding)
       startTransition(() => {
         setTheme(fallback.theme)

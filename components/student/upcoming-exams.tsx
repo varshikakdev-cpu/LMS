@@ -1,8 +1,10 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, useSyncExternalStore } from "react"
 import { IconFileText, IconCalendar } from "@tabler/icons-react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
+
+const emptySubscribe = () => () => {}
 
 interface Exam {
   exam_id: number
@@ -19,12 +21,30 @@ interface UpcomingExamsProps {
 
 export function UpcomingExams({ exams }: UpcomingExamsProps) {
   const t = useTranslations('upcomingExams')
+  const locale = useLocale()
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false)
 
-  const dateFormatter = useMemo(() => new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }), [])
-  const timeFormatter = useMemo(() => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }), [])
+  const ssrDateFormatter = useMemo(
+    () => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' }),
+    [locale]
+  )
+  const ssrTimeFormatter = useMemo(
+    () => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'UTC' }),
+    [locale]
+  )
+  const dateFormatter = useMemo(
+    () => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }),
+    [locale]
+  )
+  const timeFormatter = useMemo(
+    () => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }),
+    [locale]
+  )
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString)
+    if (!mounted) return ssrDateFormatter.format(date)
+
     const now = new Date()
     const diffTime = date.getTime() - now.getTime()
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
@@ -34,6 +54,11 @@ export function UpcomingExams({ exams }: UpcomingExamsProps) {
     if (diffDays < 7) return t('inDays', { days: diffDays })
 
     return dateFormatter.format(date)
+  }
+
+  const formatTime = (dateString: string) => {
+    const date = new Date(dateString)
+    return mounted ? timeFormatter.format(date) : ssrTimeFormatter.format(date)
   }
 
   return (
@@ -58,7 +83,7 @@ export function UpcomingExams({ exams }: UpcomingExamsProps) {
                     {exam.title}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    {formatDate(exam.exam_date)} · {timeFormatter.format(new Date(exam.exam_date))}
+                    {formatDate(exam.exam_date)} · {formatTime(exam.exam_date)}
                   </p>
                 </div>
               </div>

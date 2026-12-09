@@ -1,4 +1,5 @@
 import { cache } from 'react'
+import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCurrentTenantId, getCurrentUserId } from '@/lib/supabase/tenant'
@@ -20,6 +21,15 @@ import { getCurrentTenantId, getCurrentUserId } from '@/lib/supabase/tenant'
 export const getUserRole = cache(async (): Promise<'student' | 'teacher' | 'admin' | null> => {
   const userId = await getCurrentUserId()
   if (!userId) return null
+
+  try {
+    const headerRole = (await headers()).get('x-user-role')
+    if (headerRole === 'student' || headerRole === 'teacher' || headerRole === 'admin') {
+      return headerRole
+    }
+  } catch {
+    // Called outside a Next.js request scope (e.g. unit tests / background tasks)
+  }
 
   // Check tenant_users for the current tenant (authoritative source)
   const supabase = await createClient()
@@ -116,14 +126,26 @@ export async function getUserTenantId(): Promise<string | null> {
  * Wrapped in React.cache() to dedupe repeated calls within one request tree.
  */
 export const isSuperAdmin = cache(async (): Promise<boolean> => {
-  // Verified identity (getUser() validates the JWT with Supabase Auth). The
-  // x-user-id header is deliberately NOT used: this gate guards service-role
-  // platform actions, so it must not rest on a request header.
+  // Verified identity via local JWKS signature verification (`getClaims()`) when
+  // available, falling back to `getUser()`. The x-user-id header is deliberately
+  // NOT used here because this gate guards service-role platform actions.
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  const userId = user?.id
+  let userId: string | undefined
+
+  if (typeof (supabase.auth as { getClaims?: unknown }).getClaims === 'function') {
+    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims()
+    const sub = (claimsData?.claims as { sub?: unknown } | undefined)?.sub
+    if (!claimsError && typeof sub === 'string' && sub) {
+      userId = sub
+    }
+  }
+
+  if (!userId) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    userId = user?.id
+  }
   if (!userId) return false
 
   const adminClient = createAdminClient()

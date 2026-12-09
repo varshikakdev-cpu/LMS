@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { NavPendingIndicator } from "@/components/shared/nav-pending-indicator"
 import { usePathname } from "next/navigation"
 import {
   IconAlertTriangle,
@@ -13,6 +14,7 @@ import {
   IconReceipt,
   IconReportMoney,
   IconSchool,
+  IconShare,
   IconShieldCheck,
   IconWallet,
   IconWebhook,
@@ -38,6 +40,7 @@ import { cn } from "@/lib/utils"
 interface PlatformSidebarProps extends React.ComponentProps<typeof Sidebar> {
   pendingBillingCount?: number
   atRiskCount?: number
+  hasOrganization?: boolean
 }
 
 interface NavItem {
@@ -55,7 +58,12 @@ const BADGE_TONE: Record<NonNullable<NavItem['badgeTone']>, string> = {
   danger: 'bg-red-500/15 text-red-700 dark:text-red-400',
 }
 
-export function PlatformSidebar({ pendingBillingCount = 0, atRiskCount = 0, ...props }: PlatformSidebarProps) {
+export function PlatformSidebar({
+  pendingBillingCount = 0,
+  atRiskCount = 0,
+  hasOrganization = false,
+  ...props
+}: PlatformSidebarProps) {
   const pathname = usePathname()
   const t = useTranslations('platform.sidebar')
   const supabase = createClient()
@@ -93,6 +101,7 @@ export function PlatformSidebar({ pendingBillingCount = 0, atRiskCount = 0, ...p
         },
         { titleKey: 'revenue', href: '/platform/revenue', icon: IconReportMoney },
         { titleKey: 'payouts', href: '/platform/payouts', icon: IconWallet },
+        { titleKey: 'referrals', href: '/platform/referrals', icon: IconShare },
       ],
     },
     {
@@ -151,6 +160,7 @@ export function PlatformSidebar({ pendingBillingCount = 0, atRiskCount = 0, ...p
                       >
                         <item.icon />
                         <span>{title}</span>
+                        {!showBadge && <NavPendingIndicator />}
                       </SidebarMenuButton>
                       {showBadge && (
                         <SidebarMenuBadge
@@ -170,15 +180,17 @@ export function PlatformSidebar({ pendingBillingCount = 0, atRiskCount = 0, ...p
 
       <SidebarFooter>
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              render={<Link href={`${localePrefix}/dashboard/admin`} />}
-              tooltip={t('backToSchool')}
-            >
-              <IconExternalLink />
-              <span>{t('backToSchool')}</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+          {hasOrganization && (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                render={<Link href={`${localePrefix}/dashboard/admin`} />}
+                tooltip={t('backToSchool')}
+              >
+                <IconExternalLink />
+                <span>{t('backToSchool')}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           <SidebarMenuItem>
             <SidebarMenuButton onClick={handleLogout} tooltip={t('logout')}>
               <IconLogout />

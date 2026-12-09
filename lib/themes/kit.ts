@@ -105,7 +105,7 @@ export const KIT_SURFACES: Record<KitSurfaceId, KitSurfaceSet> = {
   cool: {
     light: surface(
       false,
-      'oklch(0.985 0.004 250)',
+      'oklch(0.965 0.008 252)',
       'oklch(0.2 0.02 262)',
       'oklch(1 0 0)',
       'oklch(0.955 0.006 250)',

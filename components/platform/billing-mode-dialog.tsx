@@ -49,6 +49,7 @@ export function BillingModeDialog({
   const [until, setUntil] = useState(currentUntil ? currentUntil.slice(0, 10) : '')
   const [fee, setFee] = useState(String(currentFee ?? 0))
   const [reason, setReason] = useState('')
+  const [celebrateOffer, setCelebrateOffer] = useState(true)
   const [errors, setErrors] = useState<Partial<Record<BillingModeField, string>>>({})
   const [loading, setLoading] = useState(false)
 
@@ -77,6 +78,7 @@ export function BillingModeDialog({
           comped_until: parsed.value.comped_until,
           fee_percent_override: parsed.value.fee_percent_override,
           reason: parsed.value.reason,
+          celebrateOffer: parsed.value.mode !== 'paid' ? celebrateOffer : false,
         })
       }
       toast.success('Billing mode updated')
@@ -112,6 +114,19 @@ export function BillingModeDialog({
             }}
             errors={errors}
           />
+          {mode !== 'paid' && (
+            <label className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={celebrateOffer}
+                onChange={(e) => setCelebrateOffer(e.target.checked)}
+                disabled={loading}
+                className="h-4 w-4 rounded border"
+                data-testid="billing-mode-celebrate"
+              />
+              Show congratulations offer popup in organization&apos;s Admin Dashboard
+            </label>
+          )}
         </div>
 
         <DialogFooter>

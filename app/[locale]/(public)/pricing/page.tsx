@@ -1,13 +1,17 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
+import { getPublicPlatformPlans } from "@/lib/plans/public-plans";
 import { HelpCircle, PackageSearch, ArrowRight } from "lucide-react";
 import { PROVIDER_CAPABILITIES, type PaymentProvider } from "@/lib/payments/types";
 import PricingClient from "./pricing-client";
+import { PlatformPricingDisplay } from "../platform-pricing/pricing-display";
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import type { Metadata } from 'next';
 import { buildPageMetadata } from '@/lib/seo';
+
+const DEFAULT_TENANT_ID = '00000000-0000-0000-0000-000000000001';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +28,14 @@ export default async function PricingPage({
 }) {
     const supabase = await createClient();
     const tenantId = await getCurrentTenantId();
+
+    // On the root platform domain, /pricing shows the SaaS organization plans
+    // (same as /platform-pricing) instead of an empty student subscription page.
+    if (tenantId === DEFAULT_TENANT_ID) {
+        const platformPlans = await getPublicPlatformPlans();
+        return <PlatformPricingDisplay plans={platformPlans} />;
+    }
+
     const t = await getTranslations('pricing');
     const { subscribe } = await searchParams;
 
@@ -154,16 +166,29 @@ export default async function PricingPage({
                     </div>
 
                     <div className="grid md:grid-cols-1 gap-4">
-                        {Object.entries(t.raw('faq.questions')).map(([key, question]) => (
-                            <div key={key} className="bg-card border border-border rounded-2xl p-6 flex justify-between items-center group cursor-default hover:bg-muted hover:border-primary/25 transition-all duration-300">
-                                <div className="space-y-1">
-                                    <p className="font-bold text-foreground text-lg">{question as string}</p>
-                                </div>
-                                <div className="h-8 w-8 rounded-full border border-border flex items-center justify-center text-muted-foreground group-hover:border-primary/40 group-hover:text-foreground transition-colors">
-                                    <ArrowRight className="w-4 h-4" />
-                                </div>
-                            </div>
-                        ))}
+                        {Object.entries(t.raw('faq.questions')).map(([key, question]) => {
+                            const answers: Record<string, string> = {
+                                changePlan: 'Yes — you can upgrade, downgrade, or switch between monthly and yearly billing anytime from your Billing dashboard.',
+                                studentDiscount: 'Individual courses and plans may offer promotional codes or referral discounts provided by the organization.',
+                                paymentMethods: 'Accepted payment methods depend on the organization and include credit/debit cards, PayPal, Binance Pay, or manual bank transfer.',
+                            };
+                            return (
+                                <details
+                                    key={key}
+                                    className="bg-card border border-border rounded-2xl p-6 group hover:border-primary/25 transition-all duration-300"
+                                >
+                                    <summary className="flex justify-between items-center cursor-pointer list-none">
+                                        <span className="font-bold text-foreground text-lg">{question as string}</span>
+                                        <span className="h-8 w-8 rounded-full border border-border flex items-center justify-center text-muted-foreground group-open:rotate-90 group-hover:border-primary/40 group-hover:text-foreground transition-all">
+                                            <ArrowRight className="w-4 h-4" />
+                                        </span>
+                                    </summary>
+                                    <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
+                                        {answers[key] ?? 'Contact the organization administrator for additional details about this plan.'}
+                                    </p>
+                                </details>
+                            );
+                        })}
                     </div>
                 </div>
             </div>

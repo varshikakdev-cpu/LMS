@@ -28,14 +28,23 @@ export default async function CertificateSettingsPage({ params }: PageProps) {
     const userId = await getCurrentUserId()
     if (!userId) redirect('/auth/login')
 
-    const role = await getUserRole()
-
-    const { data: course } = await supabase
-        .from('courses')
-        .select('*')
-        .eq('course_id', parseInt(courseId))
-        .eq('tenant_id', tenantId)
-        .single()
+    const [role, { data: course }, certificateTier, brand, { data: template }] = await Promise.all([
+        getUserRole(),
+        supabase
+            .from('courses')
+            .select('course_id, title, author_id')
+            .eq('course_id', parseInt(courseId))
+            .eq('tenant_id', tenantId)
+            .single(),
+        getCertificateTier(tenantId),
+        getSchoolBrand(tenantId),
+        supabase
+            .from('certificate_templates')
+            .select('*')
+            .eq('course_id', parseInt(courseId))
+            .eq('tenant_id', tenantId)
+            .single(),
+    ])
 
     if (!course) notFound()
 
@@ -45,17 +54,6 @@ export default async function CertificateSettingsPage({ params }: PageProps) {
     if (!isOwner && !isAdmin) {
         redirect(`/dashboard/teacher/courses/${courseId}`)
     }
-
-    // Free plan = basic certificates: the platform design only (#662).
-    const certificateTier = await getCertificateTier(tenantId)
-    const brand = await getSchoolBrand(tenantId)
-
-    const { data: template } = await supabase
-        .from('certificate_templates')
-        .select('*')
-        .eq('course_id', parseInt(courseId))
-        .eq('tenant_id', tenantId)
-        .single()
 
     return (
         <PageShell variant="wide">

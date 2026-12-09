@@ -1,11 +1,14 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { createCourse, updateCourse, checkCourseLimit } from '@/app/actions/teacher/courses'
 import { ImagePicker } from '@/components/teacher/image-picker'
+import { useTenant } from '@/components/tenant/tenant-provider'
+import { isDirectVideoUrl, uploadCourseVideo } from '@/lib/storage/lesson-video-upload'
+import { getEmbedUrl, VIDEO_IFRAME_ALLOW } from '@/lib/video/embed'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -45,7 +48,10 @@ interface CourseFormProps {
 export function CourseForm({ categories, initialData }: CourseFormProps) {
   const router = useRouter()
   const t = useTranslations('dashboard.teacher.courseForm')
+  const tenant = useTenant()
+  const trailerInputRef = useRef<HTMLInputElement>(null)
   const [loading, setLoading] = useState(false)
+  const [uploadingTrailer, setUploadingTrailer] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [limitInfo, setLimitInfo] = useState<{
     canCreate: boolean
@@ -290,6 +296,89 @@ export function CourseForm({ categories, initialData }: CourseFormProps) {
 
           <div className="space-y-2">
             <Label htmlFor="trailer_url">{t('trailerLabel')}</Label>
+            {(() => {
+              const trailerEmbed = getEmbedUrl(formData.trailer_url)
+              const trailerDirect = !trailerEmbed && isDirectVideoUrl(formData.trailer_url)
+              if (trailerDirect) {
+                return (
+                  <div className="relative w-full max-w-sm overflow-hidden rounded-lg border bg-black">
+                    <video
+                      src={formData.trailer_url}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="aspect-video w-full"
+                    />
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      className="absolute right-2 top-2 h-7 w-7 p-0"
+                      aria-label={t('trailerRemove')}
+                      onClick={() => setFormData({ ...formData, trailer_url: '' })}
+                    >
+                      <IconX className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )
+              }
+              if (trailerEmbed) {
+                return (
+                  <div className="relative w-full max-w-sm overflow-hidden rounded-lg border bg-black">
+                    <iframe
+                      src={trailerEmbed}
+                      title={t('trailerLabel')}
+                      allow={VIDEO_IFRAME_ALLOW}
+                      allowFullScreen
+                      className="aspect-video w-full border-0"
+                    />
+                  </div>
+                )
+              }
+              return null
+            })()}
+            <input
+              ref={trailerInputRef}
+              type="file"
+              accept="video/mp4,video/webm,video/quicktime,video/ogg"
+              className="hidden"
+              data-testid="course-trailer-file-input"
+              onChange={async (e) => {
+                const file = e.target.files?.[0]
+                if (!file || !tenant?.id) return
+                setUploadingTrailer(true)
+                try {
+                  const res = await uploadCourseVideo(file, tenant.id)
+                  if (res.success) {
+                    setFormData((prev) => ({ ...prev, trailer_url: res.url }))
+                  } else {
+                    toast.error(res.error)
+                  }
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : t('trailerUploadError'))
+                } finally {
+                  setUploadingTrailer(false)
+                  if (trailerInputRef.current) trailerInputRef.current.value = ''
+                }
+              }}
+            />
+            <div className="flex items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={uploadingTrailer}
+                data-testid="course-trailer-upload-btn"
+                onClick={() => trailerInputRef.current?.click()}
+              >
+                {uploadingTrailer ? (
+                  <IconLoader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />
+                ) : (
+                  <IconUpload className="mr-2 h-4 w-4" />
+                )}
+                {uploadingTrailer ? t('trailerUploading') : t('trailerUpload')}
+              </Button>
+              <span className="text-xs text-muted-foreground">{t('orPasteUrl')}</span>
+            </div>
             <Input
               id="trailer_url"
               type="url"

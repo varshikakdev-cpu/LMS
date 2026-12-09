@@ -22,6 +22,7 @@
  */
 
 import { cache } from 'react'
+import * as nextCache from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { normalizeBillingMode } from '@/lib/billing/billing-mode'
 import { BILLING_MODE_FALLBACK_PLAN_SLUG } from '@/lib/billing/plan-limits'
@@ -42,14 +43,7 @@ export interface TenantPlan {
 
 const FREE: TenantPlan = { slug: 'free', name: null, features: {} }
 
-/**
- * The tenant's current plan and feature JSON. One read per request.
- *
- * Missing `platform_plans` row: a `paid` school fails closed (no features); a
- * `comped` / `internal` school resolves to the `enterprise` plan instead, since
- * a partner's access must not hinge on a plan row somebody renamed.
- */
-export const getTenantPlan = cache(async (tenantId: string): Promise<TenantPlan> => {
+async function fetchTenantPlan(tenantId: string): Promise<TenantPlan> {
   const admin = createAdminClient()
 
   const { data: tenant } = await admin
@@ -83,6 +77,27 @@ export const getTenantPlan = cache(async (tenantId: string): Promise<TenantPlan>
       : {}
 
   return { slug, name: (plan.name as string | null) ?? null, features }
+}
+
+let cachedTenantPlanFn: ((tenantId: string) => Promise<TenantPlan>) | null = null
+
+/**
+ * The tenant's current plan and feature JSON. Cached per-request via React cache()
+ * and across requests (60s TTL in production) so layout branding and plan gates
+ * don't pay 2 serial DB round-trips on every navigation.
+ */
+export const getTenantPlan = cache(async (tenantId: string): Promise<TenantPlan> => {
+  if (process.env.VITEST) {
+    return fetchTenantPlan(tenantId)
+  }
+  if (!cachedTenantPlanFn && typeof nextCache.unstable_cache === 'function') {
+    cachedTenantPlanFn = nextCache.unstable_cache(
+      fetchTenantPlan,
+      ['tenant-plan'],
+      { revalidate: 60 },
+    )
+  }
+  return cachedTenantPlanFn ? cachedTenantPlanFn(tenantId) : fetchTenantPlan(tenantId)
 })
 
 /**

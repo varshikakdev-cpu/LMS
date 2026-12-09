@@ -1,9 +1,11 @@
 import { CreateSchoolFlow } from '@/components/tenant/create-school-flow'
 import { getSessionUser } from '@/lib/supabase/tenant'
+import { isSuperAdmin } from '@/lib/supabase/get-user-role'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { buildPageMetadata } from '@/lib/seo'
 import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { detectCountry } from '@/lib/countries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -13,12 +15,23 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 export default async function CreateSchoolPage({
+  params,
   searchParams,
 }: {
+  params: Promise<{ locale: string }>
   searchParams: Promise<{ plan?: string; interval?: string }>
 }) {
-  const user = await getSessionUser()
-  const { plan, interval } = await searchParams
+  const [{ locale }, user, { plan, interval }] = await Promise.all([
+    params,
+    getSessionUser(),
+    searchParams,
+  ])
+
+  // Creating an organization via /create-school is for creators;
+  // the single Super Admin manages the platform from /platform.
+  if (user && (await isSuperAdmin())) {
+    redirect(`/${locale}/platform`)
+  }
   // Pre-selects the country picker from the edge geo header or Accept-Language
   // (#865). `null` when unknown — the picker then starts empty, never on a
   // hardcoded default.

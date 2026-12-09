@@ -147,7 +147,7 @@
   --radius-button: calc(var(--radius) - 2px);
   --radius-card: var(--radius);
   --radius-input: calc(var(--radius) - 2px);
-  --sidebar: oklch(0.985 0.004 250);
+  --sidebar: oklch(0.965 0.008 252);
   --sidebar-foreground: oklch(0.2 0.02 262);
   --sidebar-primary: #3A50B8;
   --sidebar-primary-foreground: oklch(0.99 0 0);
@@ -155,7 +155,7 @@
   --sidebar-accent-foreground: oklch(0.2 0.02 262);
   --sidebar-border: oklch(0.9 0.01 250);
   --sidebar-ring: #3A50B8;
-  --background: oklch(0.985 0.004 250);
+  --background: oklch(0.965 0.008 252);
   --foreground: oklch(0.2 0.02 262);
 }
 

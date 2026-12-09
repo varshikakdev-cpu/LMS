@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { useGamificationSummary } from "@/lib/hooks/use-gamification-summary";
 import { useLeaderboard } from "@/lib/hooks/use-leaderboard";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -133,9 +134,9 @@ export function MiniLeaderboard() {
             </div>
 
             <div className="p-3 bg-muted/30 border-t border-border">
-                <button className="w-full text-[10px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors">
+                <Link href="/dashboard/student/challenges" className="w-full block text-center text-[10px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors">
                     {t('viewFullRankings')}
-                </button>
+                </Link>
             </div>
         </div>
     );

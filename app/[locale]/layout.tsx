@@ -122,27 +122,30 @@ export default async function RootLayout({
   // Enable static rendering
   setRequestLocale(locale);
 
-  const messages = await getMessages();
-  const tenant = await getCurrentTenant();
+  const analyticsClientId = isAnalyticsEnvironmentEnabled()
+    ? process.env.NEXT_PUBLIC_OPENPANEL_CLIENT_ID
+    : undefined;
+
+  const [messages, tenant, analyticsUserId] = await Promise.all([
+    getMessages(),
+    getCurrentTenant(),
+    analyticsClientId ? getCurrentUserId() : Promise.resolve(null),
+  ]);
 
   // Load tenant settings for branding overrides (use admin client to bypass RLS
   // since these are public tenant configuration, not user-specific data)
   // setting_value is jsonb: `{ value: string }` for branding keys, a StoredKitTheme for theme_preset
-  let tenantSettings: Record<string, { value?: string } | undefined> = {};
-  if (tenant) {
-    const settings = await getTenantSettings(tenant.id);
-    tenantSettings = settings.reduce((acc: typeof tenantSettings, s) => {
-      acc[s.setting_key] = s.setting_value;
-      return acc;
-    }, {});
-  }
+  const [settings, customBranding] = tenant
+    ? await Promise.all([
+        getTenantSettings(tenant.id),
+        hasPlanFeature(tenant.id, 'custom_branding'),
+      ])
+    : [[], false];
 
-  // Every plan renders its theme kit and recommended colours; a custom brand
-  // colour is Business+ (`custom_branding`, #763) and falls back to the theme's
-  // recommended swatch below that. Logo and name apply on every plan — a school
-  // must stay recognisable. TenantCssVarsServer (the only writer of the theme
-  // vars) and the default light/dark mode both read this one resolved value.
-  const customBranding = tenant ? await hasPlanFeature(tenant.id, 'custom_branding') : false;
+  const tenantSettings: Record<string, { value?: string } | undefined> = {};
+  for (const s of settings) {
+    tenantSettings[s.setting_key] = s.setting_value;
+  }
 
   const tenantInfo = tenant ? {
     id: tenant.id,
@@ -159,24 +162,17 @@ export default async function RootLayout({
   // and a stored choice still wins.
   const defaultTheme = defaultThemeFor(tenantInfo?.theme);
 
-  // Product analytics. Renders nothing at all — no script tag, no network —
-  // unless a client id is configured AND the environment is one we track
-  // (production, or an explicit non-production opt-in). Tenant and locale are
-  // already resolved above; this adds no data fetching.
-  const analyticsClientId = isAnalyticsEnvironmentEnabled()
-    ? process.env.NEXT_PUBLIC_OPENPANEL_CLIENT_ID
-    : undefined;
   // `x-user-id` is set by proxy.ts — a header read, no auth round trip. Passing
   // it as `profileId` puts the identify call in the init snippet, so even the
   // first screen_view of a hard load lands on the user instead of a device id.
   // <AnalyticsUserBinder> then adds name/email and follows sign-in/sign-out.
-  const analyticsProfileId = analyticsClientId
-    ? (await getCurrentUserId()) ?? undefined
-    : undefined;
+  const analyticsProfileId = analyticsUserId ?? undefined;
 
   return (
     <html lang={locale} className={fontVariables} suppressHydrationWarning>
       <head>
+        {/* Prevent Dark Reader extension from mutating SVG/<style> attributes before React hydration */}
+        <meta name="darkreader-lock" />
         <TenantCssVarsServer theme={tenantInfo?.theme} />
       </head>
       <body className="antialiased">

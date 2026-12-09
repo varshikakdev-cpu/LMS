@@ -157,7 +157,7 @@ export function BillingModeFields({
 
       {mode !== 'paid' && (
         <div className="space-y-1.5">
-          <Label htmlFor="billing-mode-reason">Reason</Label>
+          <Label htmlFor="billing-mode-reason">Reason / Offer message (shown to organization)</Label>
           <Textarea
             id="billing-mode-reason"
             rows={3}
@@ -165,7 +165,7 @@ export function BillingModeFields({
             value={reason}
             onChange={(e) => onChange({ reason: e.target.value })}
             disabled={disabled}
-            placeholder="Why is this school comped / internal?"
+            placeholder="e.g. Partner launch offer — enjoy full Enterprise access with 0% fees."
             data-testid="billing-mode-reason"
             aria-invalid={!!errors.reason}
             aria-describedby={errors.reason ? 'billing-mode-reason-error' : undefined}

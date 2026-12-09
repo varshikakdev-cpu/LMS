@@ -1,12 +1,24 @@
+import dynamic from 'next/dynamic'
+import { Skeleton } from '@/components/ui/skeleton'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
 import { getUserRole } from '@/lib/supabase/get-user-role'
 import { Button } from '@/components/ui/button'
-import { RevenueChart } from '@/components/admin/revenue-chart'
-import { UserGrowthChart } from '@/components/admin/user-growth-chart'
 import { EngagementMetrics } from '@/components/admin/engagement-metrics'
-import { CoursePopularityChart } from '@/components/admin/course-popularity-chart'
 import { ExportButton } from '@/components/admin/export-button'
+
+const RevenueChart = dynamic(
+  () => import('@/components/admin/revenue-chart').then(m => m.RevenueChart),
+  { loading: () => <Skeleton className="h-72 w-full rounded-xl" /> },
+)
+const UserGrowthChart = dynamic(
+  () => import('@/components/admin/user-growth-chart').then(m => m.UserGrowthChart),
+  { loading: () => <Skeleton className="h-72 w-full rounded-xl" /> },
+)
+const CoursePopularityChart = dynamic(
+  () => import('@/components/admin/course-popularity-chart').then(m => m.CoursePopularityChart),
+  { loading: () => <Skeleton className="h-72 w-full rounded-xl" /> },
+)
 import Link from 'next/link'
 import { AdminBreadcrumb } from '@/components/admin/admin-breadcrumb'
 import { getTranslations } from 'next-intl/server'
@@ -69,7 +81,10 @@ export default async function AnalyticsPage({
   // Analytics tiers (#662, PRODUCT.md "Plan tiers"): none on Free → nudge;
   // basic on Starter → growth, engagement and course popularity; advanced on
   // Pro+ adds revenue reporting and CSV export.
-  const analyticsTier = await getAnalyticsTier(tenantId)
+  const [analyticsTier, tenantPlan] = await Promise.all([
+    getAnalyticsTier(tenantId),
+    getTenantPlan(tenantId),
+  ])
   if (analyticsTier === 'none') {
     return (
       <div className="mx-auto max-w-7xl space-y-6 p-6" data-testid="admin-analytics-page">
@@ -79,7 +94,7 @@ export default async function AnalyticsPage({
             { label: tBreadcrumbs('analytics') },
           ]}
         />
-        <UpgradeNudge feature="analytics" currentPlan={(await getTenantPlan(tenantId)).slug} />
+        <UpgradeNudge feature="analytics" currentPlan={tenantPlan.slug} />
       </div>
     )
   }
@@ -114,9 +129,10 @@ export default async function AnalyticsPage({
     supabase.from('transactions').select('amount, refunded_amount, status, transaction_date')
       .eq('tenant_id', tenantId).eq('status', 'successful')
       .gte('transaction_date', startDate.toISOString()).order('transaction_date', { ascending: true }),
-    supabase.from('tenant_users').select('user_id, created_at')
+    // `tenant_users` stamps membership with `joined_at` (no `created_at` column).
+    supabase.from('tenant_users').select('user_id, joined_at')
       .eq('tenant_id', tenantId).eq('status', 'active')
-      .gte('created_at', startDate.toISOString()).order('created_at', { ascending: true }),
+      .gte('joined_at', startDate.toISOString()).order('joined_at', { ascending: true }),
     supabase.from('tenant_users').select('*', { count: 'exact', head: true })
       .eq('tenant_id', tenantId).eq('status', 'active'),
     supabase.from('enrollments').select('*', { count: 'exact', head: true })
@@ -200,13 +216,14 @@ export default async function AnalyticsPage({
   }))
 
   // Calculate user growth data
-  const profiles = tenantUserIds?.map((tu) => ({ created_at: tu.created_at })) || []
+  const profiles = tenantUserIds?.map((tu) => ({ joined_at: tu.joined_at })) || []
 
   const usersByDate = new Map<string, number>()
   let runningTotal = (totalUsers || 0) - (profiles?.length || 0)
 
   profiles?.forEach((p) => {
-    const date = format(new Date(p.created_at), 'MMM d', { locale: dateLocale })
+    if (!p.joined_at) return
+    const date = format(new Date(p.joined_at), 'MMM d', { locale: dateLocale })
     const existing = usersByDate.get(date) || 0
     usersByDate.set(date, existing + 1)
   })
@@ -222,95 +239,119 @@ export default async function AnalyticsPage({
 
   const activeStudents = new Set(activeStudentIds?.map((s) => s.user_id)).size
 
-  // Calculate average completion rate
+  // Batch-compute completion rates in O(1) round-trips instead of querying
+  // inside per-enrollment / per-course loops (prevents N+1 stalls).
+  const typedEnrollments = (enrollmentsWithProgress || []) as unknown as EnrollmentWithProgress[]
+  const typedCourses = (coursesWithEnrollments || []) as unknown as CourseWithEnrollments[]
+
+  const progressCourseIds = new Set<number>()
+  for (const e of typedEnrollments) {
+    if (e.course?.course_id != null && e.course.lessons?.[0]?.count) {
+      progressCourseIds.add(e.course.course_id)
+    }
+  }
+  for (const c of typedCourses) {
+    if ((c.lessons?.length || 0) > 0) progressCourseIds.add(c.course_id)
+  }
+
+  const allNeededCourseIds = [...progressCourseIds]
+  const [courseLessonsRes, allCourseEnrollmentsRes] = allNeededCourseIds.length > 0
+    ? await Promise.all([
+        supabase
+          .from('lessons')
+          .select('id, course_id')
+          .eq('tenant_id', tenantId)
+          .in('course_id', allNeededCourseIds),
+        supabase
+          .from('enrollments')
+          .select('course_id, user_id')
+          .eq('tenant_id', tenantId)
+          .in('course_id', allNeededCourseIds),
+      ])
+    : [{ data: [] }, { data: [] }]
+
+  const lessonIdsByCourse = new Map<number, number[]>()
+  const courseByLessonId = new Map<number, number>()
+  for (const l of courseLessonsRes.data || []) {
+    courseByLessonId.set(l.id, l.course_id)
+    const arr = lessonIdsByCourse.get(l.course_id)
+    if (arr) arr.push(l.id)
+    else lessonIdsByCourse.set(l.course_id, [l.id])
+  }
+
+  const allLessonIdsForCompletion = [...courseByLessonId.keys()]
+  const completionCountsByUserCourse = new Map<string, number>()
+  if (allLessonIdsForCompletion.length > 0) {
+    const completionChunks = await Promise.all(
+      Array.from({ length: Math.ceil(allLessonIdsForCompletion.length / 200) }, (_, idx) =>
+        supabase
+          .from('lesson_completions')
+          .select('user_id, lesson_id')
+          .in('lesson_id', allLessonIdsForCompletion.slice(idx * 200, (idx + 1) * 200))
+      )
+    )
+    for (const res of completionChunks) {
+      for (const row of res.data || []) {
+        const cId = courseByLessonId.get(row.lesson_id)
+        if (cId == null) continue
+        const key = `${row.user_id}:${cId}`
+        completionCountsByUserCourse.set(key, (completionCountsByUserCourse.get(key) || 0) + 1)
+      }
+    }
+  }
+
   let totalCompletionRate = 0
   let validEnrollments = 0
-
-  if (enrollmentsWithProgress) {
-    for (const enrollment of enrollmentsWithProgress as unknown as EnrollmentWithProgress[]) {
-      const course = enrollment.course
-      if (!course?.lessons?.[0]?.count) continue
-
-      const totalLessons = course.lessons[0].count
-      if (totalLessons === 0) continue
-
-      const { count: completedLessons } = await supabase
-        .from('lesson_completions')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', enrollment.user_id)
-        .in(
-          'lesson_id',
-          (
-            await supabase
-              .from('lessons')
-              .select('id')
-              .eq('course_id', course.course_id)
-          ).data?.map((l) => l.id) || []
-        )
-
-      const completionRate = (completedLessons || 0) / totalLessons
-      totalCompletionRate += completionRate
-      validEnrollments++
-    }
+  for (const enrollment of typedEnrollments) {
+    const course = enrollment.course
+    const totalLessons = course?.lessons?.[0]?.count || 0
+    if (!course || totalLessons === 0) continue
+    const completedLessons = completionCountsByUserCourse.get(`${enrollment.user_id}:${course.course_id}`) || 0
+    totalCompletionRate += completedLessons / totalLessons
+    validEnrollments++
   }
 
   const averageCompletionRate =
     validEnrollments > 0 ? (totalCompletionRate / validEnrollments) * 100 : 0
 
-  const coursePopularityData = await Promise.all(
-    ((coursesWithEnrollments || []) as unknown as CourseWithEnrollments[]).map(async (course) => {
-      const enrollmentCount = course.enrollments?.[0]?.count || 0
-      const lessonIds = course.lessons?.map((l) => l.id) || []
+  const enrolledUsersByCourse = new Map<number, string[]>()
+  for (const e of allCourseEnrollmentsRes.data || []) {
+    const arr = enrolledUsersByCourse.get(e.course_id)
+    if (arr) arr.push(e.user_id)
+    else enrolledUsersByCourse.set(e.course_id, [e.user_id])
+  }
 
-      if (lessonIds.length === 0) {
-        return {
-          courseId: course.course_id,
-          title: course.title,
-          enrollments: enrollmentCount,
-          completionRate: 0,
-        }
-      }
-
-      // Get enrollments for this course
-      const { data: courseEnrollments } = await supabase
-        .from('enrollments')
-        .select('user_id')
-        .eq('course_id', course.course_id)
-
-      if (!courseEnrollments || courseEnrollments.length === 0) {
-        return {
-          courseId: course.course_id,
-          title: course.title,
-          enrollments: 0,
-          completionRate: 0,
-        }
-      }
-
-      // Calculate completion rate for this course
-      let totalCompletions = 0
-      for (const enrollment of courseEnrollments) {
-        const { count: completedCount } = await supabase
-          .from('lesson_completions')
-          .select('*', { count: 'exact', head: true })
-          .eq('user_id', enrollment.user_id)
-          .in('lesson_id', lessonIds)
-
-        totalCompletions += (completedCount || 0) / lessonIds.length
-      }
-
-      const completionRate =
-        courseEnrollments.length > 0
-          ? (totalCompletions / courseEnrollments.length) * 100
-          : 0
-
+  const coursePopularityData = typedCourses.map((course) => {
+    const enrollmentCount = course.enrollments?.[0]?.count || 0
+    const lessonIds = course.lessons?.map((l) => l.id) || []
+    if (lessonIds.length === 0) {
       return {
         courseId: course.course_id,
         title: course.title,
         enrollments: enrollmentCount,
-        completionRate,
+        completionRate: 0,
       }
-    })
-  )
+    }
+    const courseUsers = enrolledUsersByCourse.get(course.course_id) || []
+    if (courseUsers.length === 0) {
+      return {
+        courseId: course.course_id,
+        title: course.title,
+        enrollments: 0,
+        completionRate: 0,
+      }
+    }
+    let totalCompletions = 0
+    for (const uid of courseUsers) {
+      totalCompletions += (completionCountsByUserCourse.get(`${uid}:${course.course_id}`) || 0) / lessonIds.length
+    }
+    return {
+      courseId: course.course_id,
+      title: course.title,
+      enrollments: enrollmentCount,
+      completionRate: (totalCompletions / courseUsers.length) * 100,
+    }
+  })
 
   coursePopularityData.sort((a, b) => b.enrollments - a.enrollments)
 

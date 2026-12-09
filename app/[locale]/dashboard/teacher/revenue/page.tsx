@@ -18,8 +18,11 @@ import { getEffectiveRevenueSplit } from '@/lib/billing/effective-fee'
 export default async function RevenuePage() {
   const role = await getUserRole()
 
-  // Only teachers and admins can access revenue dashboard
-  if (role !== 'teacher' && role !== 'admin') {
+  // School revenue belongs to admins only; teachers do not need revenue analytics.
+  if (role === 'teacher') {
+    redirect('/dashboard/teacher')
+  }
+  if (role !== 'admin') {
     redirect('/dashboard/student')
   }
 

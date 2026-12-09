@@ -56,7 +56,7 @@ const nextConfig: NextConfig = {
     agentUpgrade: 'security',
     // Both are used repo-wide via barrel named imports (672 files each);
     // this lets Next.js rewrite them to per-icon imports at build time.
-    optimizePackageImports: ['@tabler/icons-react', 'lucide-react'],
+    optimizePackageImports: ['@tabler/icons-react', 'lucide-react', 'recharts', 'motion'],
   },
   async rewrites() {
     return {

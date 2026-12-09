@@ -4,7 +4,9 @@ import * as React from "react"
 import Link from "next/link"
 import { withoutChallenges } from "@/lib/challenges/nav"
 import { useLocale, useTranslations } from "next-intl"
+import { NavPendingIndicator } from "@/components/shared/nav-pending-indicator"
 import {
+    IconApps,
     IconBook,
     IconBookmark,
     IconChartBar,
@@ -16,13 +18,16 @@ import {
     IconLayout,
     IconLogout,
     IconMessages,
+    IconNotes,
     IconTrophy,
     IconUsersGroup,
     IconReceipt,
     IconSearch,
     IconSettings,
+    IconShare,
     IconSparkles,
     IconUsers,
+    IconVideo,
 } from "@tabler/icons-react"
 
 import {
@@ -107,8 +112,15 @@ function NavEntry({ item }: { item: NavItem }) {
     const href = `/${locale}${item.href}`
     const { isActive } = useActiveNav()
     const active = isActive(item.href)
+    const childActive = item.items?.some((sub) => isActive(sub.href)) ?? false
+    const shouldBeOpen = active || childActive
+    const [open, setOpen] = React.useState(shouldBeOpen)
     const tourProps = item.tourId ? { 'data-tour': item.tourId } : {}
     const badge = useNavBadge(item.badgeKey)
+
+    React.useEffect(() => {
+        if (shouldBeOpen) setOpen(true)
+    }, [shouldBeOpen])
 
     if (!item.items?.length) {
         return (
@@ -131,6 +143,7 @@ function NavEntry({ item }: { item: NavItem }) {
                         )}
                     </span>
                     <UnreadLabel title={item.title} count={badge} />
+                    {badge === 0 && <NavPendingIndicator />}
                 </SidebarMenuButton>
                 {badge > 0 && (
                     <SidebarMenuBadge
@@ -145,11 +158,10 @@ function NavEntry({ item }: { item: NavItem }) {
         )
     }
 
-    const childActive = item.items.some((sub) => isActive(sub.href))
-
     return (
         <Collapsible
-            defaultOpen={active || childActive}
+            open={open}
+            onOpenChange={setOpen}
             render={<SidebarMenuItem {...tourProps} />}
         >
             <SidebarMenuButton
@@ -159,6 +171,7 @@ function NavEntry({ item }: { item: NavItem }) {
             >
                 <item.icon />
                 <span>{item.title}</span>
+                <NavPendingIndicator />
             </SidebarMenuButton>
             <CollapsibleTrigger
                 render={<SidebarMenuAction className="data-[panel-open]:rotate-90" />}
@@ -178,10 +191,12 @@ function NavEntry({ item }: { item: NavItem }) {
 }
 
 function NavSubEntry({ sub, active }: { sub: NavSubItem; active: boolean }) {
+    const locale = useLocale()
+    const href = `/${locale}${sub.href}`
     const badge = useNavBadge(sub.badgeKey)
     return (
         <SidebarMenuSubItem {...(sub.tourId ? { 'data-tour': sub.tourId } : {})}>
-            <SidebarMenuSubButton render={<Link href={sub.href} />} isActive={active}>
+            <SidebarMenuSubButton render={<Link href={href} />} isActive={active}>
                 <UnreadLabel title={sub.title} count={badge} />
                 {badge > 0 && (
                     <span
@@ -198,6 +213,7 @@ function NavSubEntry({ sub, active }: { sub: NavSubItem; active: boolean }) {
 }
 
 export function AppSidebar({ userRole, challengesEnabled = false, ...props }: AppSidebarProps) {
+    const locale = useLocale()
     const t = useTranslations('sidebar')
     const tenant = useTenant()
     const logout = useLogout()
@@ -227,12 +243,19 @@ export function AppSidebar({ userRole, challengesEnabled = false, ...props }: Ap
                     items: [
                         { title: 'Onboarding & Cohorts', href: "/dashboard/admin/onboarding" },
                         { title: t('community'), href: "/dashboard/admin/community", badgeKey: 'community' },
+                        { title: t('onlineMeets'), href: "/dashboard/admin/meetings" },
+                    ],
+                },
+                {
+                    title: 'SaaS & Products', href: "/dashboard/admin/referrals", icon: IconApps,
+                    items: [
+                        { title: t('products'), href: "/dashboard/admin/products" },
+                        { title: 'SaaS & Affiliates', href: "/dashboard/admin/referrals" },
                     ],
                 },
                 {
                     title: t('monetization'), href: "/dashboard/admin/monetization", icon: IconCurrencyDollar,
                     items: [
-                        { title: t('products'), href: "/dashboard/admin/products" },
                         { title: t('plans'), href: "/dashboard/admin/plans" },
                         { title: t('subscriptions'), href: "/dashboard/admin/subscriptions" },
                         { title: t('transactions'), href: "/dashboard/admin/transactions" },
@@ -247,6 +270,7 @@ export function AppSidebar({ userRole, challengesEnabled = false, ...props }: Ap
                 {
                     title: t('website'), href: "/dashboard/admin/landing-page", icon: IconLayout,
                     items: [
+                        { title: t('pages'), href: "/dashboard/admin/landing-page" },
                         { title: t('appearance'), href: "/dashboard/admin/appearance" },
                         { title: t('assets'), href: "/dashboard/admin/assets" },
                     ],
@@ -265,9 +289,9 @@ export function AppSidebar({ userRole, challengesEnabled = false, ...props }: Ap
             teacher: [
                 { title: t('dashboard'), href: "/dashboard/teacher", icon: IconDashboard },
                 { title: t('myCourses'), href: "/dashboard/teacher/courses", icon: IconBook, tourId: 'sidebar-courses' },
+                { title: t('onlineMeets'), href: "/dashboard/teacher/meetings", icon: IconVideo },
                 { title: t('challenges'), href: "/dashboard/teacher/challenges", icon: IconTrophy },
                 { title: t('community'), href: "/dashboard/teacher/community", icon: IconMessages, badgeKey: 'community' },
-                { title: t('revenue'), href: "/dashboard/teacher/revenue", icon: IconCurrencyDollar },
                 { title: t('apiTokens'), href: "/dashboard/teacher/api-tokens", icon: IconKey },
             ],
             student: [
@@ -288,6 +312,8 @@ export function AppSidebar({ userRole, challengesEnabled = false, ...props }: Ap
                     ],
                 },
                 { title: t('community'), href: "/dashboard/student/community", icon: IconMessages, badgeKey: 'community' },
+                { title: t('onlineMeets'), href: "/dashboard/student/meetings", icon: IconVideo },
+                { title: 'My Notes', href: "/dashboard/student/notes", icon: IconNotes },
                 { title: t('challenges'), href: "/dashboard/student/challenges", icon: IconTrophy },
                 { title: t('groups'), href: "/dashboard/student/groups", icon: IconUsersGroup },
                 { title: t('aiAssistant'), href: "/dashboard/student/ai-assistant", icon: IconSparkles },
@@ -298,6 +324,7 @@ export function AppSidebar({ userRole, challengesEnabled = false, ...props }: Ap
                     ],
                 },
                 { title: t('pointStore'), href: "/dashboard/student/store", icon: IconCoins },
+                { title: 'Referrals', href: "/dashboard/student/referrals", icon: IconShare },
             ],
         }
 
@@ -309,7 +336,7 @@ export function AppSidebar({ userRole, challengesEnabled = false, ...props }: Ap
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" render={<Link href="/dashboard" />}>
+                        <SidebarMenuButton size="lg" render={<Link href={`/${locale}/dashboard`} />}>
                             <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground overflow-hidden">
                                 {logoUrl ? (
                                     <Image
@@ -347,7 +374,7 @@ export function AppSidebar({ userRole, challengesEnabled = false, ...props }: Ap
             <SidebarFooter>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton render={<Link href="/dashboard/settings" />} tooltip={t('settings')}>
+                        <SidebarMenuButton render={<Link href={`/${locale}/dashboard/settings`} />} tooltip={t('settings')}>
                             <IconSettings />
                             <span>{t('settings')}</span>
                         </SidebarMenuButton>

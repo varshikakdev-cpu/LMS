@@ -16,11 +16,11 @@
     },
     "about": {
       "title": "About",
-      "description": "Learn more about our school, our mission, and our teachers."
+      "description": "Learn more about our organization, our mission, and our teachers."
     },
     "creators": {
       "title": "For Creators",
-      "description": "Launch your own online school: sell courses, manage students, and grow your teaching business."
+      "description": "Launch your own online organization: sell courses, manage students, and grow your teaching business."
     },
     "pricing": {
       "title": "Pricing",
@@ -28,15 +28,15 @@
     },
     "platformPricing": {
       "title": "Platform Pricing",
-      "description": "Plans for schools and creators — start free and scale as you grow."
+      "description": "Plans for organizations and creators — start free and scale as you grow."
     },
     "createSchool": {
-      "title": "Create Your School",
-      "description": "Set up your own online school in minutes — courses, payments, and students in one place."
+      "title": "Create Your Organization",
+      "description": "Set up your own online organization in minutes — courses, payments, and students in one place."
     },
     "joinSchool": {
-      "title": "Join a School",
-      "description": "Join your school and start learning."
+      "title": "Join a Organization",
+      "description": "Join your organization and start learning."
     },
     "checkout": {
       "title": "Checkout"
@@ -168,9 +168,9 @@
       "saved": "Saved",
       "saveFailed": "Couldn't save. Try again.",
       "model": "AI model",
-      "modelHint": "Overrides the school default for this course's tutor. Only providers your school has connected appear here.",
-      "modelDefault": "School default",
-      "modelNoProviders": "No AI provider is connected yet. Ask your school admin to add an API key.",
+      "modelHint": "Overrides the organization default for this course's tutor. Only providers your organization has connected appear here.",
+      "modelDefault": "Organization default",
+      "modelNoProviders": "No AI provider is connected yet. Ask your organization admin to add an API key.",
       "modelVisionWarning": "This model may not read images. Students who attach an image will see an error.",
       "modelSaveFailed": "Tutor saved, but the model couldn't be updated.",
       "modelVision": "images"
@@ -199,7 +199,7 @@
     "status": {
       "insufficientEvidence": "No verified course lesson evidence matched your question yet. Try asking about a published lesson topic.",
       "sourceUnavailable": "Course knowledge index is currently unavailable or pending indexing.",
-      "budgetExceeded": "AI tutor budget limit reached for this account or school.",
+      "budgetExceeded": "AI tutor budget limit reached for this account or organization.",
       "cancelled": "Request cancelled."
     },
     "privacyNotice": "Temporary session only — clears on logout or account switch.",
@@ -260,7 +260,7 @@
       "changeEmail": "Use another email",
       "errors": {
         "rateLimited": "Wait a minute before requesting another link.",
-        "delivery": "We couldn't send the email. Try again in a few minutes or contact your school.",
+        "delivery": "We couldn't send the email. Try again in a few minutes or contact your organization.",
         "generic": "We couldn't request the link. Check your connection and try again."
       },
       "success": {
@@ -324,7 +324,7 @@
     "student": {
       "aiAssistant": {
         "title": "AI Assistant",
-        "subtitle": "Connect Claude to your school and learn with an AI tutor that knows your courses.",
+        "subtitle": "Connect Claude to your organization and learn with an AI tutor that knows your courses.",
         "whatYouCanDo": {
           "title": "What you can do",
           "description": "Once connected, ask Claude to:",
@@ -347,9 +347,9 @@
           "renewsOn": "Renews on",
           "cancelsOn": "Cancels on",
           "cancelAtPeriodEndNotice": "This subscription will not renew. Access ends on {date}.",
-          "pastDueNotice": "Your last payment didn't go through. You still have access while we retry — please update your payment method or contact your school to keep your subscription.",
+          "pastDueNotice": "Your last payment didn't go through. You still have access while we retry — please update your payment method or contact your organization to keep your subscription.",
           "paymentDueSince": "Payment due since",
-          "cancelNote": "To cancel your subscription, please contact your school.",
+          "cancelNote": "To cancel your subscription, please contact your organization.",
           "manage": {
             "cancelHint": "You can cancel anytime — you keep access until your billing period ends.",
             "canceledHint": "Changed your mind? You can resume before it ends.",
@@ -368,7 +368,7 @@
             "reactivateError": "Could not resume your subscription. Please try again.",
             "canceledFinalHint": "Your subscription won't renew. You keep access until the current period ends, then you can subscribe again.",
             "confirmNoteFinal": "No further charges will be made. This can't be undone — to continue after the period ends, subscribe again.",
-            "providerWarning": "We saved your request, but couldn't confirm it with your payment provider. Please contact your school to make sure it went through."
+            "providerWarning": "We saved your request, but couldn't confirm it with your payment provider. Please contact your organization to make sure it went through."
           },
           "revoke": {
             "walletNote": "This subscription auto-charges your Solana wallet each period. Revoke the auto-pull delegation from your wallet to stop future charges.",
@@ -406,7 +406,7 @@
             "switch": "Switch",
             "switching": "Switching…",
             "prorationNote": "You'll be charged or credited the prorated difference for the rest of this billing period.",
-            "manualNote": "Your remaining paid time carries over to the new plan. Any price difference is arranged with your school.",
+            "manualNote": "Your remaining paid time carries over to the new plan. Any price difference is arranged with your organization.",
             "noPlans": "There are no other plans to switch to right now.",
             "free": "Free",
             "success": "Your plan has been changed.",
@@ -503,16 +503,16 @@
         }
       },
       "accessSuspended": {
-        "title": "Your school's access is suspended",
-        "description": "{school} is over its plan limits, so access to course content is paused for everyone at the school. Your enrollment is unaffected — nothing has been lost, and access returns as soon as the school resolves it.",
+        "title": "Your organization's access is suspended",
+        "description": "{school} is over its plan limits, so access to course content is paused for everyone at the organization. Your enrollment is unaffected — nothing has been lost, and access returns as soon as the organization resolves it.",
         "whatNowTitle": "What happens now",
-        "whatNowBody": "Your school's administrators have been notified by email. Access is restored automatically once they upgrade the plan or reduce usage back under the limit.",
+        "whatNowBody": "Your organization's administrators have been notified by email. Access is restored automatically once they upgrade the plan or reduce usage back under the limit.",
         "since": "Access has been paused since {date}.",
         "backToDashboard": "Back to dashboard"
       },
       "notifications": {
         "title": "Notifications",
-        "description": "Stay up to date with activity across your school.",
+        "description": "Stay up to date with activity across your organization.",
         "tabs": {
           "all": "All",
           "unread": "Unread",
@@ -789,7 +789,7 @@
         },
         "title": "Payment Requests",
         "subtitle": "Track your manual payment requests and instructions",
-        "infoMessage": "The school will review your request and post payment instructions here. You'll get a notification when they're ready.",
+        "infoMessage": "The organization will review your request and post payment instructions here. You'll get a notification when they're ready.",
         "tableTitle": "Your Payment Requests",
         "tableDescription": "{count, plural, one {# request} other {# requests}}",
         "amount": "Amount",
@@ -839,7 +839,7 @@
           "paymentMethod": "Payment Method",
           "paymentInstructions": "Payment Instructions",
           "paymentDeadline": "Payment Deadline",
-          "noInstructionsYet": "Payment instructions haven't been sent yet. You'll get a notification when the school adds them here.",
+          "noInstructionsYet": "Payment instructions haven't been sent yet. You'll get a notification when the organization adds them here.",
           "proofSection": "Payment Proof",
           "proofUploaded": "Proof uploaded",
           "uploadHint": "Upload your transfer receipt so we can verify your payment.",
@@ -847,16 +847,16 @@
           "expiresOn": "Expires on",
           "expiredOn": "This request expired on {date} because no payment was received. You can request it again from the course page.",
           "reportedTitle": "Payment details sent",
-          "reportedHint": "The school will confirm it against their account. You can correct these details until they do."
+          "reportedHint": "The organization will confirm it against their account. You can correct these details until they do."
         },
         "report": {
-          "title": "Tell the school about your payment",
+          "title": "Tell the organization about your payment",
           "updateTitle": "Correct your payment details",
-          "description": "Add the reference number so the school can find your payment and confirm it faster.",
+          "description": "Add the reference number so the organization can find your payment and confirm it faster.",
           "submit": "Send payment details",
           "update": "Update details",
           "submitting": "Sending…",
-          "success": "Payment details sent to the school",
+          "success": "Payment details sent to the organization",
           "error": "Could not save your payment details",
           "payerSection": "Someone else paid for me",
           "payerHint": "Fill this in only if the transfer came from an account that is not yours.",
@@ -1275,7 +1275,7 @@
             "issuerDetails": "Issuer Details",
             "colorTheme": "Color Theme",
             "logoLabel": "Organization Logo",
-            "logoDescription": "Upload your school or organization logo to appear on certificates",
+            "logoDescription": "Upload your organization or organization logo to appear on certificates",
             "uploadLogo": "Upload Logo",
             "changeLogo": "Change Logo",
             "signature": "Signature",
@@ -1479,8 +1479,12 @@
           "create": "Create Course"
         },
         "trailerLabel": "Trailer / intro video",
-        "trailerPlaceholder": "https://www.youtube.com/watch?v=...",
-        "trailerHint": "YouTube, Vimeo, Loom… visitors can watch it on the public course page before enrolling"
+        "trailerUpload": "Upload video",
+        "trailerUploading": "Uploading video…",
+        "trailerRemove": "Remove video",
+        "trailerUploadError": "Failed to upload video",
+        "trailerPlaceholder": "https://www.youtube.com/watch?v=... or upload an MP4/WebM video",
+        "trailerHint": "Upload an MP4/WebM/MOV video file (up to 50MB) or paste a YouTube/Vimeo/Loom link — visitors can watch it before enrolling"
       },
       "courseDelete": {
         "triggerButton": "Delete Course",
@@ -1744,10 +1748,14 @@
         "imageUploadError": "Failed to upload image",
         "imageUrlPlaceholder": "Or paste an image URL",
         "imageHint": "Shown at the top of the lesson (16:9 recommended).",
-        "videoUrlLabel": "Video URL",
-        "videoUrlPlaceholder": "https://youtube.com/..., loom.com/share/..., cap.so/s/...",
-        "videoUrlHint": "Paste a link from YouTube, Vimeo, Loom or Cap, or the iframe embed code from any other platform.",
-        "videoUrlUnrecognized": "Link not recognized. Paste the platform's iframe embed code instead.",
+        "videoUrlLabel": "Lesson video",
+        "videoUpload": "Upload video",
+        "videoUploading": "Uploading video…",
+        "videoRemove": "Remove video",
+        "videoUploadError": "Failed to upload video",
+        "videoUrlPlaceholder": "Or paste a video URL (YouTube, Vimeo, Loom, Cap, or MP4 link)",
+        "videoUrlHint": "Upload an MP4, WebM, MOV, or OGG video (up to 50MB), or paste a link from YouTube, Vimeo, Loom, Cap, or iframe embed code.",
+        "videoUrlUnrecognized": "Link not recognized. Upload a video file or paste a supported video/iframe link.",
         "sequenceLabel": "Display Order",
         "sequenceHint": "Position of this lesson in the course curriculum.",
         "freePreviewLabel": "Free preview",
@@ -2247,7 +2255,7 @@
         "customCriteriaVideoHint": "Visual criteria (editing, framing, composition) need a video-capable model such as Google Gemini set for the speech coach under Settings > AI. Otherwise only the spoken audio is graded, and visual points are reported as not assessed.",
         "customCriteriaAudioHint": "Audio exercises are graded from the speech transcript only.",
         "customExtraInstructionsLabel": "Extra AI instructions (optional)",
-        "customExtraInstructionsPlaceholder": "E.g. You are a strict film-school professor. Be direct.",
+        "customExtraInstructionsPlaceholder": "E.g. You are a strict film-organization professor. Be direct.",
         "customExtraInstructionsHint": "Persona or extra context for the AI. Students never see it.",
         "mediaTemplates": {
           "videoEditing": {
@@ -2532,7 +2540,7 @@
       },
       "revenue": {
         "title": "Revenue Dashboard",
-        "subtitle": "Track your school's revenue and payouts",
+        "subtitle": "Track your organization's revenue and payouts",
         "stripeNotConnected": {
           "title": "Payment Account Not Connected",
           "description": "Connect your Stripe account to start accepting payments and receiving payouts.",
@@ -2550,7 +2558,7 @@
         },
         "split": {
           "title": "Revenue Split",
-          "description": "How revenue is distributed between your school and the platform",
+          "description": "How revenue is distributed between your organization and the platform",
           "platformFee": "Platform Fee",
           "platformFeeSub": "Platform maintenance and support",
           "yourRevenue": "Your Revenue",
@@ -2602,7 +2610,7 @@
         "issued": "Issued",
         "issueCertificate": "Issue Certificate",
         "issuedNotEmailed": "Certificate issued to {name} — email not sent",
-        "issuedNotEmailedDescription": "The school's email service is not configured, so nothing was sent. Share this verify link with them instead: {url}"
+        "issuedNotEmailedDescription": "The organization's email service is not configured, so nothing was sent. Share this verify link with them instead: {url}"
       },
       "templateForm": {
         "basicInfo": "Basic Information",
@@ -2689,7 +2697,7 @@
       "exercisePreview": {
         "button": "Test exercise",
         "title": "Test as a student",
-        "description": "Test the current draft and its evaluation. No student attempts, progress or XP are recorded. AI and voice tests use the school’s normal AI allowance. Restart to load your latest edits.",
+        "description": "Test the current draft and its evaluation. No student attempts, progress or XP are recorded. AI and voice tests use the organization’s normal AI allowance. Restart to load your latest edits.",
         "restart": "Restart with current draft",
         "invalidDraft": "Check the title and exercise configuration before testing.",
         "evaluate": "Evaluate test response",
@@ -2804,7 +2812,7 @@
         "run": {
           "button": "Run tests ({count})",
           "starting": "Starting...",
-          "byok": "Runs on your school's AI key",
+          "byok": "Runs on your organization's AI key",
           "title": "Latest run",
           "history": "Run",
           "historyItem": "v{version} · {date}",
@@ -2857,7 +2865,7 @@
         },
         "scenarios": {
           "title": "Simulations",
-          "description": "AI-simulated students with a persona and a goal. Nothing is generated unless you ask for it, and it uses your school's AI key.",
+          "description": "AI-simulated students with a persona and a goal. Nothing is generated unless you ask for it, and it uses your organization's AI key.",
           "empty": "No simulated students yet.",
           "generate": "Generate simulated students",
           "generating": "Generating...",
@@ -2895,7 +2903,7 @@
               "run_limit": "You reached today's limit of test runs. Try again tomorrow.",
               "case_limit": "You reached the limit of test cases for this exercise.",
               "unsupported_type": "This exercise type cannot have these tests.",
-              "plan_required": "Voice conversations are not included in your school's plan, so they cannot be tested.",
+              "plan_required": "Voice conversations are not included in your organization's plan, so they cannot be tested.",
               "runFailed": "Could not start the run. Try again.",
               "generateFailed": "Could not generate tests. Try again.",
               "saveFailed": "Could not save the test. Try again.",
@@ -2906,7 +2914,7 @@
             "run": {
               "button": "Run tests ({count})",
               "starting": "Starting...",
-              "allKinds": "Runs every test of this exercise, not only these. Uses your school's AI key.",
+              "allKinds": "Runs every test of this exercise, not only these. Uses your organization's AI key.",
               "title": "Latest run",
               "history": "Run",
               "historyItem": "v{version} · {date}",
@@ -2916,7 +2924,7 @@
             },
             "confirm": {
               "title": "Run all tests of this exercise?",
-              "description": "This runs {graded} grading answers, {coach} coach chats and {voice} voice calls, about {calls} AI calls on your school's key.",
+              "description": "This runs {graded} grading answers, {coach} coach chats and {voice} voice calls, about {calls} AI calls on your organization's key.",
               "allKinds": "The run covers every kind of test, not only the ones on this panel.",
               "cancel": "Cancel",
               "run": "Run tests"
@@ -3170,7 +3178,7 @@
           "run": {
             "button": "Run tests ({count})",
             "starting": "Starting...",
-            "byok": "Runs on your school's AI key",
+            "byok": "Runs on your organization's AI key",
             "title": "Latest run",
             "history": "Run",
             "historyItem": "v{version} · {date}",
@@ -3183,10 +3191,10 @@
           },
           "confirm": {
             "title": "Run the grading tests?",
-            "description": "This grades {cases} answers {repeats} times each, about {calls} AI calls on your school's key.",
+            "description": "This grades {cases} answers {repeats} times each, about {calls} AI calls on your organization's key.",
             "cancel": "Cancel",
             "run": "Run tests",
-            "descriptionAll": "This runs every test of this exercise: {cases} grading answers (3 grades each), {coach} coach chats and {voice} voice calls, about {calls} AI calls on your school's key."
+            "descriptionAll": "This runs every test of this exercise: {cases} grading answers (3 grades each), {coach} coach chats and {voice} voice calls, about {calls} AI calls on your organization's key."
           },
           "light": {
             "green": {
@@ -3264,7 +3272,7 @@
             "unsavedBanner": "Tests always run on the saved exam. Your unsaved changes are not included until you save.",
             "staleBanner": "You changed the exam since the last run. Save it and run the tests again to check the new version.",
             "confirm": {
-              "description": "This grades {cases} sample submissions {repeats} times each, about {calls} AI calls on your school's key."
+              "description": "This grades {cases} sample submissions {repeats} times each, about {calls} AI calls on your organization's key."
             },
             "run": {
               "empty": "No runs yet. Run the tests to see how the AI grades your sample submissions.",
@@ -3438,7 +3446,7 @@
         "title": "Earnings",
         "description": "Your sales, the platform commission on each one, and what is owed between you and the platform.",
         "accessDenied": "Access denied",
-        "accessDeniedDesc": "You must be a school admin to view this page.",
+        "accessDeniedDesc": "You must be a organization admin to view this page.",
         "scope": {
           "school": "Paid directly to you ({providers}): the platform does not take its commission at payment time, so it adds up as an amount you owe the platform.",
           "platform": "Collected by the platform ({providers}): the platform keeps its commission and owes you the rest, paid out manually.",
@@ -3524,9 +3532,9 @@
       },
       "payouts": {
         "title": "Payouts",
-        "description": "Disbursements to your school account, whether via Stripe Connect or recorded manually by the platform.",
+        "description": "Disbursements to your organization account, whether via Stripe Connect or recorded manually by the platform.",
         "accessDenied": "Access denied",
-        "accessDeniedDesc": "You must be a school admin to view this page.",
+        "accessDeniedDesc": "You must be a organization admin to view this page.",
         "stats": {
           "totalPaid": "Total paid out",
           "totalPaidDesc": "Cumulative successful disbursements",
@@ -3564,7 +3572,7 @@
         "title": "Invoices",
         "description": "Invoice documents for offline and manual payments.",
         "accessDenied": "Access denied",
-        "accessDeniedDesc": "You must be a school admin to view this page.",
+        "accessDeniedDesc": "You must be a organization admin to view this page.",
         "note": {
           "text": "Card and Solana purchases are tracked under",
           "transactionsLink": "Transactions"
@@ -3629,7 +3637,7 @@
       },
       "appearance": {
         "title": "Appearance",
-        "description": "Customize how your school looks. Changes apply to all students and teachers immediately."
+        "description": "Customize how your organization looks. Changes apply to all students and teachers immediately."
       },
       "error": {
         "title": "Admin panel error",
@@ -3690,12 +3698,12 @@
         },
         "onboarding": {
           "title": "Getting Started",
-          "subtitle": "Set up your school in a few simple steps.",
-          "configureSchool": "Configure school details",
-          "configureSchoolDesc": "Set your school name and basic details.",
+          "subtitle": "Set up your organization in a few simple steps.",
+          "configureSchool": "Configure organization details",
+          "configureSchoolDesc": "Set your organization name and basic details.",
           "configureSchoolTime": "~1 min",
-          "brandSchool": "Brand your school",
-          "brandSchoolDesc": "Pick a theme and a colour for your school. Optional: the platform look works too.",
+          "brandSchool": "Brand your organization",
+          "brandSchoolDesc": "Pick a theme and a colour for your organization. Optional: the platform look works too.",
           "brandSchoolTime": "~2 min",
           "connectPayments": "Set up how you get paid",
           "connectPaymentsDesc": "Choose manual payments, Stripe, or another available provider.",
@@ -3706,7 +3714,7 @@
           "addCourseDesc": "A course is live once it is published and has at least one published lesson a student can open.",
           "addCourseTime": "~3 min",
           "inviteUsers": "Invite your first student",
-          "inviteUsersDesc": "Share your school link. Anyone who signs up through it joins as a student.",
+          "inviteUsersDesc": "Share your organization link. Anyone who signs up through it joins as a student.",
           "inviteUsersTime": "~1 min",
           "courseSuccessTitle": "Your first course is live!",
           "courseSuccessDescription": "{course} is ready to share. Send the link to your first students.",
@@ -3718,24 +3726,24 @@
           "copyJoinLink": "Copy join link",
           "joinLinkCopied": "Link copied",
           "shareWhatsApp": "Share on WhatsApp",
-          "inviteWhatsAppMessage": "Join my school! Sign up here: {url}"
+          "inviteWhatsAppMessage": "Join my organization! Sign up here: {url}"
         },
         "tour": {
           "checklist": {
             "title": "Getting Started Checklist",
-            "description": "Follow these steps to get your school up and running. Complete each one to unlock your school's full potential."
+            "description": "Follow these steps to get your organization up and running. Complete each one to unlock your organization's full potential."
           },
           "plan": {
             "title": "Your Plan & Usage",
             "description": "Monitor your current plan limits — courses, students, and billing. Upgrade anytime to unlock more."
           },
           "stats": {
-            "title": "School Overview",
+            "title": "Organization Overview",
             "description": "See your key metrics at a glance — users, courses, revenue, and more."
           },
           "sidebarSettings": {
-            "title": "School Settings",
-            "description": "Customize your school's name, branding, domain, and more from Settings."
+            "title": "Organization Settings",
+            "description": "Customize your organization's name, branding, domain, and more from Settings."
           },
           "sidebarCourses": {
             "title": "Manage Content",
@@ -3786,7 +3794,7 @@
             "connectAction": "Connect payments",
             "publish": "Publish a course to start selling",
             "publishAction": "Go to courses",
-            "share": "No sales yet — share your school"
+            "share": "No sales yet — share your organization"
           }
         },
         "activity": {
@@ -3800,8 +3808,8 @@
           "error": "Recent activity couldn't be loaded."
         },
         "share": {
-          "title": "Share your school",
-          "description": "Send this link so people can join your school.",
+          "title": "Share your organization",
+          "description": "Send this link so people can join your organization.",
           "copy": "Copy link",
           "copied": "Copied",
           "whatsapp": "WhatsApp",
@@ -3817,7 +3825,7 @@
       },
       "billing": {
         "title": "Billing",
-        "description": "Manage your school's subscription and billing",
+        "description": "Manage your organization's subscription and billing",
         "overview": {
           "currentPlan": "Current Plan",
           "pastDue": "Past Due",
@@ -3848,8 +3856,8 @@
           "cardPayment": "Card payment",
           "cancelPlan": "Cancel plan",
           "cancelConfirmTitle": "Cancel subscription?",
-          "cancelConfirmBody": "Your school keeps {plan} access until {date}, then moves to the Free plan. You can resubscribe anytime.",
-          "cancelConfirmBodyNoDate": "Your school will move to the Free plan at the end of your billing period. You can resubscribe anytime.",
+          "cancelConfirmBody": "Your organization keeps {plan} access until {date}, then moves to the Free plan. You can resubscribe anytime.",
+          "cancelConfirmBodyNoDate": "Your organization will move to the Free plan at the end of your billing period. You can resubscribe anytime.",
           "cancelConfirmAction": "Cancel subscription",
           "cancelKeep": "Keep subscription",
           "cancelSuccess": "Your subscription will cancel at the end of your billing period",
@@ -3861,7 +3869,7 @@
           "recheck": "Re-check limits",
           "recheckLoading": "Checking…",
           "recheckDescription": "Already archived courses or removed members? Re-check now to restore access without waiting for the daily review.",
-          "recheckCleared": "Access restored — your school is back within its plan limits.",
+          "recheckCleared": "Access restored — your organization is back within its plan limits.",
           "recheckStillOverLimit": "Still over the plan limit. Reduce usage further or upgrade to restore access.",
           "recheckNoCutoff": "Limits re-checked — no access restriction is scheduled.",
           "recheckError": "Failed to re-check limits",
@@ -3871,7 +3879,7 @@
           "checkoutError": "Failed to create checkout session",
           "checkoutFailed": "Failed to start checkout. Please try again.",
           "title": "Upgrade Your Plan",
-          "subtitle": "Choose the plan that best fits your school's needs"
+          "subtitle": "Choose the plan that best fits your organization's needs"
         },
         "changePlan": {
           "upgradeTitle": "Upgrade to {plan}",
@@ -3927,7 +3935,7 @@
           "yearly": "Yearly",
           "yearlySaving": "Save ~17%",
           "billedYearlyNote": "Billed once per year. Cancel at the end of your billing period.",
-          "billedMonthlyNote": "Billed monthly. Change plans when your school needs more room.",
+          "billedMonthlyNote": "Billed monthly. Change plans when your organization needs more room.",
           "yourSelection": "Your selection",
           "mostPopular": "Most popular",
           "currentPlan": "Current plan",
@@ -3951,7 +3959,7 @@
           "openingCheckout": "Opening checkout...",
           "choosePlan": "Choose plan",
           "compareTitle": "Compare every feature",
-          "compareSubtitle": "See exactly what your school gets at each level.",
+          "compareSubtitle": "See exactly what your organization gets at each level.",
           "featureColumn": "Feature",
           "included": "Included",
           "notIncluded": "Not included",
@@ -4013,7 +4021,7 @@
           "summaryNoExpiry": "Complimentary plan: {plan}, no expiry · fee {fee}%",
           "expiredHint": "The complimentary period has ended. Get a plan to keep your features.",
           "cta": "Get a plan",
-          "internalNote": "Internal school — no billing"
+          "internalNote": "Internal organization — no billing"
         },
         "pendingRequests": {
           "title": "Pending payment requests",
@@ -4035,7 +4043,7 @@
       },
       "users": {
         "title": "User Management",
-        "description": "View and manage the people in your school",
+        "description": "View and manage the people in your organization",
         "backToDashboard": "Back to Dashboard",
         "searchPlaceholder": "Search by name, email, or ID...",
         "stats": {
@@ -4102,7 +4110,7 @@
           "recentTransactions": "Recent Transactions",
           "noTransactions": "No transactions yet",
           "statusBanned": "Banned",
-          "statusBannedDesc": "This person was banned from the school and cannot rejoin it.",
+          "statusBannedDesc": "This person was banned from the organization and cannot rejoin it.",
           "banReason": "Reason:"
         },
         "actions": {
@@ -4117,9 +4125,9 @@
             "reactivateError": "Failed to reactivate user",
             "rolesSuccess": "Roles updated for {name}",
             "rolesError": "Failed to update roles",
-            "removeSuccess": "{name} has been removed from this school",
+            "removeSuccess": "{name} has been removed from this organization",
             "removeError": "Failed to remove member",
-            "banSuccess": "{name} has been banned from this school",
+            "banSuccess": "{name} has been banned from this organization",
             "banError": "Failed to ban member",
             "liftBanSuccess": "The ban on {name} was lifted",
             "liftBanError": "Failed to lift ban"
@@ -4136,8 +4144,8 @@
               "confirm": "Reactivate"
             },
             "roles": {
-              "title": "Manage Roles",
-              "description": "Update roles for {name}. Users can have multiple roles.",
+              "title": "Manage Role",
+              "description": "Select a role for {name}.",
               "admin": {
                 "label": "Admin",
                 "description": "Full system access"
@@ -4155,30 +4163,30 @@
             },
             "cancel": "Cancel",
             "remove": {
-              "title": "Remove from School",
-              "description": "Are you sure you want to remove {name} from this school? They lose access to its courses and stop counting toward your plan's student limit. They can re-join later using the school's join link.",
+              "title": "Remove from Organization",
+              "description": "Are you sure you want to remove {name} from this organization? They lose access to its courses and stop counting toward your plan's student limit. They can re-join later using the organization's join link.",
               "confirm": "Remove"
             },
             "ban": {
-              "title": "Ban from School",
-              "description": "{name} will lose access and will not be able to rejoin this school, even with an invitation or the join link, until you lift the ban.",
+              "title": "Ban from Organization",
+              "description": "{name} will lose access and will not be able to rejoin this organization, even with an invitation or the join link, until you lift the ban.",
               "reasonLabel": "Reason (optional)",
-              "reasonPlaceholder": "Visible to school admins only",
+              "reasonPlaceholder": "Visible to organization admins only",
               "confirm": "Ban"
             },
             "liftBan": {
               "title": "Lift Ban",
-              "description": "Lift the ban on {name}? They are not reinstated automatically; they can rejoin the school through its join link.",
+              "description": "Lift the ban on {name}? They are not reinstated automatically; they can rejoin the organization through its join link.",
               "confirm": "Lift ban"
             }
           },
-          "removeFromSchool": "Remove from School",
-          "banFromSchool": "Ban from School",
+          "removeFromSchool": "Remove from Organization",
+          "banFromSchool": "Ban from Organization",
           "liftBan": "Lift Ban"
         },
         "invite": {
           "button": "Invite User",
-          "title": "Invite someone to your school",
+          "title": "Invite someone to your organization",
           "description": "Send an invitation via email or share a link via WhatsApp.",
           "roleLabel": "Role",
           "roleStudent": "Student",
@@ -4196,11 +4204,11 @@
           "sent": "Invitation sent!",
           "sentDescription": "An email has been sent to {email} with instructions to join.",
           "createdNotSent": "Invitation created — email not sent",
-          "createdNotSentDescription": "The school's email service is not configured, so nothing was sent to {email}. Share this link with them instead — they will join with the role you chose.",
+          "createdNotSentDescription": "The organization's email service is not configured, so nothing was sent to {email}. Share this link with them instead — they will join with the role you chose.",
           "joinLinkLabel": "Join link",
           "inviteAnother": "Invite another person",
-          "linkNote": "WhatsApp and link sharing will share your school's join page.",
-          "whatsappMessage": "You're invited to join our school! Sign up here: {url} (You'll join as a {role})"
+          "linkNote": "WhatsApp and link sharing will share your organization's join page.",
+          "whatsappMessage": "You're invited to join our organization! Sign up here: {url} (You'll join as a {role})"
         }
       },
       "paymentRequests": {
@@ -4294,7 +4302,7 @@
               "method": "Payment Method",
               "instructions": "Instructions",
               "placeholder": "Enter bank details, wire instructions, or other payment information...",
-              "hint": "The student sees these in My Payments and gets a notification. They are also emailed when the school's mailer is configured.",
+              "hint": "The student sees these in My Payments and gets a notification. They are also emailed when the organization's mailer is configured.",
               "deadline": "Payment Deadline",
               "deadlineOptional": "Optional"
             },
@@ -4563,7 +4571,7 @@
           },
           "unknownAuthor": "No author assigned",
           "empty": "No courses found",
-          "emptyDesc": "No one has created a course in this school yet. Create the first one to get started.",
+          "emptyDesc": "No one has created a course in this organization yet. Create the first one to get started.",
           "createFirst": "Create your first course",
           "actions": {
             "manage": "Manage"
@@ -4747,8 +4755,8 @@
         }
       },
       "settings": {
-        "title": "School settings",
-        "description": "Configure your school settings: email, payments and enrollment policies.",
+        "title": "Organization settings",
+        "description": "Configure your organization settings: email, payments and enrollment policies.",
         "errorTitle": "Error Loading Settings",
         "errorDesc": "Failed to load platform settings",
         "tabs": {
@@ -4792,15 +4800,15 @@
           },
           "branding": {
             "title": "Logo and favicon",
-            "description": "Your school's logo and browser tab icon. They apply on every plan."
+            "description": "Your organization's logo and browser tab icon. They apply on every plan."
           },
           "solanaWallet": {
             "title": "Solana Wallet",
-            "description": "Your school receiving wallet for Solana crypto payments (one-time and subscription)."
+            "description": "Your organization receiving wallet for Solana crypto payments (one-time and subscription)."
           },
           "personalPreferences": {
             "title": "Personal preferences",
-            "description": "These settings apply only to your account, not the whole school."
+            "description": "These settings apply only to your account, not the whole organization."
           },
           "binancePersonal": {
             "title": "Binance Pay (personal account)",
@@ -4833,7 +4841,7 @@
             "country": "Country",
             "countryPlaceholder": "Search for your country",
             "countryEmpty": "No country matches that search.",
-            "countryHint": "Where your school operates. If no currency is set yet, it becomes the country’s currency.",
+            "countryHint": "Where your organization operates. If no currency is set yet, it becomes the country’s currency.",
             "countryError": "Could not save the country. Try again.",
             "countryCurrencyFilled": "Default currency set to {currency}."
           },
@@ -4887,7 +4895,7 @@
             "alwaysAvailable": "Always available",
             "alwaysAvailableHint": "Offline payment can't be switched off — it's the fallback when no other method works.",
             "howStudentsPay": "How students pay",
-            "howStudentsPayDesc": "Switch on the methods your school accepts. Each one shows where the money lands and what it supports.",
+            "howStudentsPayDesc": "Switch on the methods your organization accepts. Each one shows where the money lands and what it supports.",
             "payoutNote": "Methods marked \"Paid out by the platform\" settle into a platform account first — you're paid on the payouts schedule, not at the moment of sale.",
             "facts": {
               "settlesDirect": "Paid straight to you",
@@ -5104,7 +5112,7 @@
       },
       "revenue": {
         "title": "Revenue",
-        "description": "See how much your school has earned and where it's coming from",
+        "description": "See how much your organization has earned and where it's coming from",
         "empty": "No revenue yet. Once students start purchasing, your earnings will appear here.",
         "totalRevenue": "Total Revenue",
         "transactionCount": "{count, plural, one {# transaction} other {# transactions}}",
@@ -5130,7 +5138,7 @@
         },
         "split": {
           "title": "Revenue Split",
-          "description": "How each sale is split between your school and the platform",
+          "description": "How each sale is split between your organization and the platform",
           "platformFee": "Platform Fee",
           "platformFeeDesc": "The platform keeps this percentage of each sale",
           "yourRevenue": "Your Share",
@@ -5420,7 +5428,7 @@
           "variantIdLabel": "Lemon Squeezy Variant ID",
           "variantIdPlaceholder": "e.g. 123456",
           "variantIdHint": "Find this in your Lemon Squeezy dashboard under the product variant. Checkout fails without it.",
-          "solanaWalletHint": "Set your school Solana wallet in Settings → Payment so students can pay you. Without it, checkout fails.",
+          "solanaWalletHint": "Set your organization Solana wallet in Settings → Payment so students can pay you. Without it, checkout fails.",
           "solanaWalletCta": "Set it up in Settings → Payment",
           "methodHint": {
             "manual": "Billing is managed in-app; students arrange recurring payment with you offline. No payment processor credentials required.",
@@ -5534,7 +5542,7 @@
             "customerPays": "Customer pays",
             "youReceive": "You receive",
             "noFee": "Your plan has no platform fee, so both options charge the same.",
-            "providerUnsupported": "Payments for this product don't carry a platform fee, or are priced by the provider, so the school always absorbs it here.",
+            "providerUnsupported": "Payments for this product don't carry a platform fee, or are priced by the provider, so the organization always absorbs it here.",
             "save": "Save",
             "saved": "Fee setting saved",
             "saveError": "Could not save the fee setting",
@@ -5581,7 +5589,7 @@
           "variantIdLabel": "Lemon Squeezy Variant ID",
           "variantIdPlaceholder": "e.g. 123456",
           "variantIdHint": "Find this in your Lemon Squeezy dashboard under the product variant. Checkout fails without it.",
-          "solanaWalletHint": "Set your school Solana wallet in Settings → Payment so students can pay you. Without it, checkout fails.",
+          "solanaWalletHint": "Set your organization Solana wallet in Settings → Payment so students can pay you. Without it, checkout fails.",
           "solanaWalletCta": "Set it up in Settings → Payment",
           "methodHint": {
             "manual": "Students will contact you to arrange offline payment (bank transfer, invoice, etc.)",
@@ -5785,7 +5793,7 @@
       },
       "modern": {
         "title": "Modern & Fast",
-        "description": "Built on Next.js and Supabase. Your school loads instantly, works on any device, and scales automatically."
+        "description": "Built on Next.js and Supabase. Your organization loads instantly, works on any device, and scales automatically."
       }
     },
     "features": {
@@ -5949,7 +5957,8 @@
     "webhooks": "Webhooks",
     "assets": "Assets",
     "challenges": "Challenges",
-    "groups": "Groups"
+    "groups": "Groups",
+    "onlineMeets": "Online Meets"
   },
   "userNav": {
     "profile": "Profile",
@@ -6013,10 +6022,10 @@
       "dismiss": "Dismiss"
     },
     "accessCutoffBanner": {
-      "activeTitle": "Course access is paused for your whole school.",
-      "scheduledTitle": "Course access stops for your whole school in {days} days.",
-      "scheduledTitleImminent": "Course access stops for your whole school tomorrow.",
-      "activeBody": "Since {date}, every student has lost access to all courses because the school is over its plan limits. Enrollments and purchases are intact — access returns for everyone as soon as you upgrade or reduce usage.",
+      "activeTitle": "Course access is paused for your whole organization.",
+      "scheduledTitle": "Course access stops for your whole organization in {days} days.",
+      "scheduledTitleImminent": "Course access stops for your whole organization tomorrow.",
+      "activeBody": "Since {date}, every student has lost access to all courses because the organization is over its plan limits. Enrollments and purchases are intact — access returns for everyone as soon as you upgrade or reduce usage.",
       "scheduledBody": "On {date}, every student will lose access to all courses unless usage is back within your plan's limits. Nothing is deleted, but no student will be able to open a course.",
       "manageBilling": "Manage billing",
       "restoreAccess": "Restore access"
@@ -6025,13 +6034,13 @@
       "title": "Connect Claude",
       "description": "Add the LMS as a custom connector — no token needed, you sign in with your LMS account.",
       "urlLabel": "Connector URL",
-      "step1": "Copy your school's connector URL above (one per school).",
-      "step2": "In Claude (claude.ai or the desktop app), open Settings → Connectors → Add custom connector, and name it after the school.",
-      "step3": "Paste the URL and click Add. To use another school, repeat with that school's URL.",
-      "step4": "When Claude asks to authorize, sign in, check the school and role shown, then approve — the LMS tools appear in your chats.",
+      "step1": "Copy your organization's connector URL above (one per organization).",
+      "step2": "In Claude (claude.ai or the desktop app), open Settings → Connectors → Add custom connector, and name it after the organization.",
+      "step3": "Paste the URL and click Add. To use another organization, repeat with that organization's URL.",
+      "step4": "When Claude asks to authorize, sign in, check the organization and role shown, then approve — the LMS tools appear in your chats.",
       "copied": "Connector URL copied",
-      "schoolsTitle": "Your schools",
-      "schoolsHint": "Each school has its own connector and your role there decides the tools: students get their own learning tools, teachers and admins get course management.",
+      "schoolsTitle": "Your organizations",
+      "schoolsHint": "Each organization has its own connector and your role there decides the tools: students get their own learning tools, teachers and admins get course management.",
       "copySchool": "Copy connector URL for {school}",
       "roles": {
         "student": "Student",
@@ -6253,7 +6262,7 @@
       "review": "Edit and resubmit",
       "genericError": "Something went wrong. Please try again.",
       "accessDenied": "You don't have access to this course.",
-      "accessSuspended": "Your school's access is currently suspended. Your progress is safe — ask your school administrator to restore access.",
+      "accessSuspended": "Your organization's access is currently suspended. Your progress is safe — ask your organization administrator to restore access.",
       "aiUnavailable": "Your answer was recorded, but AI feedback is unavailable right now.",
       "externalPrompt": "This checkpoint is completed through its exercise page. Open the exercise, finish it there, then sync your result here.",
       "externalLinkLabel": "Open exercise",
@@ -6303,7 +6312,7 @@
       "message": "Additional Message (optional)",
       "messagePlaceholder": "Any questions or special requests...",
       "whatHappensNext": "What happens next?",
-      "step1": "The school posts payment instructions in My Payments and notifies you",
+      "step1": "The organization posts payment instructions in My Payments and notifies you",
       "step2": "Choose your preferred payment method (bank transfer, invoice, etc.)",
       "step3": "Once payment is confirmed, you'll get instant access",
       "sending": "Sending...",
@@ -6469,7 +6478,7 @@
         }
       },
       "upgrade": {
-        "upgradeDescription": "Ask your school admin to upgrade the plan to unlock this feature.",
+        "upgradeDescription": "Ask your organization admin to upgrade the plan to unlock this feature.",
         "leaderboardLocked": "Leaderboard — Upgrade to {plan}",
         "achievementsLocked": "Achievements — Upgrade to {plan}",
         "storeLocked": "Point Store — Upgrade to {plan}",
@@ -6491,7 +6500,7 @@
       "contactNamePlaceholder": "John Doe",
       "contactEmail": "Email Address",
       "contactEmailPlaceholder": "john@example.com",
-      "contactEmailHint": "The school may also email the instructions to this address",
+      "contactEmailHint": "The organization may also email the instructions to this address",
       "contactPhone": "Phone Number (Optional)",
       "contactPhonePlaceholder": "+1 234 567 8900",
       "contactPhoneHint": "Optional - for payment confirmation",
@@ -6505,7 +6514,7 @@
       "success": "Payment request submitted successfully!",
       "error": "Failed to submit payment request",
       "successTitle": "Request Submitted!",
-      "successDescription": "We've received your request. The school's payment instructions will appear in My Payments, and you'll get a notification when they're ready.",
+      "successDescription": "We've received your request. The organization's payment instructions will appear in My Payments, and you'll get a notification when they're ready.",
       "viewRequests": "View My Requests",
       "howToPayTitle": "How to pay",
       "proofLabel": "Payment proof (optional)",
@@ -6555,21 +6564,21 @@
     },
     "deleteAccount": {
       "title": "Delete account",
-      "description": "Permanently delete your account and your data from every school on this platform.",
+      "description": "Permanently delete your account and your data from every organization on this platform.",
       "button": "Delete account…",
       "dialogTitle": "Delete your account?",
-      "dialogDescription": "This deletes your account everywhere on the platform, not just in this school.",
+      "dialogDescription": "This deletes your account everywhere on the platform, not just in this organization.",
       "loading": "Checking your account",
       "loadError": "We couldn't check your account. Close this and try again.",
       "blockedTitle": "You can't delete your account yet:",
       "blockers": {
-        "soleAdmin": "You're the only admin of {school}. Make someone else an admin first, so the school isn't left without one.",
+        "soleAdmin": "You're the only admin of {school}. Make someone else an admin first, so the organization isn't left without one.",
         "liveSubscription": "Your subscription {plan} is still renewing. Cancel it from Billing first, so you aren't charged again.",
         "superAdmin": "You're a platform operator. Another operator has to remove that role first."
       },
       "consequences": {
         "removed": "Your profile, progress, submissions, certificates, community posts and chats are deleted.",
-        "kept": "Payment records stay with the school for accounting, without your name.",
+        "kept": "Payment records stay with the organization for accounting, without your name.",
         "final": "This can't be undone."
       },
       "confirmLabel": "Type {phrase} to confirm",
@@ -6687,7 +6696,7 @@
     },
     "facts": {
       "freePlan": "Free plan, no card required",
-      "ownSubdomain": "Your school on its own subdomain",
+      "ownSubdomain": "Your organization on its own subdomain",
       "openSource": "Open source, MIT licensed"
     }
   },
@@ -6925,9 +6934,9 @@
     "conflict": {
       "title": "You already have an active plan",
       "descriptionWithPlan": "Your subscription to {planName} is still active. Subscribing to another plan would not replace it — you would be billed for both plans at the same time.",
-      "description": "You already have an active subscription in this school. Subscribing to another plan would not replace it — you would be billed for both plans at the same time.",
-      "howToSwitch": "To switch plans, contact your school and ask them to cancel your current plan first.",
-      "howToSwitchSelfService": "You can switch to this plan yourself — no need to contact your school.",
+      "description": "You already have an active subscription in this organization. Subscribing to another plan would not replace it — you would be billed for both plans at the same time.",
+      "howToSwitch": "To switch plans, contact your organization and ask them to cancel your current plan first.",
+      "howToSwitchSelfService": "You can switch to this plan yourself — no need to contact your organization.",
       "viewBilling": "View my billing",
       "browseCourses": "Browse courses"
     },
@@ -6975,7 +6984,7 @@
     "free": "Free",
     "duration": "{days} days access",
     "durationHours": "Renews every {hours} hour(s)",
-    "priceUnavailable": "This course price is not available right now. Please contact the school.",
+    "priceUnavailable": "This course price is not available right now. Please contact the organization.",
     "feeIncluded": "Includes the platform service fee",
     "secureCheckout": "Secure checkout",
     "included": "What's included",
@@ -7009,7 +7018,7 @@
       "solanaOpenWallet": "Open in wallet",
       "solanaWaitingForPayment": "Waiting for you to approve the payment…",
       "solanaWaiting": "Waiting for on-chain confirmation…",
-      "pendingTermsChanged": "This pending payment has different checkout terms. It is still safe, but wait for it to expire or contact the school before trying again.",
+      "pendingTermsChanged": "This pending payment has different checkout terms. It is still safe, but wait for it to expire or contact the organization before trying again.",
       "pendingReview": "We couldn't verify your pending payment yet. No new payment request was created. Please try again shortly.",
       "pendingUnavailable": "Your payment is still pending, but its payment request could not be restored. Please try again shortly.",
       "pendingInFlight": "A payment is already being started. Retry once to restore its payment details.",
@@ -7044,9 +7053,9 @@
       "cardUnavailable": "Card payments aren't available for this item right now. Please use another payment method.",
       "sandboxButton": "Pay & Enroll (Test)",
       "sandboxHint": "Sandbox test checkout — skips real payment (development only).",
-      "binancePersonalInstructions": "Pay with Binance Pay. Continue to see the school's Pay ID and the code you must include in your transfer note.",
+      "binancePersonalInstructions": "Pay with Binance Pay. Continue to see the organization's Pay ID and the code you must include in your transfer note.",
       "binancePersonalTitle": "Send USDT via Binance Pay",
-      "binancePersonalPayId": "School Binance Pay ID",
+      "binancePersonalPayId": "Organization Binance Pay ID",
       "binancePersonalCopyPayId": "Copy Pay ID",
       "binancePersonalAmount": "Amount to send",
       "binancePersonalCode": "Payment code",
@@ -7056,7 +7065,7 @@
       "binancePersonalPaid": "I've paid — check now",
       "binancePersonalChecking": "Checking Binance…",
       "binancePersonalNotFoundYet": "We haven't seen your transfer yet. It can take up to a minute to appear — we keep checking automatically.",
-      "binancePersonalReview": "Another payment matched this amount, so the school needs to confirm yours manually. This can take a little longer — keep this page open.",
+      "binancePersonalReview": "Another payment matched this amount, so the organization needs to confirm yours manually. This can take a little longer — keep this page open.",
       "binancePersonalContinue": "Continue to payment instructions"
     },
     "stripe": {
@@ -7067,8 +7076,8 @@
       "tryManual": "Pay another way",
       "payButton": "Pay {price}",
       "paymentError": "Payment could not be completed. Please try again.",
-      "schoolNotConnected": "This school has not connected a payment account yet. Please contact the school admin to set up payments.",
-      "schoolSetupIncomplete": "This school is still finishing its payment setup, so card payments are not available yet. Please try again later or contact the school admin."
+      "schoolNotConnected": "This organization has not connected a payment account yet. Please contact the organization admin to set up payments.",
+      "schoolSetupIncomplete": "This organization is still finishing its payment setup, so card payments are not available yet. Please try again later or contact the organization admin."
     },
     "empty": {
       "title": "No Product Selected",
@@ -7121,24 +7130,24 @@
     "next": "Continue",
     "welcome": {
       "title": "Welcome, {name}!",
-      "description": "Let's set up your online school in just a few steps. You'll be ready to create courses in under 5 minutes.",
-      "step1": "Name your school and tell students what you teach",
-      "step2": "Pick a theme and a brand color for your school",
+      "description": "Let's set up your online organization in just a few steps. You'll be ready to create courses in under 5 minutes.",
+      "step1": "Name your organization and tell students what you teach",
+      "step2": "Pick a theme and a brand color for your organization",
       "step3": "Create your first course and start teaching",
       "getStarted": "Let's Get Started"
     },
     "school": {
-      "title": "Your School",
-      "description": "Give your school a name and description that students will see.",
-      "nameLabel": "School Name",
-      "namePlaceholder": "e.g. Code Academy, Design School, Music Lab",
+      "title": "Your Organization",
+      "description": "Give your organization a name and description that students will see.",
+      "nameLabel": "Organization Name",
+      "namePlaceholder": "e.g. Code Academy, Design Organization, Music Lab",
       "nameHint": "This appears in the navbar, emails, and certificates",
       "descriptionLabel": "Description",
       "descriptionPlaceholder": "What do you teach? Who is it for?",
-      "descriptionHint": "A short description for your school's landing page"
+      "descriptionHint": "A short description for your organization's landing page"
     },
     "branding": {
-      "title": "Choose Your School's Look",
+      "title": "Choose Your Organization's Look",
       "description": "Pick a theme and a brand color. You can change both anytime in Appearance."
     },
     "payment": {
@@ -7160,20 +7169,20 @@
     },
     "ready": {
       "title": "You're All Set!",
-      "description": "Your school is configured and ready to go. What would you like to do next?",
+      "description": "Your organization is configured and ready to go. What would you like to do next?",
       "createCourse": "Create Your First Course",
       "goToDashboard": "Go to Dashboard",
       "theme": "Theme",
       "themeDefault": "Platform default"
     },
     "complete": {
-      "success": "School setup complete! Welcome aboard.",
+      "success": "Organization setup complete! Welcome aboard.",
       "error": "Failed to save settings. Please try again."
     }
   },
   "billing": {
     "title": "Billing",
-    "description": "Manage your school's subscription and billing",
+    "description": "Manage your organization's subscription and billing",
     "currentPlan": "Current Plan",
     "freePlanNote": "You are on the free plan. Upgrade to unlock more features.",
     "transactionFee": "{percent}% transaction fee on student payments",
@@ -7192,7 +7201,7 @@
     "viewInvoices": "View Invoices",
     "upgradePage": {
       "title": "Upgrade Your Plan",
-      "description": "Choose the plan that best fits your school's needs"
+      "description": "Choose the plan that best fits your organization's needs"
     },
     "plans": {
       "free": "Free",
@@ -7211,14 +7220,14 @@
   "platform": {
     "payouts": {
       "title": "Payouts",
-      "description": "PayPal, Binance Pay, and Lemon Squeezy don’t split automatically — 100% of every sale lands in your account. This is what you owe each school back, based on their revenue split.",
+      "description": "PayPal, Binance Pay, and Lemon Squeezy don’t split automatically — 100% of every sale lands in your account. This is what you owe each organization back, based on their revenue split.",
       "metrics": {
         "owed": "Currently Owed",
         "owedSub": "{count, plural, =1 {# school awaiting payout} other {# schools awaiting payout}}",
         "collected": "Collected (single-account providers)",
         "collectedSub": "PayPal, Binance Pay, Lemon Squeezy — 100% lands in your account",
         "paidOut": "Paid Out (all time)",
-        "paidOutSub": "Manually recorded payouts to schools"
+        "paidOutSub": "Manually recorded payouts to organizations"
       },
       "clawbackBanner": {
         "label": "Refund clawback: {total}.",
@@ -7226,27 +7235,27 @@
       },
       "overpaidBanner": {
         "label": "Overpaid: {total}.",
-        "body": "These schools have been paid more than they were owed. The excess is deducted from their next payout automatically, so their balance stays at 0 until new sales catch up. If a school has no further sales, it has to be recovered outside the platform.",
+        "body": "These organizations have been paid more than they were owed. The excess is deducted from their next payout automatically, so their balance stays at 0 until new sales catch up. If a organization has no further sales, it has to be recovered outside the platform.",
         "refundOverlap": "Part of this can be the refund clawback above rather than a separate overpayment: a refunded sale drops out of what is owed while its payout stays recorded."
       },
       "table": {
-        "title": "By school",
+        "title": "By organization",
         "empty": "No platform-settled sales yet.",
         "headers": {
-          "school": "School",
+          "school": "Organization",
           "currency": "Currency",
           "providers": "Providers",
           "collected": "Collected",
-          "schoolShare": "School %",
+          "schoolShare": "Organization %",
           "paidSoFar": "Paid so far",
           "refunded": "Of which refunded",
           "owed": "Owed",
           "overpaid": "Overpaid"
         },
         "clawbackHint": "Part of what was already paid out, for sales later refunded. Already reflected in Owed.",
-        "overpaidHint": "Paid beyond what was owed. Deducted from the next payout automatically, as long as the school keeps selling."
+        "overpaidHint": "Paid beyond what was owed. Deducted from the next payout automatically, as long as the organization keeps selling."
       },
-      "footnote": "Stripe and Solana sales already split automatically and never appear here. Binance Pay (personal account) and manual/offline sales settle straight to the school and also never appear here — only PayPal, Binance Pay (merchant), and Lemon Squeezy do, since those settle 100% into your account today. Amounts in different currencies are shown and paid out separately — they’re never added together into one number.",
+      "footnote": "Stripe and Solana sales already split automatically and never appear here. Binance Pay (personal account) and manual/offline sales settle straight to the organization and also never appear here — only PayPal, Binance Pay (merchant), and Lemon Squeezy do, since those settle 100% into your account today. Amounts in different currencies are shown and paid out separately — they’re never added together into one number.",
       "dialog": {
         "trigger": "Mark as Paid",
         "title": "Record payout to {school}",
@@ -7275,22 +7284,23 @@
         "configure": "Configure"
       },
       "overview": "Overview",
-      "schools": "Schools",
+      "schools": "Organizations",
       "marketplace": "Marketplace Moderation",
       "paymentRequests": "Payment requests",
       "billingHealth": "Billing health",
       "revenue": "Revenue",
       "payouts": "Payouts",
+      "referrals": "Referrals & Affiliates",
       "plans": "Plans",
       "badgeTooltip": "{title} ({count})",
-      "backToSchool": "Back to my school",
+      "backToSchool": "Back to my organization",
       "logout": "Log out",
       "bankAccounts": "Payment accounts",
       "webhooks": "Webhooks"
     },
     "fees": {
       "title": "Platform fees",
-      "description": "Commission this school owes on sales it collected directly. Every action is audited.",
+      "description": "Commission this organization owes on sales it collected directly. Every action is audited.",
       "standing": "Standing",
       "state": {
         "ok": "OK",
@@ -7344,7 +7354,7 @@
       "confirm": {
         "trigger": "Confirm received",
         "title": "Confirm this transfer?",
-        "body": "Credit {amount} to the school's fee balance. This can't be undone, only reversed with a reason.",
+        "body": "Credit {amount} to the organization's fee balance. This can't be undone, only reversed with a reason.",
         "submit": "Confirm",
         "success": "Transfer confirmed.",
         "replay": "Already confirmed."
@@ -7368,7 +7378,7 @@
       "reverse": {
         "trigger": "Reverse",
         "title": "Reverse this payment?",
-        "body": "Removes the {amount} credit (bounced transfer, mistaken entry). The school owes it again.",
+        "body": "Removes the {amount} credit (bounced transfer, mistaken entry). The organization owes it again.",
         "reason": "Reason",
         "submit": "Reverse payment",
         "success": "Payment reversed."
@@ -7390,13 +7400,13 @@
       },
       "feeRequest": "Platform fee",
       "viewStatement": "View",
-      "backToSchool": "Back to school",
-      "noBankAccount": "No platform bank account is configured. Schools paying by transfer see no bank details.",
+      "backToSchool": "Back to organization",
+      "noBankAccount": "No platform bank account is configured. Organizations paying by transfer see no bank details.",
       "noBankAccountLink": "Add a bank account"
     },
     "bankAccounts": {
       "title": "Payment accounts",
-      "description": "Where schools pay platform fees: bank transfer, Zelle, Binance, PayPal, Zinli, cash or Pago Móvil. Schools see the active accounts in their balance currency, or the active USD ones when there are none. One active account per method and currency. Every change is audited.",
+      "description": "Where organizations pay platform fees: bank transfer, Zelle, Binance, PayPal, Zinli, cash or Pago Móvil. Organizations see the active accounts in their balance currency, or the active USD ones when there are none. One active account per method and currency. Every change is audited.",
       "add": "Add account",
       "edit": "Edit",
       "activate": "Activate",
@@ -7404,18 +7414,18 @@
       "active": "Active",
       "inactive": "Inactive",
       "empty": "No payment accounts yet",
-      "emptyDesc": "Until you add one, schools paying by transfer are told the details will be emailed to them.",
+      "emptyDesc": "Until you add one, organizations paying by transfer are told the details will be emailed to them.",
       "loadError": "Couldn't load the payment accounts. Refresh to try again.",
-      "noActiveWarning": "No active payment account. Schools paying by transfer see no payment details.",
+      "noActiveWarning": "No active payment account. Organizations paying by transfer see no payment details.",
       "createTitle": "Add payment account",
       "editTitle": "Edit payment account",
-      "formDescription": "Schools see every field except the internal name and sort order.",
+      "formDescription": "Organizations see every field except the internal name and sort order.",
       "optional": "optional",
       "hints": {
         "currency": "3-letter ISO code, e.g. USD.",
         "label": "Only super admins see this.",
         "swiftCode": "8 or 11 letters and digits.",
-        "isActive": "Inactive accounts are never shown to schools."
+        "isActive": "Inactive accounts are never shown to organizations."
       },
       "fields": {
         "currency": "Currency",
@@ -7450,7 +7460,7 @@
       "activated": "Payment account activated.",
       "deactivated": "Payment account deactivated.",
       "deactivateTitle": "Deactivate this account?",
-      "deactivateBody": "Schools stop seeing it right away. You can activate it again later.",
+      "deactivateBody": "Organizations stop seeing it right away. You can activate it again later.",
       "errors": {
         "forbidden": "Only super admins can do this.",
         "invalid": "Check the highlighted fields.",
@@ -7479,7 +7489,7 @@
       "kinds": {
         "bank": {
           "name": "Bank transfer",
-          "description": "A bank account schools wire money to."
+          "description": "A bank account organizations wire money to."
         },
         "zelle": {
           "name": "Zelle",
@@ -7491,7 +7501,7 @@
         },
         "binance": {
           "name": "Binance",
-          "description": "Binance Pay: schools send to your Pay ID.",
+          "description": "Binance Pay: organizations send to your Pay ID.",
           "fields": {
             "accountNumber": "Binance Pay ID",
             "email": "Binance email"
@@ -7536,13 +7546,13 @@
     "description": "Start free and scale as you grow. No hidden fees, no long-term contracts. Upgrade or downgrade anytime.",
     "cta": {
       "title": "Ready to get started?",
-      "description": "Create your school for free and upgrade whenever you need more.",
-      "createSchool": "Create Your School",
+      "description": "Create your organization for free and upgrade whenever you need more.",
+      "createSchool": "Create Your Organization",
       "signIn": "Sign In"
     },
     "hero": {
       "badge": "Transparent pricing for every stage",
-      "titleLead": "Launch your school.",
+      "titleLead": "Launch your organization.",
       "titleHighlight": "Scale without limits.",
       "subtitle": "Start free, upgrade when you're ready. No hidden fees, no surprises. Every plan includes the core LMS — just unlock more as you grow."
     },
@@ -7574,8 +7584,8 @@
       "pricePerMonth": "{price}/mo"
     },
     "bottomCta": {
-      "title": "Ready to build your school?",
-      "subtitle": "Create your school in minutes and start teaching today. Free to start, upgrade whenever you need more."
+      "title": "Ready to build your organization?",
+      "subtitle": "Create your organization in minutes and start teaching today. Free to start, upgrade whenever you need more."
     },
     "plans": {
       "free": {
@@ -7584,7 +7594,7 @@
       },
       "starter": {
         "name": "Starter",
-        "description": "For growing schools that need more capacity"
+        "description": "For growing organizations that need more capacity"
       },
       "pro": {
         "name": "Pro",
@@ -7628,12 +7638,12 @@
   "limits": {
     "approaching": "You're using {current} of {limit} {resource}. Consider upgrading for more.",
     "reached": "You've reached your {resource} limit ({limit}). Upgrade your plan to add more.",
-    "studentLimitReached": "This school has reached its student limit. Please contact the school administrator.",
+    "studentLimitReached": "This organization has reached its student limit. Please contact the organization administrator.",
     "courseLimitReached": "You've reached your course limit. Upgrade your plan to create more courses."
   },
   "revenue": {
     "title": "Revenue",
-    "description": "Track your school's revenue and earnings",
+    "description": "Track your organization's revenue and earnings",
     "totalRevenue": "Total Revenue",
     "platformFees": "Platform Fees Paid",
     "netRevenue": "Net Revenue",
@@ -7671,14 +7681,14 @@
   },
   "landingPageBuilder": {
     "title": "Pages",
-    "subtitle": "Design and publish custom pages for your school — landing pages, about, contact, and more.",
+    "subtitle": "Design and publish custom pages for your organization — landing pages, about, contact, and more.",
     "newPage": "New Page",
     "getStarted": "Get Started",
     "createFirst": "Create your first page",
     "createFirstDescription": "Start from a template or build from scratch. Create landing pages, about pages, FAQ pages, and more.",
     "featureGate": {
       "title": "Page Builder",
-      "description": "Create beautiful, customizable pages for your school with our drag-and-drop builder. Available on Starter plan ($9/mo) and above.",
+      "description": "Create beautiful, customizable pages for your organization with our drag-and-drop builder. Available on Starter plan ($9/mo) and above.",
       "upgrade": "Upgrade Plan"
     },
     "freeLimit": {
@@ -8032,7 +8042,7 @@
         "titlePlaceholder": "Get in Touch",
         "subtitlePlaceholder": "Have questions?",
         "email": "Email",
-        "emailPlaceholder": "hello@school.com",
+        "emailPlaceholder": "hello@organization.com",
         "showForm": "Show Contact Form",
         "socialLinks": "Social Links",
         "add": "Add",
@@ -8052,7 +8062,7 @@
         "showLanguageSwitcher": "Show Language Switcher",
         "showLoginButton": "Show Login Button",
         "footerDescription": "Description",
-        "footerDescriptionPlaceholder": "Short description about your school",
+        "footerDescriptionPlaceholder": "Short description about your organization",
         "copyrightText": "Copyright Text",
         "copyrightPlaceholder": "Leave empty for default",
         "footerColumns": "Footer Columns",
@@ -8066,7 +8076,7 @@
     },
     "poweredBy": {
       "text": "Powered by",
-      "createSchool": "Create your own school"
+      "createSchool": "Create your own organization"
     },
     "footer": {
       "allRightsReserved": "All rights reserved.",
@@ -8111,7 +8121,7 @@
         "description": "Comprehensive FAQ page with multiple categories."
       },
       "freeCourseSchool": {
-        "name": "Free Course School",
+        "name": "Free Course Organization",
         "description": "Lead with a free course. Live stats, courses, reviews, instructors and pricing — all auto-filled from your data."
       },
       "businessCoachingHome": {
@@ -8131,20 +8141,20 @@
         "description": "Contact and book-a-call page for a business coach, with form and quick answers."
       },
       "designSchoolHome": {
-        "name": "Design School — Home",
-        "description": "Landing page for design schools and creative course creators (UX/UI, graphic, illustration)."
+        "name": "Design Organization — Home",
+        "description": "Landing page for design organizations and creative course creators (UX/UI, graphic, illustration)."
       },
       "designSchoolAbout": {
-        "name": "Design School — About",
-        "description": "About page for a design school: mission, teaching approach, and mentors."
+        "name": "Design Organization — About",
+        "description": "About page for a design organization: mission, teaching approach, and mentors."
       },
       "designSchoolFaq": {
-        "name": "Design School — FAQ",
-        "description": "FAQ page for a design school covering courses, tools, portfolio, and pricing."
+        "name": "Design Organization — FAQ",
+        "description": "FAQ page for a design organization covering courses, tools, portfolio, and pricing."
       },
       "designSchoolContact": {
-        "name": "Design School — Contact",
-        "description": "Contact page for a design school, with form and quick answers."
+        "name": "Design Organization — Contact",
+        "description": "Contact page for a design organization, with form and quick answers."
       },
       "fitnessStudioHome": {
         "name": "Fitness Studio — Home",
@@ -8163,44 +8173,44 @@
         "description": "Contact page for a fitness studio, with form and quick answers."
       },
       "codeSchoolHome": {
-        "name": "Code School — Home",
-        "description": "Full landing page for coding bootcamps and programming schools."
+        "name": "Code Organization — Home",
+        "description": "Full landing page for coding bootcamps and programming organizations."
       },
       "codeSchoolAbout": {
-        "name": "Code School — About",
-        "description": "About page for a coding school, with team, mission, and stats."
+        "name": "Code Organization — About",
+        "description": "About page for a coding organization, with team, mission, and stats."
       },
       "codeSchoolFaq": {
-        "name": "Code School — FAQ",
-        "description": "FAQ page for a coding school covering courses, pricing, and career support."
+        "name": "Code Organization — FAQ",
+        "description": "FAQ page for a coding organization covering courses, pricing, and career support."
       },
       "codeSchoolContact": {
-        "name": "Code School — Contact",
-        "description": "Contact page for a coding school, with form and common questions."
+        "name": "Code Organization — Contact",
+        "description": "Contact page for a coding organization, with form and common questions."
       },
       "codeSchoolCourses": {
-        "name": "Code School — Courses",
-        "description": "Course catalog page for a coding school, with learning paths and pricing."
+        "name": "Code Organization — Courses",
+        "description": "Course catalog page for a coding organization, with learning paths and pricing."
       },
       "languageSchoolHome": {
-        "name": "Language School — Home",
+        "name": "Language Organization — Home",
         "description": "Landing page for language academies: levels, native teachers, conversation practice, and pricing."
       },
       "languageSchoolAbout": {
-        "name": "Language School — About",
+        "name": "Language Organization — About",
         "description": "About page for a language academy: mission, teaching method, and teachers."
       },
       "languageSchoolFaq": {
-        "name": "Language School — FAQ",
+        "name": "Language Organization — FAQ",
         "description": "FAQ page for a language academy covering levels, classes, pricing, and certificates."
       },
       "languageSchoolContact": {
-        "name": "Language School — Contact",
+        "name": "Language Organization — Contact",
         "description": "Contact page for a language academy, with form and quick answers."
       },
       "musicAcademyHome": {
         "name": "Music Academy — Home",
-        "description": "Landing page for music schools and online instrument or vocal teachers."
+        "description": "Landing page for music organizations and online instrument or vocal teachers."
       },
       "musicAcademyAbout": {
         "name": "Music Academy — About",
@@ -8706,7 +8716,7 @@
       "Cover": "Cover",
       "Contain": "Contain",
       "Fill": "Fill",
-      "School theme": "School theme",
+      "School theme": "Organization theme",
       "Border Radius": "Border Radius",
       "Variant": "Variant",
       "Solid": "Solid",
@@ -8933,7 +8943,7 @@
         "manualQuotes": "Manual quotes: use real words from real students, with their permission.",
         "noAuthor": "The course author has no name on their profile. This section is hidden on the live page.",
         "unboundTeacher": "Pick a teacher in the sidebar.",
-        "missingTeacher": "The selected teacher is no longer active at this school. This section is hidden on the live page.",
+        "missingTeacher": "The selected teacher is no longer active at this organization. This section is hidden on the live page.",
         "noCuratedCourses": "None of the picked courses is published. This section is hidden on the live page until one is (it never falls back to other courses)."
       },
       "picker": {
@@ -8975,9 +8985,9 @@
     "templates": {
       "teamGrid": {
         "title": "Team",
-        "noTeachers": "No teachers yet. Your school’s teachers appear here automatically; until then this section is hidden on the live page.",
+        "noTeachers": "No teachers yet. Your organization’s teachers appear here automatically; until then this section is hidden on the live page.",
         "noMembers": "Add team members in the sidebar. This section is hidden on the live page while it is empty.",
-        "manualMembers": "Manual members: list real people from your school, with their permission."
+        "manualMembers": "Manual members: list real people from your organization, with their permission."
       },
       "pageTypes": {
         "course": "Course page",
@@ -9056,7 +9066,7 @@
   },
   "community": {
     "title": "Community",
-    "schoolFeedDescription": "Connect with your school community",
+    "schoolFeedDescription": "Connect with your organization community",
     "courseFeedDescription": "Discuss and collaborate with your classmates",
     "courseEntry": {
       "title": "Course community",
@@ -9176,7 +9186,7 @@
         "repliesDescription": "Replies to your posts and comments, when your answer is accepted, and when a teacher grades your answer.",
         "prompts": "New discussion prompts",
         "promptsDescription": "When a teacher starts a discussion in one of your courses.",
-        "everySchool": "These settings apply in every school you belong to.",
+        "everySchool": "These settings apply in every organization you belong to.",
         "error": "Couldn't save your preference. Try again.",
         "mentions": "Mentions",
         "mentionsDescription": "When someone @mentions you in a post or a comment."
@@ -9260,12 +9270,12 @@
       "fallback": "Reached a milestone",
       "share": {
         "label": "Share my milestones in the community",
-        "description": "Finishing a course, earning a certificate, reaching level 5 and up, and 7, 30 and 100-day streaks are posted automatically. Applies in every school you belong to. Turning it off stops new posts; you can delete earlier ones from the feed.",
+        "description": "Finishing a course, earning a certificate, reaching level 5 and up, and 7, 30 and 100-day streaks are posted automatically. Applies in every organization you belong to. Turning it off stops new posts; you can delete earlier ones from the feed.",
         "enabledToast": "Your milestones will be shared",
         "disabledToast": "Your milestones will no longer be shared",
         "error": "Could not save your preference. Please try again.",
         "settingsLink": "Sharing settings",
-        "schoolOff": "This school isn't posting milestones right now. Your choice applies wherever milestones are on."
+        "schoolOff": "This organization isn't posting milestones right now. Your choice applies wherever milestones are on."
       }
     },
     "moderation": {
@@ -9289,13 +9299,13 @@
     },
     "settings": {
       "title": "Community",
-      "description": "Configure community features for your school",
-      "studentPostsSchoolFeed": "Allow student posts in school feed",
-      "studentPostsSchoolFeedDesc": "Students can create posts in the school-wide community feed",
+      "description": "Configure community features for your organization",
+      "studentPostsSchoolFeed": "Allow student posts in organization feed",
+      "studentPostsSchoolFeedDesc": "Students can create posts in the organization-wide community feed",
       "studentPolls": "Allow student polls",
       "studentPollsDesc": "Students can create polls in the community",
       "milestonePosts": "Share student milestones",
-      "milestonePostsDesc": "Course completions and certificates are posted in the course feed; level 5 and up and 7, 30 and 100-day streaks in the school feed. Students can opt out.",
+      "milestonePostsDesc": "Course completions and certificates are posted in the course feed; level 5 and up and 7, 30 and 100-day streaks in the organization feed. Students can opt out.",
       "open": "Settings",
       "saved": "Setting saved"
     },
@@ -9306,7 +9316,7 @@
     "tour": {
       "welcome": {
         "title": "Welcome to Community",
-        "description": "This is your school's community space. Share updates, ask questions, and connect with fellow members."
+        "description": "This is your organization's community space. Share updates, ask questions, and connect with fellow members."
       },
       "composer": {
         "title": "Create a Post",
@@ -9318,7 +9328,7 @@
       },
       "feed": {
         "title": "Community Feed",
-        "description": "Posts from your school community appear here, with the newest first. Pinned posts always stay at the top."
+        "description": "Posts from your organization community appear here, with the newest first. Pinned posts always stay at the top."
       },
       "reactions": {
         "title": "React & Comment",
@@ -9337,7 +9347,7 @@
     "saving": "Saving…",
     "postUpdated": "Post updated",
     "removeAttachment": "Remove attachment",
-    "schoolFeedStaffOnly": "Only teachers and admins can post in the school feed. You can still react and comment.",
+    "schoolFeedStaffOnly": "Only teachers and admins can post in the organization feed. You can still react and comment.",
     "roleBadge": {
       "teacher": "Teacher",
       "admin": "Admin"
@@ -9463,15 +9473,15 @@
     "subtitle": "An application is requesting access to your LMS account.",
     "application": "Application",
     "unknownApplication": "Unknown Application",
-    "unknownSchool": "Unknown school",
+    "unknownSchool": "Unknown organization",
     "redirectUri": "Redirect URI",
     "permissions": "Permissions",
     "signedInAs": "Signed in as",
     "connectingTo": "— connecting to",
     "explain": "This will let the application access your LMS data — teachers and admins get course management, students get their own learning tools.",
-    "schoolLabel": "Connect to school",
-    "schoolPlaceholder": "Choose a school",
-    "schoolHint": "Pick the school to connect. The application will only see that school's data.",
+    "schoolLabel": "Connect to organization",
+    "schoolPlaceholder": "Choose a organization",
+    "schoolHint": "Pick the organization to connect. The application will only see that organization's data.",
     "roles": {
       "student": "Student",
       "teacher": "Teacher",
@@ -9495,7 +9505,7 @@
       "manualTitle": "How Manual Payment Works:",
       "manualSteps": {
         "request": "Click the button below to request payment information",
-        "instructions": "The school posts payment instructions in My Payments and notifies you",
+        "instructions": "The organization posts payment instructions in My Payments and notifies you",
         "pay": "Complete the payment using your preferred method (bank transfer, etc.)",
         "access": "Once verified, you’ll get instant access to your course"
       },
@@ -9508,8 +9518,8 @@
     "enrollFree": "Enroll for free"
   },
   "joinSchool": {
-    "notFoundTitle": "School Not Found",
-    "notFoundDescription": "The school you're trying to join doesn't exist or is no longer available.",
+    "notFoundTitle": "Organization Not Found",
+    "notFoundDescription": "The organization you're trying to join doesn't exist or is no longer available.",
     "returnHome": "Return to Home",
     "memberTitle": "You're Already a Member!",
     "memberDescription": "You're already enrolled in {school}",
@@ -9520,8 +9530,8 @@
     "title": "Join {school}",
     "subtitle": "Start learning with {school} today",
     "otherSchoolsTitle": "You're already a member of:",
-    "unknownSchool": "Unknown School",
-    "otherSchoolsHint": "You can switch between schools anytime from your dashboard.",
+    "unknownSchool": "Unknown Organization",
+    "otherSchoolsHint": "You can switch between organizations anytime from your dashboard.",
     "formTitle": "Ready to Start Learning?",
     "formDescription": "Join {school} and get access to their courses and resources",
     "benefitsTitle": "What you'll get:",
@@ -9533,19 +9543,19 @@
     "autoJoining": "Joining {school}…",
     "submitting": "Joining...",
     "terms": "By joining, you agree to {school}'s terms of service and privacy policy",
-    "error": "Failed to join school. Please try again.",
+    "error": "Failed to join organization. Please try again.",
     "unexpectedError": "An unexpected error occurred",
-    "bannedTitle": "You were removed from this school",
+    "bannedTitle": "You were removed from this organization",
     "bannedDescription": "{school} has removed your membership.",
-    "bannedBody": "You cannot rejoin this school. If you think this is a mistake, contact the school directly."
+    "bannedBody": "You cannot rejoin this organization. If you think this is a mistake, contact the organization directly."
   },
   "createSchool": {
-    "title": "Create Your School",
+    "title": "Create Your Organization",
     "subtitleAccount": "First, create your account",
-    "subtitleSchool": "Choose a name and URL for your school",
+    "subtitleSchool": "Choose a name and URL for your organization",
     "stepAccount": "Account",
     "stepSignedUp": "Signed up",
-    "stepSchool": "School",
+    "stepSchool": "Organization",
     "google": "Continue with Google",
     "googleRedirecting": "Redirecting to Google…",
     "googleUnreachable": "Google isn't responding. Check your connection, or create your account with email below.",
@@ -9568,20 +9578,20 @@
     "goToLogin": "Go to Log in",
     "backToSignUp": "Back to sign up",
     "signedInAs": "Signed in as {email}",
-    "schoolNameLabel": "School Name",
+    "schoolNameLabel": "Organization Name",
     "schoolNamePlaceholder": "My Awesome Academy",
-    "schoolUrlLabel": "School URL",
+    "schoolUrlLabel": "Organization URL",
     "schoolUrlPlaceholder": "my-academy",
     "slugHint": "Only lowercase letters, numbers, and hyphens",
-    "createSchool": "Create School",
-    "creatingSchool": "Creating your school...",
+    "createSchool": "Create Organization",
+    "creatingSchool": "Creating your organization...",
     "back": "Back",
-    "created": "School created! Setting up your dashboard...",
+    "created": "Organization created! Setting up your dashboard...",
     "errorNameRequired": "Please enter your name",
     "errorPasswordTooShort": "Password must be at least 6 characters",
     "errorEmailRegistered": "This email is already registered. Please log in instead.",
-    "errorSlugTaken": "This school URL is already taken. Please choose a different one.",
-    "errorCreateFailed": "Failed to create school: {message}",
+    "errorSlugTaken": "This organization URL is already taken. Please choose a different one.",
+    "errorCreateFailed": "Failed to create organization: {message}",
     "errorGeneric": "Something went wrong",
     "countryLabel": "Country",
     "countryPlaceholder": "Search for your country",
@@ -9594,8 +9604,8 @@
       "tagText": "Free to start, no card",
       "titleLead": "Teach online.",
       "titleHighlight": "Get paid anywhere.",
-      "subtitle": "Your own school, on your own address. Courses, AI grading and the payment methods your students actually use.",
-      "cta": "Create your school",
+      "subtitle": "Your own organization, on your own address. Courses, AI grading and the payment methods your students actually use.",
+      "cta": "Create your organization",
       "secondary": "See how it works"
     },
     "mock": {
@@ -9628,7 +9638,7 @@
         "transfer": "Bank transfer"
       },
       "brand": {
-        "title": "Your school, your address.",
+        "title": "Your organization, your address.",
         "body": "Your name, colors and logo on every page your students see.",
         "url": "yourschool.example.com"
       },
@@ -9638,13 +9648,13 @@
       },
       "oss": {
         "title": "Open source. MIT.",
-        "body": "Host it yourself, read the code, own your school."
+        "body": "Host it yourself, read the code, own your organization."
       }
     },
     "how": {
       "title": "Live in three steps.",
       "create": {
-        "title": "Name your school",
+        "title": "Name your organization",
         "body": "Pick a name and an address. About a minute."
       },
       "build": {
@@ -9695,9 +9705,9 @@
       "seeAll": "Compare all plans"
     },
     "cta": {
-      "title": "Open your school today.",
+      "title": "Open your organization today.",
       "subtitle": "Free plan. No credit card.",
-      "primary": "Create your school"
+      "primary": "Create your organization"
     },
     "featured": {
       "eyebrow": "Featured Programs",
@@ -9706,9 +9716,9 @@
     }
   },
   "themeKit": {
-    "title": "Choose your school's look",
+    "title": "Choose your organization's look",
     "description": "Pick a theme, then one of its colors. Every combination is checked for readability.",
-    "platformDefault": "Your school uses the platform default look until you save a theme.",
+    "platformDefault": "Your organization uses the platform default look until you save a theme.",
     "themeLabel": "Theme",
     "colorLabel": "Color",
     "colorFor": "for {theme}",
@@ -9741,18 +9751,18 @@
     },
     "save": "Save look",
     "saving": "Saving…",
-    "saved": "Your school's look is saved.",
+    "saved": "Your organization's look is saved.",
     "saveFailed": "Couldn't save the look",
     "reset": "Reset to platform default",
     "resetting": "Resetting…",
-    "resetDone": "Your school is back on the platform default look.",
+    "resetDone": "Your organization is back on the platform default look.",
     "resetFailed": "Couldn't reset the look",
     "back": "Back",
     "next": "Next",
     "preview": {
       "lessonCaption": "Lesson · phone",
-      "schoolCaption": "School page · desktop",
-      "schoolFallback": "Your school",
+      "schoolCaption": "Organization page · desktop",
+      "schoolFallback": "Your organization",
       "lesson": {
         "module": "Module 2 · Cash flow",
         "progress": "{done} / {total}",
@@ -10024,7 +10034,7 @@
   "aiChatLimits": {
     "burst": "You're sending messages a bit fast. Wait a moment and try again.",
     "daily": "You've reached today's practice limit. Try again tomorrow.",
-    "monthly": "Your school's monthly AI budget is spent for this month. Ask an admin to upgrade the plan."
+    "monthly": "Your organization's monthly AI budget is spent for this month. Ask an admin to upgrade the plan."
   },
   "aiUsage": {
     "breadcrumb": "AI usage",
@@ -10075,7 +10085,7 @@
   },
   "aiSettings": {
     "title": "AI",
-    "description": "Connect your own AI provider keys and choose the models behind every AI feature in your school. You pay your provider directly.",
+    "description": "Connect your own AI provider keys and choose the models behind every AI feature in your organization. You pay your provider directly.",
     "breadcrumb": "AI",
     "loadError": {
       "title": "Couldn't load AI settings",
@@ -10165,12 +10175,12 @@
       "areas": {
         "student": "Student features",
         "teacher": "Teacher features",
-        "admin": "School setup"
+        "admin": "Organization setup"
       },
       "source": {
         "custom": "Custom",
         "inherits": "Follows {feature}",
-        "default": "School default"
+        "default": "Organization default"
       },
       "provider": "Provider",
       "model": "Model",
@@ -10247,7 +10257,7 @@
       },
       "starter_course": {
         "name": "Starter course",
-        "description": "Generates a first course for a new school."
+        "description": "Generates a first course for a new organization."
       },
       "course_architect": {
         "name": "Course architect",
@@ -10315,7 +10325,7 @@
       "not_an_image_model": "This isn't an image model."
     },
     "errors": {
-      "unauthorized": "Only school admins can change AI settings.",
+      "unauthorized": "Only organization admins can change AI settings.",
       "invalid_input": "Check the values and try again.",
       "rate_limited": "Too many attempts. Wait a minute and try again.",
       "key_rejected": "The provider rejected this key. Check it and try again.",
@@ -10360,17 +10370,17 @@
   "aiErrorNotice": {
     "configure": "Open AI settings",
     "student": {
-      "ai_not_configured": "Your school hasn't enabled AI yet.",
-      "ai_key_invalid": "AI is unavailable right now. Your school's AI connection needs attention.",
+      "ai_not_configured": "Your organization hasn't enabled AI yet.",
+      "ai_key_invalid": "AI is unavailable right now. Your organization's AI connection needs attention.",
       "ai_model_unsupported": "AI can't handle this request right now. Please try something else.",
       "ai_quota": "AI is unavailable right now. Please try again later.",
       "ai_provider_error": "The AI service didn't respond. Please try again in a moment."
     },
     "teacher": {
-      "ai_not_configured": "AI isn't set up for this school yet. Ask your school admin.",
-      "ai_key_invalid": "The school's AI key was rejected by the provider. Ask your school admin to update it.",
-      "ai_model_unsupported": "The model your school picked can't handle this request. Ask your school admin to choose another.",
-      "ai_quota": "The school's AI provider account is out of credit or rate limited. Ask your school admin.",
+      "ai_not_configured": "AI isn't set up for this organization yet. Ask your organization admin.",
+      "ai_key_invalid": "The organization's AI key was rejected by the provider. Ask your organization admin to update it.",
+      "ai_model_unsupported": "The model your organization picked can't handle this request. Ask your organization admin to choose another.",
+      "ai_quota": "The organization's AI provider account is out of credit or rate limited. Ask your organization admin.",
       "ai_provider_error": "The AI service didn't respond. Please try again in a moment."
     },
     "admin": {
@@ -10386,10 +10396,10 @@
     "metaDescription": "How to delete your account and what happens to your data.",
     "deletedNotice": "Your account has been deleted. Thanks for learning with us.",
     "title": "Delete your account",
-    "intro": "You can delete your {appName} account at any time, from the website or the app. Deleting it removes your account from every school you belong to.",
+    "intro": "You can delete your {appName} account at any time, from the website or the app. Deleting it removes your account from every organization you belong to.",
     "stepsTitle": "How to delete it",
     "steps": {
-      "signIn": "Sign in to your school.",
+      "signIn": "Sign in to your organization.",
       "open": "Open your profile (students) or Settings (teachers and admins).",
       "confirm": "Choose “Delete account”, type your email to confirm, and delete."
     },
@@ -10399,13 +10409,13 @@
     "removed": "Your sign-in, profile, course progress, exam and exercise submissions, certificates, XP and achievements, community posts, comments and reactions, AI chats, notifications and uploaded files. Deletion is immediate.",
     "keptTitle": "What is kept",
     "kept": {
-      "payments": "Records of payments you made stay with the school, without your name or account, because schools must keep them for accounting and tax purposes.",
-      "content": "Courses, lessons and exams you created as a teacher stay with the school, no longer attributed to you."
+      "payments": "Records of payments you made stay with the organization, without your name or account, because organizations must keep them for accounting and tax purposes.",
+      "content": "Courses, lessons and exams you created as a teacher stay with the organization, no longer attributed to you."
     },
     "beforeTitle": "Before you delete",
     "before": {
       "subscription": "Cancel any subscription that is still renewing, so you aren't charged again.",
-      "admin": "If you are the only admin of a school, make someone else an admin first."
+      "admin": "If you are the only admin of a organization, make someone else an admin first."
     },
     "final": "Deleting your account can't be undone. To learn again later, create a new account."
   },
@@ -10449,7 +10459,7 @@
         "get_course": "Reading a course",
         "list_products": "Looking up your products",
         "list_plans": "Looking up your plans",
-        "get_school_profile": "Reading your school profile",
+        "get_school_profile": "Reading your organization profile",
         "other": "Working"
       },
       "approval": {
@@ -10469,7 +10479,7 @@
         "apply": "Apply theme",
         "applying": "Applying…",
         "discard": "Discard",
-        "applied": "Theme applied to your school.",
+        "applied": "Theme applied to your organization.",
         "failed": "Could not apply the theme."
       },
       "empty": {
@@ -10497,7 +10507,7 @@
       "suggestions": {
         "new": {
           "one": "Create a landing page for my newest course",
-          "two": "Build a home page for my school",
+          "two": "Build a home page for my organization",
           "three": "Make a pricing page with my plans and a FAQ"
         },
         "home": {
@@ -10540,7 +10550,7 @@
   },
   "platformFees": {
     "salesBlockedTitle": "Enrollment unavailable",
-    "salesBlocked": "This school isn't accepting new enrollments right now. Please try again later.",
+    "salesBlocked": "This organization isn't accepting new enrollments right now. Please try again later.",
     "banner": {
       "remindedTitle": "Platform fees due soon",
       "remindedBody": "{amount} is due on {date} (UTC).",
@@ -10560,7 +10570,7 @@
       "nothingOwed": "Nothing owed",
       "nothingOwedDesc": "You're all paid up.",
       "overpaid": "Credit {amount}",
-      "overpaidNote": "You've paid more than you owe. The credit is used against future fees; if your school stops selling, we settle it with you directly.",
+      "overpaidNote": "You've paid more than you owe. The credit is used against future fees; if your organization stops selling, we settle it with you directly.",
       "accruedPaid": "Accrued {accrued} · paid {paid}",
       "state": {
         "ok": "Up to date",
@@ -10688,7 +10698,7 @@
         "fee_payment_in_progress": "A payment is already being processed. Your balance updates once it's confirmed.",
         "provider_unavailable": "This payment method isn't available right now.",
         "provider_error": "We couldn't start the checkout. Try again.",
-        "forbidden": "Only school admins can pay platform fees.",
+        "forbidden": "Only organization admins can pay platform fees.",
         "unauthorized": "Your session expired. Sign in again.",
         "generic": "Something went wrong. Try again."
       },
@@ -10699,7 +10709,7 @@
       "title": "Platform fee statement",
       "nonFiscal": "Statement, not a tax invoice",
       "number": "Statement",
-      "school": "School",
+      "school": "Organization",
       "period": "Period",
       "issued": "Issued",
       "due": "Due",
@@ -10722,7 +10732,7 @@
       "paymentsAtClose": "Payments received (as of close)",
       "closingBalance": "Balance as of close",
       "utcNote": "All dates are in UTC. Figures are frozen at the close of the period; refunds made later appear as credit on a later statement.",
-      "disclaimer": "This statement summarises the platform commission owed on sales your school collected directly. It is not a tax invoice and has no fiscal value.",
+      "disclaimer": "This statement summarises the platform commission owed on sales your organization collected directly. It is not a tax invoice and has no fiscal value.",
       "print": "Print",
       "back": "Back to earnings",
       "notFound": "Statement not found"
@@ -10734,16 +10744,16 @@
       "content": "Your account roles have been updated by an administrator."
     },
     "removed": {
-      "title": "Removed from the school",
-      "content": "Your membership of this school has been removed by an administrator."
+      "title": "Removed from the organization",
+      "content": "Your membership of this organization has been removed by an administrator."
     },
     "banned": {
-      "title": "Removed from the school",
-      "content": "You have been removed from this school and can no longer rejoin it."
+      "title": "Removed from the organization",
+      "content": "You have been removed from this organization and can no longer rejoin it."
     },
     "banLifted": {
       "title": "Ban lifted",
-      "content": "The ban on your membership of this school was lifted. You can rejoin it."
+      "content": "The ban on your membership of this organization was lifted. You can rejoin it."
     },
     "deactivated": {
       "title": "Account deactivated",
@@ -10778,8 +10788,8 @@
     "title": "Webhooks",
     "breadcrumb": "Webhooks",
     "description": {
-      "school": "Send events from your school to n8n, Zapier, Make or your own server as they happen.",
-      "platform": "Platform-wide endpoints receive events from every school, plus school lifecycle events."
+      "school": "Send events from your organization to n8n, Zapier, Make or your own server as they happen.",
+      "platform": "Platform-wide endpoints receive events from every organization, plus organization lifecycle events."
     },
     "loadError": "Couldn't load webhooks",
     "loadErrorDesc": "Try again in a moment.",
@@ -10794,7 +10804,7 @@
       "empty": "No webhook endpoints yet",
       "emptyDesc": {
         "school": "Add an endpoint (for example an n8n Webhook node URL) to get a signed POST whenever a student enrolls, pays or completes a lesson.",
-        "platform": "Add an endpoint to be notified about activity across all schools, including new schools and plan changes."
+        "platform": "Add an endpoint to be notified about activity across all organizations, including new organizations and plan changes."
       },
       "allEvents": "All events",
       "test": "Send test",
@@ -10876,7 +10886,7 @@
   },
   "assets": {
     "title": "Assets",
-    "description": "Every image your school has uploaded — course covers, landing page, certificates, community and AI images — in one place.",
+    "description": "Every image your organization has uploaded — course covers, landing page, certificates, community and AI images — in one place.",
     "searchPlaceholder": "Search by file name",
     "filterBySource": "Filter by where it was used",
     "all": "All",
@@ -10896,7 +10906,7 @@
     "deleted": "File deleted",
     "deleteTitle": "Delete {name}?",
     "deleteInUse": "This file is used in {count, plural, one {# place} other {# places}}: {where}. Deleting it will leave a broken image there.",
-    "deleteUnused": "Nothing in your school uses this file. This cannot be undone.",
+    "deleteUnused": "Nothing in your organization uses this file. This cannot be undone.",
     "deleteConfirm": "Delete",
     "cancel": "Cancel",
     "previous": "Previous",
@@ -10915,7 +10925,7 @@
     "unknownUser": "Unknown user",
     "unknownUploader": "Not recorded (uploaded before tracking)",
     "usedIn": "Used in",
-    "notUsed": "Nothing in your school uses this file.",
+    "notUsed": "Nothing in your organization uses this file.",
     "copyUrl": "Copy URL",
     "openOriginal": "Open original",
     "usageTypes": {
@@ -10924,7 +10934,7 @@
       "certificate": "Certificate",
       "landing_page": "Landing page",
       "setting": "Setting",
-      "school_logo": "School logo",
+      "school_logo": "Organization logo",
       "community_post": "Community post"
     }
   },
@@ -11006,7 +11016,10 @@
         "saved": "Challenge setting updated",
         "error": "Could not update the exercise",
         "unsupportedType": "Only essay, discussion and voice conversation exercises can be challenges.",
-        "disabledHint": "Challenges are switched off for this school. An admin can enable them in Settings > Enrollment."
+        "disabledHint": "Challenges are switched off for this organization. An admin can enable them in Settings > Enrollment."
+      },
+      "links": {
+        "title": "Active challenge links"
       }
     },
     "claim": {
@@ -11014,11 +11027,11 @@
       "ctaHint": "Save your score and join the ranking.",
       "loading": "Redirecting…",
       "working": "Saving your result…",
-      "notMember": "Join this school to save your result.",
-      "joinCta": "Join school",
+      "notMember": "Join this organization to save your result.",
+      "joinCta": "Join organization",
       "invalidLink": "This challenge link is no longer valid.",
       "noAttempt": "We couldn't find a result to save on this device.",
-      "banned": "You were removed from this school and cannot rejoin.",
+      "banned": "You were removed from this organization and cannot rejoin.",
       "signIn": "Sign in to save your result.",
       "savedTitle": "Result saved",
       "savedScore": "Your score: {score}",
@@ -11128,8 +11141,8 @@
     "staff": {
       "title": "Challenges",
       "description": "Public challenge links for your exercises and how people are playing them.",
-      "disabled": "Challenges are switched off for this school, so links show as not found. Past plays are still listed.",
-      "noPlan": "The school plan does not include AI grading, so challenges cannot be played right now.",
+      "disabled": "Challenges are switched off for this organization, so links show as not found. Past plays are still listed.",
+      "noPlan": "The organization plan does not include AI grading, so challenges cannot be played right now.",
       "empty": "No challenges yet. Mark an exercise as a public challenge and share its link to see plays here.",
       "loadError": "Could not load challenges.",
       "retry": "Try again",
@@ -11227,7 +11240,7 @@
     },
     "guest": {
       "ctaTitle": "Save your score and join {school}",
-      "ctaTitleNoSchool": "Save your score and join the school",
+      "ctaTitleNoSchool": "Save your score and join the organization",
       "emailCta": "Sign up with email",
       "haveAccount": "Already have an account?",
       "loginCta": "Log in"
@@ -11246,11 +11259,11 @@
       "guest": "Guest",
       "student": "Student",
       "you": "You",
-      "disabled": "Groups are switched off for this school.",
-      "planMissing": "This school's plan does not include AI grading, so group challenges are unavailable.",
+      "disabled": "Groups are switched off for this organization.",
+      "planMissing": "This organization's plan does not include AI grading, so group challenges are unavailable.",
       "invite": {
         "title": "Invite friends",
-        "hint": "Anyone with this link can join the group. They sign in with Google and join the school if they are not in it yet.",
+        "hint": "Anyone with this link can join the group. They sign in with Google and join the organization if they are not in it yet.",
         "copy": "Copy link",
         "copied": "Link copied",
         "copyFailed": "Could not copy the link",
@@ -11273,7 +11286,7 @@
         "signInTitle": "Join with your account",
         "signInHint": "Sign in to join the group and keep your scores.",
         "staffOnly": "Groups are for students. Ask a student for the link or use your own account.",
-        "banned": "You were removed from this school and cannot join its groups."
+        "banned": "You were removed from this organization and cannot join its groups."
       },
       "page": {
         "leaderboard": "Group ranking",
@@ -11320,10 +11333,10 @@
       "errors": {
         "unauthenticated": "Sign in to continue.",
         "invalid_input": "Check the data and try again.",
-        "disabled": "Groups are switched off for this school.",
-        "plan": "This school's plan does not include AI grading.",
-        "banned": "You were removed from this school.",
-        "not_member": "You are not a member of this school or group.",
+        "disabled": "Groups are switched off for this organization.",
+        "plan": "This organization's plan does not include AI grading.",
+        "banned": "You were removed from this organization.",
+        "not_member": "You are not a member of this organization or group.",
         "not_found": "Group not found.",
         "forbidden": "You cannot do that.",
         "cap_members": "This group is full.",

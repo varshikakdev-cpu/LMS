@@ -44,26 +44,27 @@ export default async function EditExercisePage({ params }: PageProps) {
     redirect('/auth/login')
   }
 
-  const role = await getUserRole()
-
-  const { data: storedExercise } = await supabase
-    .from('exercises')
-    .select(`*, ${GRADING_SECRETS_EMBED}`)
-    .eq('id', parseInt(exerciseId))
-    .eq('course_id', parseInt(courseId))
-    .eq('tenant_id', tenantId)
-    .single()
+  const [role, { data: storedExercise }, { data: course }, challengesEnabled] = await Promise.all([
+    getUserRole(),
+    supabase
+      .from('exercises')
+      .select(`*, ${GRADING_SECRETS_EMBED}`)
+      .eq('id', parseInt(exerciseId))
+      .eq('course_id', parseInt(courseId))
+      .eq('tenant_id', tenantId)
+      .single(),
+    supabase
+      .from('courses')
+      .select('course_id, title, author_id')
+      .eq('course_id', parseInt(courseId))
+      .eq('tenant_id', tenantId)
+      .single(),
+    getChallengesEnabled(),
+  ])
 
   if (!storedExercise) return notFound()
   // The prompt and grading config live in the staff-only side table (#833).
   const exercise = withGradingSecrets(storedExercise)
-
-  const { data: course } = await supabase
-    .from('courses')
-    .select('*')
-    .eq('course_id', parseInt(courseId))
-    .eq('tenant_id', tenantId)
-    .single()
 
   if (!course) return notFound()
 
@@ -108,7 +109,7 @@ export default async function EditExercisePage({ params }: PageProps) {
       <ChallengeableToggle
         exerciseId={exercise.id}
         initialValue={exercise.is_challengeable === true}
-        challengesEnabled={await getChallengesEnabled()}
+        challengesEnabled={challengesEnabled}
         supportedType={isChallengeableType(exercise.exercise_type)}
       />
 

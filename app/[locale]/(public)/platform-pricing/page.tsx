@@ -1,4 +1,4 @@
-import { createAdminClient } from '@/lib/supabase/admin'
+import { getPublicPlatformPlans } from '@/lib/plans/public-plans'
 import { PlatformPricingDisplay } from './pricing-display'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
@@ -11,13 +11,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 export default async function PlatformPricingPage() {
-  const adminClient = await createAdminClient()
-
-  const { data: plans } = await adminClient
-    .from('platform_plans')
-    .select('*')
-    .eq('is_active', true)
-    .order('sort_order', { ascending: true })
-
-  return <PlatformPricingDisplay plans={plans || []} />
+  const plans = await getPublicPlatformPlans()
+  return <PlatformPricingDisplay plans={plans} />
 }

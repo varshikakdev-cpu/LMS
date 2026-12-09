@@ -7,10 +7,27 @@ import type { BrandOutputs, KitHeadingFont } from '@/lib/themes/brand-outputs'
  * the `custom` tier. Shared by the editor (initial state) and the save action
  * (what counts as "custom"), so the two can never disagree.
  */
+export type CertificateTemplateStyle = 'classic' | 'modern' | 'royal'
+
+export const CERTIFICATE_TEMPLATE_STYLES: ReadonlyArray<{
+  id: CertificateTemplateStyle
+  label: string
+  description: string
+}> = [
+  { id: 'classic', label: 'Classic Executive', description: 'Timeless serif border & top accent bar' },
+  { id: 'modern', label: 'Modern Minimal', description: 'Clean left accent stripe & crisp layout' },
+  { id: 'royal', label: 'Royal Honor', description: 'Prestigious double frame & ribbon header' },
+]
+
+export function normalizeTemplateStyle(raw: unknown): CertificateTemplateStyle {
+  return raw === 'modern' || raw === 'royal' ? raw : 'classic'
+}
+
 export const DEFAULT_CERTIFICATE_DESIGN = {
   primary_color: '#3B82F6',
   secondary_color: '#1E40AF',
   show_qr_code: true,
+  template_style: 'classic' as CertificateTemplateStyle,
 } as const
 
 /**
@@ -47,6 +64,7 @@ export interface CertificateDesignInput {
     primary_color?: string | null
     secondary_color?: string | null
     show_qr_code?: boolean | null
+    template_style?: CertificateTemplateStyle | string | null
   } | null
 }
 
@@ -69,10 +87,11 @@ export function hasCustomCertificateDesign(data: CertificateDesignInput): boolea
   )
 }
 
-/** The two colours a template's `design_settings` may carry, before brand resolution. */
+/** The two colours + optional template style a template's `design_settings` may carry, before brand resolution. */
 export interface CertificateDesignColors {
   primary_color?: string | null
   secondary_color?: string | null
+  template_style?: CertificateTemplateStyle | string | null
 }
 
 /** What a certificate renderer (PDF, HTML view, badge, verify page) actually paints with. */
@@ -87,6 +106,8 @@ export interface ResolvedCertificateDesign {
   accentText: string
   /** The school's heading font, or `null` to keep the renderer's own face (always `null` for a custom template). */
   headingFont: KitHeadingFont | null
+  /** Selected visual layout style ('classic' | 'modern' | 'royal'). */
+  templateStyle?: CertificateTemplateStyle
 }
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
@@ -121,6 +142,8 @@ export function resolveCertificateDesign(
     (isDefaultColor(designSettings.primary_color, DEFAULT_CERTIFICATE_DESIGN.primary_color) &&
       isDefaultColor(designSettings.secondary_color, DEFAULT_CERTIFICATE_DESIGN.secondary_color))
 
+  const templateStyle = normalizeTemplateStyle(designSettings?.template_style)
+
   if (schoolBranded) {
     return {
       schoolBranded: true,
@@ -128,6 +151,7 @@ export function resolveCertificateDesign(
       secondary: brand.deep,
       accentText: brand.brandText,
       headingFont: brand.headingFont,
+      templateStyle,
     }
   }
 
@@ -138,5 +162,6 @@ export function resolveCertificateDesign(
     secondary: safeHexColor(designSettings!.secondary_color, DEFAULT_CERTIFICATE_DESIGN.secondary_color),
     accentText: primary,
     headingFont: null,
+    templateStyle,
   }
 }

@@ -12,6 +12,7 @@ import {
   type CheckpointVideoPlayerHandle,
 } from '@/components/lesson/checkpoint-video-player'
 import { SecureVideoPlayer } from '@/components/lesson/secure-video-player'
+import { isDirectVideoUrl } from '@/lib/storage/lesson-video-upload'
 import { getEmbedUrl } from '@/lib/video/embed'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { useCheckpoints } from '@/components/lesson/checkpoints/checkpoints-provider'
@@ -89,6 +90,7 @@ export function LessonContent({
   const useCheckpointPlayer = videoUrl !== null && videoMarkers.length > 0 && videoProvider !== null
 
   const videoEmbedUrl = !useCheckpointPlayer && videoUrl ? getEmbedUrl(videoUrl) : null
+  const isDirectVideo = !useCheckpointPlayer && !videoEmbedUrl && isDirectVideoUrl(videoUrl)
   const hasError = mdx !== null && 'error' in mdx
   const hasCompiledSource = mdx !== null && 'compiledSource' in mdx
 
@@ -134,21 +136,32 @@ export function LessonContent({
         />
       )}
 
-      {/* Fallback plain video embed (when no courseId/lessonId context is provided) */}
-      {!useCheckpointPlayer && (!lessonId || !courseId) && videoEmbedUrl && (
+      {/* Fallback plain video embed / native video (when no courseId/lessonId context is provided) */}
+      {!useCheckpointPlayer && (!lessonId || !courseId) && (videoEmbedUrl || isDirectVideo) && (
         <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black shadow-lg ring-1 ring-border">
-          <iframe
-            src={videoEmbedUrl}
-            title="Video"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-            className="h-full w-full"
-          />
+          {videoEmbedUrl ? (
+            <iframe
+              src={videoEmbedUrl}
+              title="Video"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              className="h-full w-full"
+            />
+          ) : (
+            <video
+              src={videoUrl ?? undefined}
+              controls
+              playsInline
+              preload="metadata"
+              data-testid="lesson-native-video-player"
+              className="h-full w-full bg-black object-contain"
+            />
+          )}
         </div>
       )}
 
       {/* Custom embed code */}
-      {embedCode && !videoEmbedUrl && !useCheckpointPlayer && (
+      {embedCode && !videoEmbedUrl && !isDirectVideo && !useCheckpointPlayer && (
         embedMode === 'sandboxed' ? (
           <iframe
             srcDoc={`<style>html,body{margin:0;height:100%}</style>${embedCode}`}
@@ -184,7 +197,7 @@ export function LessonContent({
         </article>
       )}
 
-      {!mdx && !videoEmbedUrl && !embedCode && !useCheckpointPlayer && (
+      {!mdx && !videoEmbedUrl && !isDirectVideo && !embedCode && !useCheckpointPlayer && (
         <div className="rounded-xl border border-dashed bg-muted/20 p-12 text-center">
           <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mx-auto mb-3">
             <IconPlayerPlay className="h-5 w-5 text-muted-foreground/40" />

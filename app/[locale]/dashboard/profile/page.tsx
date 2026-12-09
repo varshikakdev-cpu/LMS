@@ -27,11 +27,25 @@ export default async function DashboardProfilePage() {
   if (!userId) redirect('/auth/login')
 
   const supabase = await createClient()
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', userId)
-    .single()
+  const [{ data: profile }, { data: authData }] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single(),
+    supabase.auth.getUser(),
+  ])
+
+  const resolvedProfile = profile
+    ? {
+        ...profile,
+        avatar_url: profile.avatar_url ?? (authData.user?.user_metadata?.avatar_url as string | undefined) ?? null,
+        banner_url:
+          (profile as { banner_url?: string | null }).banner_url ??
+          (authData.user?.user_metadata?.banner_url as string | undefined) ??
+          null,
+      }
+    : null
 
   const uiState = await getUiState(userId)
 
@@ -59,7 +73,7 @@ export default async function DashboardProfilePage() {
             <CardDescription>{t('accountSubtitle')}</CardDescription>
           </CardHeader>
           <CardContent>
-            <ProfileForm profile={profile} />
+            <ProfileForm profile={resolvedProfile} />
           </CardContent>
         </Card>
 

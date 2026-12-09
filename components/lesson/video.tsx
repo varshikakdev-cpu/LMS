@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils'
+import { isDirectVideoUrl } from '@/lib/storage/lesson-video-upload'
 import { getEmbedUrl, VIDEO_IFRAME_ALLOW } from '@/lib/video/embed'
 
 interface VideoProps {
@@ -9,8 +10,9 @@ interface VideoProps {
 
 export function Video({ url, title, className }: VideoProps) {
   const embedUrl = getEmbedUrl(url)
+  const isDirectVideo = !embedUrl && isDirectVideoUrl(url)
 
-  if (!embedUrl) {
+  if (!embedUrl && !isDirectVideo) {
     return (
       <div className={cn('my-6 rounded-lg border bg-muted p-4 text-center text-sm text-muted-foreground', className)}>
         Unable to load video.{' '}
@@ -28,14 +30,24 @@ export function Video({ url, title, className }: VideoProps) {
       {title && (
         <h4 className="mb-2 text-sm font-semibold">{title}</h4>
       )}
-      <div className="aspect-video overflow-hidden rounded-lg border bg-muted">
-        <iframe
-          src={embedUrl}
-          className="h-full w-full"
-          allowFullScreen
-          allow={VIDEO_IFRAME_ALLOW}
-          title={title || 'Video'}
-        />
+      <div className="aspect-video overflow-hidden rounded-lg border bg-black">
+        {embedUrl ? (
+          <iframe
+            src={embedUrl}
+            className="h-full w-full"
+            allowFullScreen
+            allow={VIDEO_IFRAME_ALLOW}
+            title={title || 'Video'}
+          />
+        ) : (
+          <video
+            src={url}
+            controls
+            playsInline
+            preload="metadata"
+            className="h-full w-full object-contain"
+          />
+        )}
       </div>
     </div>
   )

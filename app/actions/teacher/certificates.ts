@@ -5,7 +5,7 @@ import { ANALYTICS_EVENTS } from '@/lib/analytics/events'
 import { track } from '@/lib/analytics/server'
 import { revalidatePath } from 'next/cache'
 import { PlanFeatureError, certificateTierOf, getTenantPlan } from '@/lib/plans/server'
-import { hasCustomCertificateDesign } from '@/lib/certificates/default-design'
+import { hasCustomCertificateDesign, type CertificateTemplateStyle } from '@/lib/certificates/default-design'
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
@@ -28,6 +28,7 @@ export interface CertificateTemplateFormData {
     secondary_color: string
     show_qr_code: boolean
     logo_url: string
+    template_style?: CertificateTemplateStyle
   }
 }
 

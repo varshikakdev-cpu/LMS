@@ -3,7 +3,7 @@ import { PlatformPageHeader } from '@/components/platform/page-header'
 import { PlatformPanel } from '@/components/platform/section'
 import { CreateSchoolForm } from '@/components/platform/create-school-form'
 
-export const metadata = { title: 'Create school' }
+export const metadata = { title: 'Create organization' }
 
 export default function NewTenantPage() {
   return (
@@ -11,11 +11,11 @@ export default function NewTenantPage() {
       <PlatformPageHeader
         meta={
           <Link href="../tenants" className="hover:text-foreground hover:underline underline-offset-4">
-            Schools
+            Organizations
           </Link>
         }
-        title="Create school"
-        description="Set up a school on someone's behalf, choose its billing mode and name its owner."
+        title="Create organization"
+        description="Set up an organization on someone's behalf, choose its billing mode and name its owner."
       />
       <PlatformPanel className="max-w-2xl p-4 sm:p-6">
         <CreateSchoolForm />

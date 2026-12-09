@@ -50,6 +50,35 @@ export async function updateSession(request: NextRequest): Promise<{ response: N
     return { response: supabaseResponse, user: null }
   }
 
+  // Fast path: verify the JWT locally using cached JWKS via getClaims() (<1ms,
+  // zero Auth network round-trip on asymmetric projects). Fall back to
+  // getUser() when the token is near expiry (<60s), claims verification fails,
+  // or symmetric HS256 triggers a server check / cookie refresh.
+  const canTryClaims = typeof (supabase.auth as { getClaims?: unknown }).getClaims === 'function'
+  if (canTryClaims) {
+    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims()
+    const claims = claimsData?.claims as Record<string, unknown> | undefined
+    const exp = typeof claims?.exp === 'number' ? claims.exp : 0
+    const sub = typeof claims?.sub === 'string' ? claims.sub : ''
+    if (!claimsError && sub && exp * 1000 > Date.now() + 60_000) {
+      user = {
+        id: sub,
+        aud: typeof claims?.aud === 'string' ? claims.aud : 'authenticated',
+        role: typeof claims?.role === 'string' ? claims.role : 'authenticated',
+        email: typeof claims?.email === 'string' ? claims.email : undefined,
+        email_confirmed_at:
+          typeof claims?.email_confirmed_at === 'string' ? claims.email_confirmed_at : undefined,
+        phone: typeof claims?.phone === 'string' ? claims.phone : undefined,
+        app_metadata:
+          (claims?.app_metadata as Record<string, unknown> | undefined) ?? {},
+        user_metadata:
+          (claims?.user_metadata as Record<string, unknown> | undefined) ?? {},
+        created_at: '',
+      } as User
+      return { response: supabaseResponse, user }
+    }
+  }
+
   const { data, error } = await supabase.auth.getUser()
   user = data.user
 

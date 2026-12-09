@@ -5,6 +5,7 @@ import { normalizeLogoUrl } from '@/lib/themes/brand-outputs'
 import { APP_NAME } from '@/lib/app-name'
 
 const FALLBACK_SITE_NAME = APP_NAME
+const DEFAULT_TENANT_ID = '00000000-0000-0000-0000-000000000001'
 
 /**
  * Platform favicon, served from `public/` as plain static files (issue #778).
@@ -52,9 +53,11 @@ export interface SeoContext {
 
 export async function getSeoContext(): Promise<SeoContext> {
   const [baseUrl, tenant] = await Promise.all([getRequestBaseUrl(), getCurrentTenant()])
+  const siteName =
+    tenant && tenant.id !== DEFAULT_TENANT_ID ? tenant.name : FALLBACK_SITE_NAME
   return {
     baseUrl,
-    siteName: tenant?.name || FALLBACK_SITE_NAME,
+    siteName,
     tenant,
   }
 }

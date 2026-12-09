@@ -1,3 +1,5 @@
+import dynamic from 'next/dynamic'
+import { Skeleton } from '@/components/ui/skeleton'
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { PlatformPageHeader } from '@/components/platform/page-header'
@@ -7,6 +9,11 @@ import { PlanBadge } from '@/components/platform/badges'
 import { BillingModeBadge } from '@/components/platform/billing-mode-badge'
 import { normalizeBillingMode } from '@/lib/billing/billing-mode'
 import { cn } from '@/lib/utils'
+
+const PlatformRevenueCharts = dynamic(
+  () => import('@/components/platform/platform-revenue-charts').then(m => m.PlatformRevenueCharts),
+  { loading: () => <Skeleton className="mb-8 h-72 w-full rounded-xl" /> },
+)
 
 interface ProviderRow {
   provider: string
@@ -93,10 +100,30 @@ export default async function PlatformRevenuePage() {
     <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-revenue">
       <PlatformPageHeader
         title="Revenue"
-        description="What the platform earns across all schools — fees on student sales plus school subscriptions."
+        description="What the platform earns across all organizations — fees on student sales plus organization subscriptions."
       />
 
       <StatStrip stats={metrics} className="mb-8" data-testid="revenue-metrics" />
+
+      <PlatformRevenueCharts
+        monthly={monthly.map((m) => ({
+          month: m.month,
+          label: monthLabel(m.month),
+          gmv: Number(m.gmv ?? 0),
+          fees: Number(m.fees ?? 0),
+        }))}
+        providers={byProvider.map((p) => ({
+          name: PROVIDER_LABEL[p.provider] ?? p.provider,
+          gmv: Number(p.gmv ?? 0),
+          fees: Number(p.fees ?? 0),
+          count: Number(p.count ?? 0),
+        }))}
+        tenants={byTenant.map((t) => ({
+          name: t.name,
+          gmv: Number(t.gmv ?? 0),
+          fees: Number(t.fees ?? 0),
+        }))}
+      />
 
       <div className="grid gap-8 lg:grid-cols-2">
         <PlatformSection title="Platform fees by month" data-testid="revenue-monthly">
@@ -158,14 +185,14 @@ export default async function PlatformRevenuePage() {
       </div>
 
       <PlatformSection
-        title="By school"
-        description="Platform fees are each school's revenue-split percentage applied to sales through fee-bearing providers (e.g. Stripe Connect). Manual/offline sales settle directly to schools and carry no fee."
+        title="By organization"
+        description="Platform fees are each organization's revenue-split percentage applied to sales through fee-bearing providers (e.g. Stripe Connect). Manual/offline sales settle directly to organizations and carry no fee."
         className="mt-8"
         data-testid="revenue-by-tenant"
       >
         <PlatformPanel>
           {byTenant.length === 0 ? (
-            <p className="px-5 py-4 text-sm text-muted-foreground">No school sales yet.</p>
+            <p className="px-5 py-4 text-sm text-muted-foreground">No organization sales yet.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">

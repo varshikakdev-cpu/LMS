@@ -5,9 +5,10 @@ import { PlatformSidebar } from "@/components/platform-sidebar"
 import { PlatformHeaderTitle } from "@/components/platform/header-title"
 import { ModeToggle } from "@/components/mode-toggle"
 import { UserNav } from "@/components/user-nav"
+import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { isSuperAdmin } from "@/lib/supabase/get-user-role"
-import { getSessionUser } from "@/lib/supabase/tenant"
+import { getCurrentUserId, getSessionUser } from "@/lib/supabase/tenant"
 import { redirect } from "next/navigation"
 import type { Metadata } from "next"
 
@@ -15,9 +16,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-async function PlatformSidebarWithCount() {
+async function PlatformSidebarWithCount({ userId }: { userId: string }) {
   const adminClient = createAdminClient()
-  const [{ count: pendingCount }, { count: atRiskCount }] = await Promise.all([
+  const [{ count: pendingCount }, { count: atRiskCount }, { count: orgCount }] = await Promise.all([
     adminClient
       .from('platform_payment_requests')
       .select('*', { count: 'exact', head: true })
@@ -26,9 +27,20 @@ async function PlatformSidebarWithCount() {
       .from('tenants')
       .select('*', { count: 'exact', head: true })
       .eq('billing_status', 'past_due'),
+    adminClient
+      .from('tenant_users')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('status', 'active'),
   ])
 
-  return <PlatformSidebar pendingBillingCount={pendingCount ?? 0} atRiskCount={atRiskCount ?? 0} />
+  return (
+    <PlatformSidebar
+      pendingBillingCount={pendingCount ?? 0}
+      atRiskCount={atRiskCount ?? 0}
+      hasOrganization={(orgCount ?? 0) > 0}
+    />
+  )
 }
 
 export default async function PlatformLayout({
@@ -39,16 +51,24 @@ export default async function PlatformLayout({
   params: Promise<{ locale: string }>
 }) {
   const { locale } = await params
-  const user = await getSessionUser()
+  const userId = await getCurrentUserId()
+  const supabase = await createClient()
+  const [user, isSA, { data: profile }] = await Promise.all([
+    getSessionUser(),
+    isSuperAdmin(),
+    userId
+      ? supabase.from('profiles').select('full_name').eq('id', userId).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ])
 
-  if (!user || !(await isSuperAdmin())) {
+  if (!user || !isSA) {
     redirect(`/${locale}/auth/login`)
   }
 
   return (
     <SidebarProvider>
       <Suspense fallback={<PlatformSidebar pendingBillingCount={0} />}>
-        <PlatformSidebarWithCount />
+        <PlatformSidebarWithCount userId={user.id} />
       </Suspense>
       <SidebarInset>
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
@@ -57,7 +77,12 @@ export default async function PlatformLayout({
           <PlatformHeaderTitle />
           <div className="ml-auto flex items-center gap-3">
             <ModeToggle />
-            <UserNav user={user} />
+            <UserNav
+              user={user}
+              displayName={profile?.full_name}
+              profileHref="/platform/profile"
+              settingsHref="/platform/settings"
+            />
           </div>
         </header>
         <div className="flex min-w-0 flex-1 flex-col">

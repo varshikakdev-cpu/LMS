@@ -1,4 +1,7 @@
+import { cache } from 'react'
+import * as nextCache from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { headers } from 'next/headers'
 
 export interface Tenant {
@@ -28,11 +31,31 @@ export async function getTenantFromSubdomain(slug: string): Promise<Tenant | nul
   return data
 }
 
+const fetchTenantById = async (tenantId: string, activeOnly: boolean): Promise<Tenant | null> => {
+  const supabase = createAdminClient()
+  const { data } = activeOnly
+    ? await supabase.from('tenants').select('*').eq('id', tenantId).eq('status', 'active').single()
+    : await supabase.from('tenants').select('*').eq('id', tenantId).single()
+  return data
+}
+
+let cachedTenantLookup: ((tenantId: string, activeOnly: boolean) => Promise<Tenant | null>) | null = null
+function getCachedTenantById(tenantId: string, activeOnly: boolean): Promise<Tenant | null> {
+  if (!cachedTenantLookup && typeof nextCache.unstable_cache === 'function') {
+    cachedTenantLookup = nextCache.unstable_cache(
+      fetchTenantById,
+      ['tenant-by-id'],
+      { revalidate: 60 },
+    )
+  }
+  return cachedTenantLookup ? cachedTenantLookup(tenantId, activeOnly) : fetchTenantById(tenantId, activeOnly)
+}
+
 /**
  * Get the current tenant from request headers (set by middleware).
  * For use in server components.
  */
-export async function getCurrentTenant(): Promise<Tenant | null> {
+export const getCurrentTenant = cache(async (): Promise<Tenant | null> => {
   const headersList = await headers()
   const tenantId = headersList.get('x-tenant-id')
 
@@ -41,15 +64,19 @@ export async function getCurrentTenant(): Promise<Tenant | null> {
     return getDefaultTenant()
   }
 
-  const supabase = await createClient()
-  const { data } = await supabase
-    .from('tenants')
-    .select('*')
-    .eq('id', tenantId)
-    .eq('status', 'active')
-    .single()
-  return data
-}
+  if (process.env.VITEST) {
+    const supabase = await createClient()
+    const { data } = await supabase
+      .from('tenants')
+      .select('*')
+      .eq('id', tenantId)
+      .eq('status', 'active')
+      .single()
+    return data
+  }
+
+  return getCachedTenantById(tenantId, true)
+})
 
 /**
  * Get the current tenant ID from headers. Quick accessor.
@@ -77,24 +104,28 @@ export async function getCurrentUserId(): Promise<string | null> {
  * Use this instead of supabase.auth.getUser() when you need user properties
  * beyond just the ID (email, user_metadata, created_at).
  */
-export async function getSessionUser() {
+export const getSessionUser = cache(async () => {
   const supabase = await createClient()
   const { data: { session } } = await supabase.auth.getSession()
   return session?.user ?? null
-}
+})
 
 /**
  * Get the default tenant (for single-tenant backward compat).
  */
-export async function getDefaultTenant(): Promise<Tenant | null> {
-  const supabase = await createClient()
-  const { data } = await supabase
-    .from('tenants')
-    .select('*')
-    .eq('id', DEFAULT_TENANT_ID)
-    .single()
-  return data
-}
+export const getDefaultTenant = cache(async (): Promise<Tenant | null> => {
+  if (process.env.VITEST) {
+    const supabase = await createClient()
+    const { data } = await supabase
+      .from('tenants')
+      .select('*')
+      .eq('id', DEFAULT_TENANT_ID)
+      .single()
+    return data
+  }
+
+  return getCachedTenantById(DEFAULT_TENANT_ID, false)
+})
 
 /**
  * Get all tenants a user belongs to.

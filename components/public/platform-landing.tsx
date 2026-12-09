@@ -120,7 +120,7 @@ export async function PlatformLanding() {
               <div className="text-[15px] leading-snug">{t("features.ai.answer")}</div>
               <div className="h-px bg-background/20" />
               <div className="flex items-center gap-2.5">
-                <span className="rounded-full px-2.5 py-1 text-[13px] font-bold bg-[var(--sun)] text-[var(--sun-ink)]">9 / 10</span>
+                <span className="shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-bold bg-[var(--sun)] text-[var(--sun-ink)]">9 / 10</span>
                 <span className="text-sm opacity-80">{t("features.ai.feedback")}</span>
               </div>
             </div>
@@ -230,6 +230,18 @@ export async function PlatformLanding() {
                   <li key={l}>{t(`pricing.plans.${plan.key}.${l}`)}</li>
                 ))}
               </ul>
+              <Link
+                href={plan.key === 'free' ? '/create-school' : `/create-school?plan=${plan.key}`}
+                className={cn(
+                  "mt-6 inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors",
+                  plan.featured
+                    ? "bg-[var(--sun)] text-[var(--sun-ink)] hover:brightness-95"
+                    : "border border-border bg-background text-foreground hover:bg-muted",
+                )}
+              >
+                {plan.key === 'free' ? t("hero.cta") : t("pricing.seeAll")}
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Link>
             </article>
           ))}
         </div>

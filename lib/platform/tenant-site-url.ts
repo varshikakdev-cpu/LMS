@@ -17,9 +17,14 @@ export async function getTenantSiteUrl(slug: string, customDomain?: string | nul
   const platformDomain = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || 'localhost:3000'
   const h = await headers()
   const host = h.get('host') ?? ''
+  const reqHostname = host.split(':')[0]
   const port = host.includes(':') ? `:${host.split(':')[1]}` : ''
-  const isLocal = platformDomain.includes('localhost') || platformDomain.includes('lvh.me')
+  const useLocalhostSubdomain =
+    process.env.NODE_ENV !== 'production' &&
+    (reqHostname === 'localhost' || reqHostname.endsWith('.localhost'))
+  const rawBaseDomain = useLocalhostSubdomain ? 'localhost' : platformDomain
+  const isLocal = rawBaseDomain.includes('localhost') || rawBaseDomain.includes('lvh.me')
   const proto = isLocal ? 'http' : (h.get('x-forwarded-proto') ?? 'https')
-  const domain = platformDomain.includes(':') ? platformDomain : `${platformDomain}${port}`
+  const domain = rawBaseDomain.includes(':') ? rawBaseDomain : `${rawBaseDomain}${port}`
   return `${proto}://${slug}.${domain}`
 }

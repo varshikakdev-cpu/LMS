@@ -3,7 +3,8 @@
 import { googleAuthEnabled } from '@/lib/auth/social-providers'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { createLocalSubdomainHandoffToken } from '@/app/actions/auth-redirect'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -44,6 +45,7 @@ export function CreateSchoolFlow({ user, plan, interval, initialCountry = null }
     ? `?plan=${encodeURIComponent(plan)}${interval ? `&interval=${interval}` : ''}`
     : ''
   const router = useRouter()
+  const locale = useLocale()
   const t = useTranslations('createSchool')
   const [step, setStep] = useState<'account' | 'school'>(user ? 'school' : 'account')
   const [loading, setLoading] = useState(false)
@@ -252,9 +254,19 @@ export function CreateSchoolFlow({ user, plan, interval, initialCountry = null }
         ? `/dashboard/admin/billing/upgrade${planQuery}`
         : '/dashboard/admin'
       const platformDomain = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN
-      if (platformDomain && platformDomain !== 'localhost') {
-        const protocol = window.location.protocol
-        window.location.href = `${protocol}//${slug.trim()}.${platformDomain}${destination}`
+      const { protocol, hostname, port } = window.location
+      const portSuffix = port ? `:${port}` : ''
+      if (hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '127.0.0.1') {
+        const targetOrigin = `${protocol}//${slug.trim()}.localhost${portSuffix}`
+        const handoffToken = await createLocalSubdomainHandoffToken()
+        if (handoffToken) {
+          window.location.href = `${targetOrigin}/${locale}/auth/confirm?token_hash=${encodeURIComponent(handoffToken)}&type=magiclink&next=${encodeURIComponent(destination)}`
+        } else {
+          window.location.href = `${targetOrigin}${destination}`
+        }
+      } else if (platformDomain && platformDomain !== 'localhost') {
+        const targetDomain = platformDomain.includes(':') ? platformDomain : `${platformDomain}${portSuffix}`
+        window.location.href = `${protocol}//${slug.trim()}.${targetDomain}${destination}`
       } else {
         router.push(destination)
       }
