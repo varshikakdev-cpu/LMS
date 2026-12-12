@@ -150,7 +150,7 @@ export async function Navbar({ headerSettings }: NavbarProps = {}) {
                                 <Button
                                     nativeButton={false}
                                     variant="ghost"
-                                    className="hidden text-muted-foreground hover:text-foreground sm:inline-flex"
+                                    className="inline-flex px-2.5 sm:px-4 text-muted-foreground hover:text-foreground"
                                     render={<Link href="/auth/login" />}
                                 >
                                     {t('login')}

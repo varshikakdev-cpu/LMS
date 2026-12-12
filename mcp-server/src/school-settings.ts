@@ -131,6 +131,7 @@ export function normalizeAssetUrl(raw: string): { ok: true; value: string } | { 
 // ─── Manual payment accounts (lib/payments/manual-payment-accounts.ts, #802) ─
 
 export const MANUAL_PAYMENT_KINDS = [
+  "upi",
   "zelle",
   "binance",
   "paypal",
@@ -155,6 +156,7 @@ export interface ManualPaymentAccount {
 
 /** Brand names stored in `method` when a preset row has none of its own. */
 const MANUAL_KIND_METHOD: Record<ManualPaymentKind, string> = {
+  upi: "UPI",
   zelle: "Zelle",
   binance: "Binance",
   paypal: "PayPal",

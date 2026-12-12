@@ -29,6 +29,7 @@
  */
 
 export const MANUAL_PAYMENT_KINDS = [
+  'upi',
   'zelle',
   'binance',
   'paypal',
@@ -73,6 +74,11 @@ export interface ManualPaymentFieldSpec {
  * the admin modal, the completeness check and the student-facing list.
  */
 export const MANUAL_KIND_FIELDS: Record<ManualPaymentKind, ManualPaymentFieldSpec[]> = {
+  upi: [
+    { key: 'identifier', required: true },
+    { key: 'holder', required: false },
+    { key: 'note', required: false, multiline: true },
+  ],
   zelle: [
     { key: 'email', required: true },
     { key: 'holder', required: false },
@@ -104,6 +110,7 @@ export const MANUAL_KIND_FIELDS: Record<ManualPaymentKind, ManualPaymentFieldSpe
 
 /** Brand names stored in `method` when a row has none of its own. */
 export const MANUAL_KIND_METHOD: Record<ManualPaymentKind, string> = {
+  upi: 'UPI',
   zelle: 'Zelle',
   binance: 'Binance',
   paypal: 'PayPal',

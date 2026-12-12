@@ -223,6 +223,7 @@ export function SecureVideoPlayer({
             title={playbackData.title}
             allow={VIDEO_IFRAME_ALLOW}
             allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
             className="h-full w-full border-0"
           />
         ) : isDirectVideo && playbackData.playbackUrl ? (

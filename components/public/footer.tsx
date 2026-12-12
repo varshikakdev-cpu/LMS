@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { getCurrentTenant } from "@/lib/supabase/tenant";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getTranslations } from 'next-intl/server';
 import { APP_NAME } from '@/lib/app-name';
-import { IconBrandTwitter, IconBrandFacebook, IconBrandInstagram, IconBrandYoutube, IconBrandLinkedin, IconBrandTiktok, IconBrandGithub } from '@tabler/icons-react'
+import { IconBrandTwitter, IconBrandFacebook, IconBrandInstagram, IconBrandYoutube, IconBrandLinkedin, IconBrandTiktok, IconBrandGithub, IconBrandWhatsapp, IconBrandTelegram } from '@tabler/icons-react'
 import type { FooterSettings, SocialPlatform } from "@/lib/landing-pages/types";
 
 const DEFAULT_TENANT_ID = '00000000-0000-0000-0000-000000000001'
@@ -29,6 +30,62 @@ export async function Footer({ footerSettings }: FooterProps = {}) {
     const platformName = APP_NAME;
     const brandName = tenant && tenant.id !== DEFAULT_TENANT_ID ? tenant.name : platformName;
 
+    // Fetch organization marketing channels (Instagram, Facebook, WhatsApp, etc.)
+    let marketingSocials: Array<{ label: string; href: string; icon: React.ComponentType<{ className?: string }> }> = [];
+    let whatsappFabHref: string | null = null;
+    if (tenant && tenant.id !== DEFAULT_TENANT_ID) {
+        try {
+            const admin = createAdminClient();
+            const { data: rows } = await admin
+                .from('tenant_settings')
+                .select('setting_key, setting_value')
+                .eq('tenant_id', tenant.id)
+                .in('setting_key', [
+                    'marketing_instagram',
+                    'marketing_facebook',
+                    'marketing_whatsapp',
+                    'marketing_whatsapp_message',
+                    'marketing_whatsapp_fab',
+                    'marketing_youtube',
+                    'marketing_linkedin',
+                    'marketing_twitter',
+                    'marketing_telegram',
+                ]);
+            const m = new Map<string, { value?: string; enabled?: boolean }>();
+            for (const r of rows ?? []) {
+                m.set(r.setting_key, (r.setting_value ?? {}) as { value?: string; enabled?: boolean });
+            }
+            const waRaw = (m.get('marketing_whatsapp')?.value ?? '').trim();
+            const waMsg = (m.get('marketing_whatsapp_message')?.value ?? '').trim();
+            let waHref = '';
+            if (waRaw) {
+                if (/^https?:\/\//i.test(waRaw)) {
+                    waHref = waRaw;
+                } else {
+                    const digits = waRaw.replace(/[^\d]/g, '');
+                    if (digits) {
+                        waHref = `https://wa.me/${digits}${waMsg ? `?text=${encodeURIComponent(waMsg)}` : ''}`;
+                    }
+                }
+            }
+            if (waHref && m.get('marketing_whatsapp_fab')?.enabled) {
+                whatsappFabHref = waHref;
+            }
+            const candidates: Array<{ label: string; href: string; icon: React.ComponentType<{ className?: string }> }> = [
+                { label: 'Instagram', href: (m.get('marketing_instagram')?.value ?? '').trim(), icon: IconBrandInstagram },
+                { label: 'Facebook', href: (m.get('marketing_facebook')?.value ?? '').trim(), icon: IconBrandFacebook },
+                { label: 'WhatsApp', href: waHref, icon: IconBrandWhatsapp },
+                { label: 'YouTube', href: (m.get('marketing_youtube')?.value ?? '').trim(), icon: IconBrandYoutube },
+                { label: 'LinkedIn', href: (m.get('marketing_linkedin')?.value ?? '').trim(), icon: IconBrandLinkedin },
+                { label: 'X', href: (m.get('marketing_twitter')?.value ?? '').trim(), icon: IconBrandTwitter },
+                { label: 'Telegram', href: (m.get('marketing_telegram')?.value ?? '').trim(), icon: IconBrandTelegram },
+            ];
+            marketingSocials = candidates.filter((c) => /^https?:\/\//i.test(c.href));
+        } catch {
+            // Non-blocking: footer still renders if settings read fails
+        }
+    }
+
     // If footerSettings is provided, render custom footer
     if (footerSettings) {
         return (
@@ -41,7 +98,7 @@ export async function Footer({ footerSettings }: FooterProps = {}) {
                             {footerSettings.description && (
                                 <p className="text-muted-foreground text-sm">{footerSettings.description}</p>
                             )}
-                            {footerSettings.socialLinks && footerSettings.socialLinks.length > 0 && (
+                            {footerSettings.socialLinks && footerSettings.socialLinks.length > 0 ? (
                                 <div className="flex items-center gap-3 mt-4">
                                     {footerSettings.socialLinks.map((link, idx) => {
                                         const Icon = SOCIAL_ICONS[link.platform]
@@ -60,7 +117,26 @@ export async function Footer({ footerSettings }: FooterProps = {}) {
                                         )
                                     })}
                                 </div>
-                            )}
+                            ) : marketingSocials.length > 0 ? (
+                                <div className="flex items-center gap-3 mt-4">
+                                    {marketingSocials.map((item) => {
+                                        const Icon = item.icon;
+                                        return (
+                                            <a
+                                                key={item.label}
+                                                href={item.href}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="text-muted-foreground hover:text-foreground transition-colors"
+                                                title={item.label}
+                                                aria-label={item.label}
+                                            >
+                                                <Icon className="w-5 h-5" />
+                                            </a>
+                                        );
+                                    })}
+                                </div>
+                            ) : null}
                         </div>
 
                         {/* Custom columns */}
@@ -84,6 +160,18 @@ export async function Footer({ footerSettings }: FooterProps = {}) {
                         {footerSettings.copyrightText || `\u00A9 ${new Date().getFullYear()} ${brandName}. ${t('allRightsReserved')}`}
                     </div>
                 </div>
+                {whatsappFabHref && (
+                    <a
+                        href={whatsappFabHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Chat on WhatsApp"
+                        title="Chat on WhatsApp"
+                        className="fixed bottom-5 right-5 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg transition-transform hover:scale-105 hover:bg-emerald-600"
+                    >
+                        <IconBrandWhatsapp className="h-6 w-6" />
+                    </a>
+                )}
             </footer>
         )
     }
@@ -101,6 +189,26 @@ export async function Footer({ footerSettings }: FooterProps = {}) {
                         <p className="text-muted-foreground text-sm">
                             {t('defaultDescription')}
                         </p>
+                        {marketingSocials.length > 0 && (
+                            <div className="flex items-center gap-3 mt-4">
+                                {marketingSocials.map((item) => {
+                                    const Icon = item.icon;
+                                    return (
+                                        <a
+                                            key={item.label}
+                                            href={item.href}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-muted-foreground hover:text-foreground transition-colors"
+                                            title={item.label}
+                                            aria-label={item.label}
+                                        >
+                                            <Icon className="w-5 h-5" />
+                                        </a>
+                                    );
+                                })}
+                            </div>
+                        )}
                     </div>
 
                     <div>
@@ -137,6 +245,18 @@ export async function Footer({ footerSettings }: FooterProps = {}) {
                     &copy; {new Date().getFullYear()} {brandName}. {t('allRightsReserved')}
                 </div>
             </div>
+            {whatsappFabHref && (
+                <a
+                    href={whatsappFabHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Chat on WhatsApp"
+                    title="Chat on WhatsApp"
+                    className="fixed bottom-5 right-5 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg transition-transform hover:scale-105 hover:bg-emerald-600"
+                >
+                    <IconBrandWhatsapp className="h-6 w-6" />
+                </a>
+            )}
         </footer>
     );
 }

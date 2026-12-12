@@ -89,6 +89,7 @@ export const Video: ComponentConfig<VideoProps> = {
           title={title}
           allow={VIDEO_IFRAME_ALLOW}
           allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
           className="h-full w-full border-none"
         />
       </div>

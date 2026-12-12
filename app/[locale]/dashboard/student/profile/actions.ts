@@ -88,13 +88,15 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
 
     // Keep auth user_metadata in sync so UserNav, CurrentUserAvatar, and
     // fallback banner rendering reflect changes immediately.
-    await supabase.auth.updateUser({
-        data: {
-            full_name: full_name ?? '',
-            ...(hasAvatarField ? { avatar_url } : {}),
-            ...(hasBannerField ? { banner_url } : {}),
-        },
-    })
+    if (typeof supabase.auth?.updateUser === 'function') {
+        await supabase.auth.updateUser({
+            data: {
+                full_name: full_name ?? '',
+                ...(hasAvatarField ? { avatar_url } : {}),
+                ...(hasBannerField ? { banner_url } : {}),
+            },
+        })
+    }
 
     revalidatePath('/[locale]/dashboard/student/profile', 'page');
     revalidatePath('/[locale]/dashboard/settings', 'page');
@@ -138,28 +140,8 @@ export async function uploadProfileMedia(formData: FormData): Promise<UploadProf
     const buffer = Buffer.from(await file.arrayBuffer())
     const admin = createAdminClient()
 
-    let { error: uploadError } = await admin.storage
-        .from(PROFILE_MEDIA_BUCKET)
-        .upload(path, buffer, { contentType: file.type, upsert: true })
-
-    if (uploadError && /bucket|not found/i.test(uploadError.message)) {
-        await admin.storage.createBucket(PROFILE_MEDIA_BUCKET, {
-            public: true,
-            fileSizeLimit: MAX_MEDIA_BYTES,
-            allowedMimeTypes: Array.from(ALLOWED_IMAGE_TYPES),
-        })
-        const retry = await admin.storage
-            .from(PROFILE_MEDIA_BUCKET)
-            .upload(path, buffer, { contentType: file.type, upsert: true })
-        uploadError = retry.error
-    }
-
-    if (uploadError) {
-        return { success: false, error: uploadError.message || 'Upload failed' }
-    }
-
-    const { data: urlData } = admin.storage.from(PROFILE_MEDIA_BUCKET).getPublicUrl(path)
-    const publicUrl = urlData.publicUrl
+    const { saveLocalFile } = await import('@/lib/storage/local-storage')
+    const publicUrl = await saveLocalFile(PROFILE_MEDIA_BUCKET, path, buffer)
 
     const supabase = await createClient()
     const col = kind === 'avatar' ? 'avatar_url' : 'banner_url'

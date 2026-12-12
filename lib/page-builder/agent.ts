@@ -75,8 +75,9 @@ export interface PageAgentStreamInput {
 }
 
 export function createPageAgent(input: CreatePageAgentInput) {
+  const coreLocale: 'en' | 'es' = input.context.locale === 'es' ? 'es' : 'en'
   // A block the AI adds gets the defaults the editor's config gives it: in the page's language.
-  const catalog = localizeDefaults(input.catalog ?? pageCatalog, input.context.locale)
+  const catalog = localizeDefaults(input.catalog ?? pageCatalog, coreLocale)
   const shadow = new ShadowPage(input.pageData, catalog)
   // Captured before any op so the prompt shows the page as the admin sent it.
   const instructions = buildInstructions({ context: input.context, page: shadow.data, selectedId: input.selectedId, catalog })
@@ -94,7 +95,7 @@ export function createPageAgent(input: CreatePageAgentInput) {
       schoolName: input.context.school.name,
       logoUrl: input.context.school.logoUrl ?? undefined,
       // Templates and presets land in the page's language.
-      locale: input.context.locale,
+      locale: coreLocale,
     },
     productCourseIds: (id) => productCourses.get(id),
     selectedId: input.selectedId,

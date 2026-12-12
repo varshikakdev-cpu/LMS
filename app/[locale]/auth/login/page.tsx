@@ -11,11 +11,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function Page() {
   const tenantId = await getCurrentTenantId()
+  const supportEmail = process.env.SUPER_ADMIN_EMAIL || 'littlemelody0000@gmail.com'
 
   return (
     <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
       <div className="w-full max-w-sm">
-        <LoginForm tenantId={tenantId} />
+        <LoginForm tenantId={tenantId} supportEmail={supportEmail} />
       </div>
     </div>
   )

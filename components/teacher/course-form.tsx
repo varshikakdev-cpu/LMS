@@ -330,6 +330,7 @@ export function CourseForm({ categories, initialData }: CourseFormProps) {
                       title={t('trailerLabel')}
                       allow={VIDEO_IFRAME_ALLOW}
                       allowFullScreen
+                      referrerPolicy="strict-origin-when-cross-origin"
                       className="aspect-video w-full border-0"
                     />
                   </div>

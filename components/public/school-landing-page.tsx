@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { ArrowRight, BookOpen, CheckCircle2, GraduationCap } from "lucide-react"
 import { type Tenant } from "@/lib/supabase/tenant"
 import { getTranslations } from "next-intl/server"
+import { LeadEnquiryForm } from "@/components/public/lead-enquiry-form"
 
 interface Product {
   product_id: string
@@ -257,6 +258,16 @@ export async function SchoolLandingPage({ tenant, products, courses = [] }: Prop
               ))}
             </div>
           )}
+        </div>
+      </section>
+
+      {/* ── Student Enquiry / Counselling Form ───────────────── */}
+      <section className="py-8 lg:py-12" aria-label="Course enquiry">
+        <div className="container mx-auto max-w-4xl px-4 md:px-6">
+          <LeadEnquiryForm
+            schoolName={tenant.name}
+            courses={courses.map((c) => ({ courseId: c.course_id, title: c.title }))}
+          />
         </div>
       </section>
 

@@ -116,6 +116,7 @@ export function VideoBlockEditor({ block, onChange }: VideoBlockEditorProps) {
             className="h-full w-full"
             allowFullScreen
             allow={VIDEO_IFRAME_ALLOW}
+            referrerPolicy="strict-origin-when-cross-origin"
             title={t('video.previewTitle')}
           />
         </div>

@@ -40,6 +40,11 @@ export interface PlatformAccountFieldSpec {
  * mirrors the `platform_bank_accounts_kind_required` CHECK.
  */
 export const PLATFORM_KIND_FIELDS: Record<PlatformAccountKind, PlatformAccountFieldSpec[]> = {
+  upi: [
+    { key: 'accountNumber', required: true },
+    { key: 'accountHolder', required: false },
+    { key: 'extraInstructions', required: false },
+  ],
   bank: [
     { key: 'bankName', required: true },
     { key: 'accountHolder', required: true },

@@ -588,6 +588,7 @@ export function MeetingsWorkspace({
                         {m.durationMinutes} min
                       </span>
                       <span>Host: {m.hostName}</span>
+                      <span>Attended: {m.attendanceCount}</span>
                     </div>
 
                     {m.description && (

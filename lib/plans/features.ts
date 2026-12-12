@@ -89,10 +89,10 @@ export const PLAN_FEATURE_KEYS = Object.keys(PLAN_FEATURE_LABELS)
  */
 export const PLAN_PRICES: Record<string, number> = {
   free: 0,
-  starter: 9,
-  pro: 29,
-  business: 79,
-  enterprise: 199,
+  starter: 799,
+  pro: 2499,
+  business: 6499,
+  enterprise: 16999,
 }
 
 /**

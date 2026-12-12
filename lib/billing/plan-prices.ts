@@ -88,6 +88,7 @@ export const PLATFORM_BILLING_UI_PROVIDERS: readonly PlanPriceProvider[] = [
 
 /** Values of the `currency_type` Postgres enum, which `currency` is typed as. */
 export const PLAN_PRICE_CURRENCIES = [
+  'inr',
   'usd',
   'eur',
   'mxn',

@@ -67,7 +67,7 @@ export default async function PricingPage({
     // Fetch plans from database - filtered by tenant
     const { data: plans, error } = await supabase
         .from('plans')
-        .select('plan_id, plan_name, price, duration_in_days, description, features, payment_provider')
+        .select('plan_id, plan_name, price, currency, duration_in_days, description, features, payment_provider')
         .eq('tenant_id', tenantId)
         .order('price', { ascending: true });
 

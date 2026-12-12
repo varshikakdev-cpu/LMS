@@ -19,6 +19,7 @@ interface UpgradeNudgeProps {
   className?: string
   compact?: boolean
   hint?: UpgradeNudgeHint
+  isStudent?: boolean
 }
 
 function titleCase(slug: string) {
@@ -32,13 +33,18 @@ function titleCase(slug: string) {
  * `featureGate.*` in messages/*.json (issue #662 — it used to be hardcoded
  * English).
  */
-export function UpgradeNudge({ feature, currentPlan, className, compact, hint }: UpgradeNudgeProps) {
+export function UpgradeNudge({ feature, currentPlan, className, compact, hint, isStudent }: UpgradeNudgeProps) {
   const t = useTranslations('featureGate')
   const requiredPlan = FEATURE_REQUIRED_PLAN[feature] || 'starter'
   const featureName = t.has(`features.${feature}`)
     ? t(`features.${feature}`)
     : PLAN_FEATURE_LABELS[feature] || feature
-  const price = PLAN_PRICES[requiredPlan] ?? 9
+  const price = PLAN_PRICES[requiredPlan] ?? 799
+  const formattedPrice = new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(price)
   const planLabel = titleCase(requiredPlan)
 
   if (compact) {
@@ -49,13 +55,21 @@ export function UpgradeNudge({ feature, currentPlan, className, compact, hint }:
         data-feature={feature}
       >
         <IconLock className="h-4 w-4 shrink-0" aria-hidden />
-        <span>{t('upgradeToUnlock', { plan: planLabel, feature: featureName })}</span>
-        {hint && <span className="text-xs">{t(hint)}</span>}
-        <Link href="/dashboard/admin/billing/upgrade">
-          <Button variant="link" size="sm" className="h-auto p-0">
-            {t('upgrade', { plan: planLabel })}
-          </Button>
-        </Link>
+        <span>
+          {isStudent
+            ? t.has('studentLocked')
+              ? t('studentLocked')
+              : 'This feature is not enabled for your organization yet. Contact your organization administrator.'
+            : t('upgradeToUnlock', { plan: planLabel, feature: featureName })}
+        </span>
+        {!isStudent && hint && <span className="text-xs">{t(hint)}</span>}
+        {!isStudent && (
+          <Link href="/dashboard/admin/billing/upgrade">
+            <Button variant="link" size="sm" className="h-auto p-0">
+              {t('upgrade', { plan: planLabel })}
+            </Button>
+          </Link>
+        )}
       </div>
     )
   }
@@ -68,16 +82,28 @@ export function UpgradeNudge({ feature, currentPlan, className, compact, hint }:
         </div>
         <div className="max-w-md text-center">
           <h3 className="font-semibold">{featureName}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t('locked', { plan: planLabel })}
-            {currentPlan && currentPlan !== requiredPlan && ` (${t('youAreOn', { plan: currentPlan })})`}
-          </p>
-          {hint && <p className="mt-2 text-sm text-muted-foreground">{t(hint)}</p>}
-          <p className="mt-1 text-xs text-muted-foreground">{t('startingAt', { price })}</p>
+          {isStudent ? (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t.has('studentLocked')
+                ? t('studentLocked')
+                : 'This feature is not enabled for your organization yet. Contact your organization administrator.'}
+            </p>
+          ) : (
+            <>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t('locked', { plan: planLabel })}
+                {currentPlan && currentPlan !== requiredPlan && ` (${t('youAreOn', { plan: currentPlan })})`}
+              </p>
+              {hint && <p className="mt-2 text-sm text-muted-foreground">{t(hint)}</p>}
+              <p className="mt-1 text-xs text-muted-foreground">{t('startingAt', { price: formattedPrice })}</p>
+            </>
+          )}
         </div>
-        <Link href="/dashboard/admin/billing/upgrade">
-          <Button>{t('upgrade', { plan: planLabel })}</Button>
-        </Link>
+        {!isStudent && (
+          <Link href="/dashboard/admin/billing/upgrade">
+            <Button>{t('upgrade', { plan: planLabel })}</Button>
+          </Link>
+        )}
       </CardContent>
     </Card>
   )

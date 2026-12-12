@@ -256,7 +256,7 @@ export default async function StudentDashboard() {
                   <p className="text-muted-foreground mb-6 max-w-sm mx-auto text-sm">
                     {t('startJourneyDesc')}
                   </p>
-                  <Link href="/pricing">
+                  <Link href="/dashboard/student/browse">
                     <Button>{tCommon('browseCourses')}</Button>
                   </Link>
                 </div>

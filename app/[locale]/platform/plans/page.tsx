@@ -112,13 +112,13 @@ export default async function PlatformPlansPage() {
                 <div className="rounded-lg bg-muted/40 p-3">
                   <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Monthly</p>
                   <p className="mt-1 text-lg font-bold tabular-nums">
-                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(plan.price_monthly)}
+                    {new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(plan.price_monthly)}
                   </p>
                 </div>
                 <div className="rounded-lg bg-muted/40 p-3">
                   <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Yearly</p>
                   <p className="mt-1 text-lg font-bold tabular-nums">
-                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(plan.price_yearly)}
+                    {new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(plan.price_yearly)}
                   </p>
                 </div>
                 <div className="rounded-lg bg-muted/40 p-3">

@@ -22,8 +22,9 @@ const FIELD_STYLE: Record<DetailField, { copy: boolean; mono: boolean }> = {
   document: { copy: true, mono: true },
 }
 
-/** `accountNumber` holds the Binance Pay ID and the Pago Móvil phone; say so. */
+/** `accountNumber` holds the UPI ID, Binance Pay ID, and Pago Móvil phone; say so. */
 function labelKey(kind: PlatformAccountKind, key: DetailField): string {
+  if (key === 'accountNumber' && kind === 'upi') return 'upiId'
   if (key === 'accountNumber' && kind === 'binance') return 'payId'
   if (key === 'accountNumber' && kind === 'pago_movil') return 'phone'
   return key

@@ -75,6 +75,14 @@ export function CreateSchoolFlow({ user, plan, interval, initialCountry = null }
       .replace(/^-|-$/g, '')
   }
 
+  const sanitizeSlugInput = (value: string) => {
+    return value
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+/, '')
+      .replace(/-{2,}/g, '-')
+  }
+
   const handleNameChange = (value: string) => {
     setSchoolName(value)
     if (!slug || slug === generateSlug(schoolName)) {
@@ -513,7 +521,8 @@ export function CreateSchoolFlow({ user, plan, interval, initialCountry = null }
                     id="school-slug"
                     data-testid="create-school-slug"
                     value={slug}
-                    onChange={(e) => setSlug(generateSlug(e.target.value))}
+                    onChange={(e) => setSlug(sanitizeSlugInput(e.target.value))}
+                    onBlur={() => setSlug((prev) => prev.replace(/-+$/, ''))}
                     placeholder={t('schoolUrlPlaceholder')}
                     className="rounded-r-none"
                     required

@@ -29,6 +29,7 @@ export interface OnlineMeetingView {
   roomCode: string
   status: MeetingStatus
   adminNotes: string | null
+  attendanceCount: number
   createdAt: string
 }
 
@@ -107,6 +108,23 @@ async function hydrateMeetings(
     (profiles ?? []).map((p) => [p.id, p.full_name || 'Member'])
   )
 
+  const attendanceByMeeting = new Map<string, number>()
+  const meetingIds = rows.map((r) => r.id)
+  if (meetingIds.length > 0) {
+    try {
+      const { data: attRows } = await supabase
+        .from('meeting_attendance')
+        .select('meeting_id')
+        .in('meeting_id', meetingIds)
+        .limit(5000)
+      for (const a of attRows ?? []) {
+        attendanceByMeeting.set(a.meeting_id, (attendanceByMeeting.get(a.meeting_id) ?? 0) + 1)
+      }
+    } catch {
+      // Ignore if attendance table is unavailable
+    }
+  }
+
   return rows.map((r) => {
     const courseRel = Array.isArray(r.courses) ? r.courses[0] : r.courses
     return {
@@ -127,6 +145,7 @@ async function hydrateMeetings(
       roomCode: r.room_code,
       status: r.status as MeetingStatus,
       adminNotes: r.admin_notes,
+      attendanceCount: attendanceByMeeting.get(r.id) ?? 0,
       createdAt: r.created_at,
     }
   })
@@ -640,6 +659,23 @@ export async function getMeetingRoomAccess(meetingId: string): Promise<{
   }
 
   if (!allowed) return { meeting: null, participantName, isModerator: false, backHref }
+
+  // Record attendance silently (idempotent per user + meeting)
+  try {
+    await supabase
+      .from('meeting_attendance')
+      .upsert(
+        {
+          tenant_id: tenantId,
+          meeting_id: row.id,
+          user_id: userId,
+          joined_at: new Date().toISOString(),
+        },
+        { onConflict: 'meeting_id,user_id' },
+      )
+  } catch {
+    // Do not block meeting entry if attendance table is not migrated yet
+  }
 
   const [hydrated] = await hydrateMeetings(supabase, [row])
   return { meeting: hydrated ?? null, participantName, isModerator, backHref }

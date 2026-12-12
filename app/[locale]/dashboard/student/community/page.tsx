@@ -44,7 +44,7 @@ export default async function StudentCommunityPage({ searchParams }: PageProps) 
     return (
       <PageShell variant="reading">
         <PageHeader title={t('title')} description={t('schoolFeedDescription')} />
-        <UpgradeNudge feature="community" currentPlan={planFeatures?.plan} />
+        <UpgradeNudge feature="community" currentPlan={planFeatures?.plan} isStudent={role === 'student'} />
       </PageShell>
     )
   }

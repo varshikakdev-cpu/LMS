@@ -298,7 +298,7 @@ export default async function CreatorsPage() {
                         <div className="bg-card border border-border p-8 rounded-3xl flex flex-col">
                             <h3 className="text-lg font-bold text-foreground mb-2">{t('pricing.free.name')}</h3>
                             <div className="mb-6">
-                                <span className="text-4xl font-bold text-foreground">$0</span>
+                                <span className="text-4xl font-bold text-foreground">₹0</span>
                                 <span className="text-muted-foreground text-sm">/{t('pricing.mo')}</span>
                             </div>
                             <ul className="space-y-3 mb-8 flex-1">
@@ -330,7 +330,7 @@ export default async function CreatorsPage() {
                         <div className="bg-card border border-border p-8 rounded-3xl flex flex-col">
                             <h3 className="text-lg font-bold text-foreground mb-2">{t('pricing.creator.name')}</h3>
                             <div className="mb-6">
-                                <span className="text-4xl font-bold text-foreground">$9</span>
+                                <span className="text-4xl font-bold text-foreground">₹799</span>
                                 <span className="text-muted-foreground text-sm">/{t('pricing.mo')}</span>
                             </div>
                             <ul className="space-y-3 mb-8 flex-1">
@@ -369,7 +369,7 @@ export default async function CreatorsPage() {
                             </Badge>
                             <h3 className="text-lg font-bold text-foreground mb-2">{t('pricing.pro.name')}</h3>
                             <div className="mb-6">
-                                <span className="text-4xl font-bold text-foreground">$29</span>
+                                <span className="text-4xl font-bold text-foreground">₹2,499</span>
                                 <span className="text-muted-foreground text-sm">/{t('pricing.mo')}</span>
                             </div>
                             <ul className="space-y-3 mb-8 flex-1">
@@ -409,7 +409,7 @@ export default async function CreatorsPage() {
                         <div className="bg-card border border-border p-8 rounded-3xl flex flex-col">
                             <h3 className="text-lg font-bold text-foreground mb-2">{t('pricing.business.name')}</h3>
                             <div className="mb-6">
-                                <span className="text-4xl font-bold text-foreground">$79</span>
+                                <span className="text-4xl font-bold text-foreground">₹6,499</span>
                                 <span className="text-muted-foreground text-sm">/{t('pricing.mo')}</span>
                             </div>
                             <ul className="space-y-3 mb-8 flex-1">

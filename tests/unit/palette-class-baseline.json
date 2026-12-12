@@ -3,13 +3,21 @@
     0,
     1
   ],
+  "app/[locale]/dashboard/admin/marketing/marketing-client.tsx": [
+    7,
+    0
+  ],
+  "app/[locale]/dashboard/admin/support/support-client.tsx": [
+    18,
+    0
+  ],
   "app/[locale]/dashboard/student/courses/[courseId]/exams/[examId]/exam-taker.tsx": [
     0,
     4
   ],
   "app/[locale]/dashboard/student/courses/[courseId]/lessons/[lessonId]/lesson-content.tsx": [
     0,
-    3
+    4
   ],
   "app/[locale]/verify/[code]/page.tsx": [
     6,
@@ -129,7 +137,11 @@
   ],
   "components/lesson/secure-video-player.tsx": [
     2,
-    15
+    16
+  ],
+  "components/lesson/video.tsx": [
+    0,
+    1
   ],
   "components/login-form.tsx": [
     1,
@@ -171,6 +183,14 @@
     4,
     2
   ],
+  "components/meetings/meeting-room-client.tsx": [
+    8,
+    2
+  ],
+  "components/meetings/meetings-workspace.tsx": [
+    14,
+    0
+  ],
   "components/niko-table/components/data-table-clear-filter.tsx": [
     1,
     0
@@ -190,6 +210,10 @@
   "components/public/course-trailer.tsx": [
     0,
     3
+  ],
+  "components/public/footer.tsx": [
+    4,
+    2
   ],
   "components/public/school-landing-page.tsx": [
     0,
@@ -219,6 +243,10 @@
     1,
     0
   ],
+  "components/student/lesson-notes-popup.tsx": [
+    3,
+    0
+  ],
   "components/student/lesson-resources.tsx": [
     4,
     0
@@ -231,6 +259,18 @@
     8,
     2
   ],
+  "components/teacher/block-editor/editors/video-block.tsx": [
+    0,
+    1
+  ],
+  "components/teacher/certificate-preview.tsx": [
+    1,
+    1
+  ],
+  "components/teacher/certificate-template-form/design-section.tsx": [
+    2,
+    1
+  ],
   "components/teacher/certificate-template-form/issuer-section.tsx": [
     0,
     1
@@ -239,9 +279,17 @@
     0,
     1
   ],
+  "components/teacher/course-form.tsx": [
+    0,
+    2
+  ],
   "components/teacher/curriculum-builder/curriculum-builder.tsx": [
     3,
     0
+  ],
+  "components/teacher/lesson-editor/lesson-details-step.tsx": [
+    0,
+    1
   ],
   "components/teacher/lesson-editor/markdown-field.tsx": [
     0,

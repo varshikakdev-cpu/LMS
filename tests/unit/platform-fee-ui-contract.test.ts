@@ -36,7 +36,7 @@ function get(obj: unknown, path: string): unknown {
 describe('platform fee UI contracts', () => {
   it('mounts the fee banner in the dashboard shell for admins only', () => {
     const src = read(FILES.layout)
-    expect(src).toMatch(/role === 'admin' && <FeeStandingBanner \/>/)
+    expect(src).toMatch(/role === 'admin' && \(\s*(?:<Suspense[^>]*>\s*)?<FeeStandingBanner \/>/)
     expect(src.match(/<FeeStandingBanner/g)).toHaveLength(1)
   })
 

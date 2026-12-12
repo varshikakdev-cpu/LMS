@@ -77,7 +77,8 @@ export function ManualPaymentAccountsList({
   if (visible.length === 0) return null
 
   const label = (account: ManualPaymentAccount, key: ManualPaymentFieldKey) => {
-    // Two presets reuse a generic column for something more specific.
+    // Presets reuse a generic column for something more specific.
+    if (account.kind === 'upi' && key === 'identifier') return t('fields.upiId')
     if (account.kind === 'binance' && key === 'identifier') return t('fields.binancePayId')
     if (account.kind === 'pago_movil' && key === 'identifier') return t('fields.phone')
     return t(`fields.${key}`)
@@ -92,7 +93,17 @@ export function ManualPaymentAccountsList({
           const rows = keys.filter((key) => account[key])
           return (
             <li key={account.id} className="rounded-lg border border-border bg-muted/30 p-4">
-              <p className="text-sm font-medium">{account.method}</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-medium">{account.method}</p>
+                {account.kind === 'upi' && account.identifier && (
+                  <a
+                    href={`upi://pay?pa=${encodeURIComponent(account.identifier)}&pn=${encodeURIComponent(account.holder || account.method)}&cu=INR`}
+                    className="text-xs font-medium text-primary underline underline-offset-2"
+                  >
+                    {t('openUpiApp')}
+                  </a>
+                )}
+              </div>
               {rows.length > 0 && (
                 <dl className="mt-2 space-y-1.5 text-sm">
                   {rows.map((key) => {

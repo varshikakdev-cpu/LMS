@@ -88,6 +88,13 @@ export function PlanComparisonTable({
 }: PlanComparisonTableProps) {
   const t = useTranslations('dashboard.admin.billing.planComparison')
   const locale = useLocale()
+  const formatInr = (amount: number) =>
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0,
+    }).format(amount)
+
   // Locale-less `toLocaleString()` formatted on the server in one locale and in
   // the browser in another, which is a hydration mismatch (#726).
   const formatLimit = (value: number) =>
@@ -183,17 +190,17 @@ export function PlanComparisonTable({
                 <div>
                   {plan.slug === 'free' ? (
                     <div className="flex items-baseline gap-1">
-                      <span className="text-4xl font-semibold tracking-tight">$0</span>
+                      <span className="text-4xl font-semibold tracking-tight">{formatInr(0)}</span>
                       <span className="text-sm text-muted-foreground">{t('forever')}</span>
                     </div>
                   ) : (
                     <>
                       <div className="flex items-baseline gap-1">
-                        <span className="text-4xl font-semibold tracking-tight">${monthlyEquivalent}</span>
+                        <span className="text-4xl font-semibold tracking-tight">{formatInr(monthlyEquivalent)}</span>
                         <span className="text-sm text-muted-foreground">{t('perMonth')}</span>
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {yearly ? t('billedYearly', { price }) : t('billedMonthly')}
+                        {yearly ? t('billedYearly', { price: formatInr(price) }) : t('billedMonthly')}
                       </p>
                     </>
                   )}

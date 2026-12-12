@@ -31,7 +31,7 @@ import type { PageData, RefIdSets } from '@lms/core'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AdminClient = any
 
-export type PageLocale = 'en' | 'es'
+export type PageLocale = 'en' | 'es' | 'ta'
 
 /** Columns read for the school profile. Exported so tests can pin them. */
 export const TENANT_PROFILE_COLUMNS = 'id, name, logo_url'

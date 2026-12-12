@@ -11,6 +11,7 @@ export interface PostLoginDestination {
   schoolSlug?: string
   isPlatformRoot?: boolean
   handoffToken?: string
+  suspendedOrg?: string
 }
 
 /**
@@ -129,21 +130,30 @@ export async function resolvePostLoginDestination(
   const adminClient = createAdminClient()
   const { data: memberships } = await adminClient
     .from('tenant_users')
-    .select('tenant_id, role, tenants(slug)')
+    .select('tenant_id, role, tenants(slug, name, status)')
     .eq('user_id', user.id)
     .eq('status', 'active')
 
   const rows = (memberships ?? []).map((m) => {
-    const tenantRow = Array.isArray(m.tenants) ? m.tenants[0] : m.tenants
+    const tenantRow = (Array.isArray(m.tenants) ? m.tenants[0] : m.tenants) as {
+      slug?: string | null
+      name?: string | null
+      status?: string | null
+    } | null
     return {
       tenantId: m.tenant_id,
       role: m.role,
       slug: tenantRow?.slug ?? null,
+      name: tenantRow?.name ?? null,
+      tenantStatus: tenantRow?.status ?? 'active',
     }
   })
 
   if (!isDefaultTenant) {
     const match = rows.find((r) => r.tenantId === currentTenantId)
+    if (match && match.tenantStatus === 'suspended') {
+      return { path: '/auth/login', suspendedOrg: match.name || match.slug || 'this organization' }
+    }
     return { path: `/dashboard/${match?.role || fallbackRole}` }
   }
 
@@ -152,8 +162,18 @@ export async function resolvePostLoginDestination(
     .filter((r) => r.tenantId !== DEFAULT_TENANT_ID && r.slug)
     .sort((a, b) => (ROLE_PRIORITY[b.role] ?? 0) - (ROLE_PRIORITY[a.role] ?? 0))
 
-  const elevatedSchool = schoolRows.find((r) => r.role === 'admin' || r.role === 'teacher')
-  const targetSchool = elevatedSchool ?? (!defaultRow ? schoolRows[0] : undefined)
+  const activeSchoolRows = schoolRows.filter((r) => r.tenantStatus === 'active')
+  const suspendedSchool = schoolRows.find((r) => r.tenantStatus === 'suspended')
+
+  const elevatedSchool = activeSchoolRows.find((r) => r.role === 'admin' || r.role === 'teacher')
+  const targetSchool = elevatedSchool ?? (!defaultRow ? activeSchoolRows[0] : undefined)
+
+  if (!targetSchool && suspendedSchool && !defaultRow) {
+    return {
+      path: '/auth/login',
+      suspendedOrg: suspendedSchool.name || suspendedSchool.slug || 'this organization',
+    }
+  }
 
   if (targetSchool?.slug) {
     const handoffToken = (await createLocalSubdomainHandoffToken()) ?? undefined

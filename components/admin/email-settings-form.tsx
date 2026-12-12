@@ -17,6 +17,7 @@ interface EmailSettingsFormProps {
 export default function EmailSettingsForm({ settings }: EmailSettingsFormProps) {
   const t = useTranslations('dashboard.admin.settings.form')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isSendingTest, setIsSendingTest] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
   // Extract current values
@@ -59,6 +60,24 @@ export default function EmailSettingsForm({ settings }: EmailSettingsFormProps) 
     }
   }
 
+  async function handleSendTest() {
+    if (isSendingTest) return
+    setIsSendingTest(true)
+    try {
+      const res = await fetch('/api/admin/email/test', { method: 'POST' })
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; to?: string; error?: string }
+      if (!res.ok || !data.ok) {
+        toast.error(data.error || 'Could not send test email')
+      } else {
+        toast.success(`Test email sent to ${data.to}`)
+      }
+    } catch {
+      toast.error('Failed to send test email')
+    } finally {
+      setIsSendingTest(false)
+    }
+  }
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Email Notifications Toggle */}
@@ -76,9 +95,12 @@ export default function EmailSettingsForm({ settings }: EmailSettingsFormProps) 
         />
       </div>
 
-      {/* SMTP Settings */}
-      <div className="space-y-4 rounded-lg border p-4">
-        <h3 className="font-semibold">{t('email.smtpConfig')}</h3>
+      {/* Advanced Custom SMTP (Reserved for future per-tenant SMTP) */}
+      <details className="rounded-lg border p-4">
+        <summary className="cursor-pointer font-semibold text-sm">
+          {t('email.smtpConfig')} <span className="ml-1.5 text-xs font-normal text-muted-foreground">(Optional — outgoing emails currently use Platform Mailer)</span>
+        </summary>
+        <div className="mt-4 space-y-4">
 
         {/* SMTP Host */}
         <div className="space-y-2">
@@ -155,46 +177,49 @@ export default function EmailSettingsForm({ settings }: EmailSettingsFormProps) 
             {t('email.smtpPasswordHint')}
           </p>
         </div>
-      </div>
 
-      {/* Sender Settings */}
-      <div className="space-y-4 rounded-lg border p-4">
-        <h3 className="font-semibold">{t('email.senderInfo')}</h3>
+        {/* Sender Settings */}
+        <div className="space-y-4 border-t pt-4">
+          <h4 className="font-semibold text-sm">{t('email.senderInfo')}</h4>
 
-        {/* From Email */}
-        <div className="space-y-2">
-          <Label htmlFor="smtp_from_email">{t('email.fromEmail')}</Label>
-          <Input
-            id="smtp_from_email"
-            name="smtp_from_email"
-            type="email"
-            defaultValue={smtpFromEmail}
-            placeholder="noreply@example.com"
-            required
-          />
-          <p className="text-sm text-muted-foreground">
-            {t('email.fromEmailHint')}
-          </p>
+          {/* From Email */}
+          <div className="space-y-2">
+            <Label htmlFor="smtp_from_email">{t('email.fromEmail')}</Label>
+            <Input
+              id="smtp_from_email"
+              name="smtp_from_email"
+              type="email"
+              defaultValue={smtpFromEmail}
+              placeholder="noreply@example.com"
+            />
+            <p className="text-sm text-muted-foreground">
+              {t('email.fromEmailHint')}
+            </p>
+          </div>
+
+          {/* From Name */}
+          <div className="space-y-2">
+            <Label htmlFor="smtp_from_name">{t('email.fromName')}</Label>
+            <Input
+              id="smtp_from_name"
+              name="smtp_from_name"
+              defaultValue={smtpFromName}
+              placeholder="LMS Platform"
+            />
+            <p className="text-sm text-muted-foreground">
+              {t('email.fromNameHint')}
+            </p>
+          </div>
         </div>
-
-        {/* From Name */}
-        <div className="space-y-2">
-          <Label htmlFor="smtp_from_name">{t('email.fromName')}</Label>
-          <Input
-            id="smtp_from_name"
-            name="smtp_from_name"
-            defaultValue={smtpFromName}
-            placeholder="LMS Platform"
-            required
-          />
-          <p className="text-sm text-muted-foreground">
-            {t('email.fromNameHint')}
-          </p>
         </div>
-      </div>
+      </details>
 
       {/* Submit Button */}
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <Button type="button" variant="outline" onClick={handleSendTest} disabled={isSendingTest}>
+          {isSendingTest && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {isSendingTest ? 'Sending test...' : 'Send Test Email'}
+        </Button>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {isSubmitting ? t('saving') : t('saveChanges')}

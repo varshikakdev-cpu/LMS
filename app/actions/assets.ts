@@ -218,10 +218,13 @@ export async function listTenantAssets(opts: {
       for (const p of profiles ?? []) names.set(p.id, p.full_name || p.username || '')
     }
 
+    const { hasLocalFile, getLocalPublicUrl } = await import('@/lib/storage/local-storage')
     const assets = rows.map(({ row: r, usages }): TenantAsset => ({
       assetId: r.asset_id,
       name: r.name,
-      url: admin.storage.from(r.bucket).getPublicUrl(r.path).data.publicUrl,
+      url: hasLocalFile(r.bucket, r.path)
+        ? getLocalPublicUrl(r.bucket, r.path)
+        : admin.storage.from(r.bucket).getPublicUrl(r.path).data.publicUrl,
       bucket: r.bucket,
       path: r.path,
       mimeType: r.mime_type,
@@ -264,8 +267,12 @@ export async function deleteTenantAsset(assetId: string): Promise<Result<object>
     if (!asset.path.startsWith(`${tenantId}/`)) return { success: false, error: 'Access denied' }
 
     const admin = createAdminClient()
-    const { error } = await admin.storage.from(asset.bucket).remove([asset.path])
-    if (error) throw error
+    const { deleteLocalFile } = await import('@/lib/storage/local-storage')
+    const deletedLocal = await deleteLocalFile(asset.bucket, asset.path)
+    if (!deletedLocal) {
+      const { error } = await admin.storage.from(asset.bucket).remove([asset.path])
+      if (error) throw error
+    }
     await admin.from('tenant_assets').delete().eq('asset_id', assetId).eq('tenant_id', tenantId)
     return { success: true }
   } catch (err) {

@@ -92,7 +92,7 @@ export async function PlatformLanding() {
           <div className="relative -mt-7 ml-9 flex flex-wrap gap-4">
             <div className="min-w-[180px] flex-1 rounded-[20px] bg-foreground px-5 py-[18px] text-background">
               <div className="text-[13px] opacity-70">{t("mock.paid")}</div>
-              <div className={cn(display.className, "mt-0.5 text-3xl font-bold")}>$29.00</div>
+              <div className={cn(display.className, "mt-0.5 text-3xl font-bold")}>₹2,499</div>
               <div className="mt-0.5 text-[13px] opacity-70">{t("mock.paidVia")}</div>
             </div>
             <div className="min-w-[180px] flex-1 rounded-[20px] px-5 py-[18px] bg-[var(--sun)] text-[var(--sun-ink)]">

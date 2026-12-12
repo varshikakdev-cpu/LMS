@@ -14,7 +14,7 @@ export function GET(request: NextRequest) {
   const proto = request.headers.get('x-forwarded-proto') ?? (isLocal ? 'http' : 'https')
   const baseUrl = `${proto}://${host}`
 
-  // Wildcard variants cover the /en/ and /es/ locale prefixes.
+  // Wildcard variants cover the /en/, /es/, and /ta/ locale prefixes.
   const disallowed = ['/dashboard', '/platform', '/onboarding', '/oauth', '/auth', '/checkout', '/api']
   const rules = disallowed
     .flatMap((path) => [`Disallow: ${path}/`, `Disallow: /*${path}/`])

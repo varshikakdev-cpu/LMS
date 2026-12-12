@@ -18,6 +18,7 @@ export function Embed({ url, title, caption, className }: EmbedProps) {
           src={url}
           className="h-full w-full"
           sandbox="allow-scripts allow-same-origin"
+          referrerPolicy="strict-origin-when-cross-origin"
           title={title || 'Embedded content'}
         />
       </div>

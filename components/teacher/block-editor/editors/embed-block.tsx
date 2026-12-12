@@ -42,6 +42,7 @@ export function EmbedBlockEditor({ block, onChange }: EmbedBlockEditorProps) {
             src={block.url}
             className="h-full w-full"
             sandbox="allow-scripts allow-same-origin"
+            referrerPolicy="strict-origin-when-cross-origin"
             title={block.title || t('embed.previewTitle')}
           />
         </div>

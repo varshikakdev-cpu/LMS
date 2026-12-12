@@ -17,7 +17,15 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
-import { Eye, EyeOff, Shield } from 'lucide-react'
+import { AlertTriangle, Eye, EyeOff, Mail, Shield } from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import {
   InputGroup,
   InputGroupInput,
@@ -32,9 +40,10 @@ import { toAuthFailureCode } from '@/lib/analytics/auth-failure-codes'
 
 interface LoginFormProps extends React.ComponentPropsWithoutRef<'div'> {
   tenantId?: string
+  supportEmail?: string
 }
 
-export function LoginForm({ className, tenantId, ...props }: LoginFormProps) {
+export function LoginForm({ className, tenantId, supportEmail = 'littlemelody0000@gmail.com', ...props }: LoginFormProps) {
   const locale = useLocale()
   const t = useTranslations('auth.login')
   const [email, setEmail] = useState('')
@@ -49,6 +58,11 @@ export function LoginForm({ className, tenantId, ...props }: LoginFormProps) {
   const searchParams = useSearchParams()
   const requestedNext = searchParams.get('next') ?? searchParams.get('redirectTo')
   const nextPath = getSafeNextPath(requestedNext, '')
+  const initialSuspended = searchParams.get('suspended') === '1'
+  const initialSuspendedOrg = searchParams.get('org') || ''
+  const [suspendedOrgModal, setSuspendedOrgModal] = useState<string | null>(
+    initialSuspended ? (initialSuspendedOrg || 'your organization') : null
+  )
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -110,6 +124,11 @@ export function LoginForm({ className, tenantId, ...props }: LoginFormProps) {
         router.push(nextPath)
       } else {
         const dest = await resolvePostLoginDestination(tenantId, userRole)
+        if (dest.suspendedOrg) {
+          await supabase.auth.signOut({ scope: 'local' })
+          setSuspendedOrgModal(dest.suspendedOrg)
+          return
+        }
         const { protocol, hostname, port } = window.location
         const portSuffix = port ? `:${port}` : ''
         const platformDomain = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN
@@ -363,6 +382,35 @@ export function LoginForm({ className, tenantId, ...props }: LoginFormProps) {
           </form>
         </CardContent>
       </Card>
+
+      <Dialog open={suspendedOrgModal !== null} onOpenChange={(open) => !open && setSuspendedOrgModal(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <AlertTriangle className="h-6 w-6" />
+            </div>
+            <DialogTitle className="text-center">Organization Suspended</DialogTitle>
+            <DialogDescription className="text-center">
+              <strong>{suspendedOrgModal}</strong> has been suspended by <strong>LMS Platform</strong>. Access to this organization is currently paused.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-lg border bg-muted/40 p-4 text-center text-sm">
+            <p className="text-muted-foreground">For further assistance or reactivation, please contact us:</p>
+            <a
+              href={`mailto:${supportEmail}?subject=${encodeURIComponent(`Suspended Organization Inquiry: ${suspendedOrgModal || ''}`)}`}
+              className="mt-2 inline-flex items-center gap-2 font-semibold text-primary underline underline-offset-4"
+            >
+              <Mail className="h-4 w-4" />
+              {supportEmail}
+            </a>
+          </div>
+          <DialogFooter className="sm:justify-center">
+            <Button type="button" onClick={() => setSuspendedOrgModal(null)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

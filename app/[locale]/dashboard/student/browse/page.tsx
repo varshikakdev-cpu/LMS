@@ -39,8 +39,15 @@ export default async function BrowseCoursesPage({
     redirect('/auth/login')
   }
 
-  // Parallelize 4 independent queries — shared query logic from @lms/core
-  const [{ data: subscriptions }, { data: categories }, { data: courses }, accessibleCourseIds] = await Promise.all([
+  // Parallelize independent queries — shared query logic from @lms/core
+  const [
+    { data: subscriptions },
+    { data: categories },
+    { data: courses },
+    accessibleCourseIds,
+    { data: productCourseLinks },
+    { data: planCourseLinks },
+  ] = await Promise.all([
     getActiveSubscriptions(supabase, userId, tenantId),
     getCourseCategories(supabase, tenantId),
     getPublishedCourses(supabase, tenantId, {
@@ -49,7 +56,31 @@ export default async function BrowseCoursesPage({
     }),
     // "Already enrolled" set — entitlements model (any active access source).
     fetchAccessibleCourseIds(supabase, userId),
+    supabase
+      .from('product_courses')
+      .select('course_id, product:products(price)')
+      .eq('tenant_id', tenantId),
+    supabase
+      .from('plan_courses')
+      .select('course_id, plan:plans!inner(price, tenant_id, deleted_at)')
+      .eq('plan.tenant_id', tenantId)
+      .is('plan.deleted_at', null),
   ])
+
+  const paidCourseIds = new Set<number>()
+  for (const row of productCourseLinks ?? []) {
+    const product = row.product as unknown as { price: number | string } | null
+    if (product !== null && Number(product.price) !== 0) {
+      paidCourseIds.add(row.course_id)
+    }
+  }
+  for (const row of planCourseLinks ?? []) {
+    const plan = row.plan as unknown as { price: number | string } | null
+    if (plan !== null && Number(plan.price) > 0) {
+      paidCourseIds.add(row.course_id)
+    }
+  }
+  const hasPaidCourses = Boolean(courses?.some((c) => paidCourseIds.has(c.course_id)))
 
   const activeSubscription = subscriptions?.[0]
 
@@ -118,23 +149,25 @@ export default async function BrowseCoursesPage({
 
       {/* Subscription Status */}
       {!activeSubscription ? (
-        <Alert className="border-warning/20 bg-warning/10">
-          <IconAlertCircle className="h-4 w-4 text-warning" />
-          <AlertTitle className="text-warning font-semibold">
-            {t('noSubscriptionTitle')}
-          </AlertTitle>
-          <AlertDescription className="text-warning/90">
-            {t('noSubscriptionDesc')}
-            <div className="mt-4">
-              <Link href="/pricing">
-                <Button className="gap-2">
-                  <IconTrophy className="w-4 h-4" />
-                  {tCourses('viewPlans')}
-                </Button>
-              </Link>
-            </div>
-          </AlertDescription>
-        </Alert>
+        hasPaidCourses ? (
+          <Alert className="border-warning/20 bg-warning/10">
+            <IconAlertCircle className="h-4 w-4 text-warning" />
+            <AlertTitle className="text-warning font-semibold">
+              {t('noSubscriptionTitle')}
+            </AlertTitle>
+            <AlertDescription className="text-warning/90">
+              {t('noSubscriptionDesc')}
+              <div className="mt-4">
+                <Link href="/pricing">
+                  <Button className="gap-2">
+                    <IconTrophy className="w-4 h-4" />
+                    {tCourses('viewPlans')}
+                  </Button>
+                </Link>
+              </div>
+            </AlertDescription>
+          </Alert>
+        ) : null
       ) : (
         <Alert className="border-primary/20 bg-brand-tint">
           <IconSparkles className="h-4 w-4 text-brand-text" />
@@ -172,14 +205,17 @@ export default async function BrowseCoursesPage({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {courses.map((course) => {
               const isCoveredByPlan = allowedCourseIds === null || allowedCourseIds.has(course.course_id)
+              const isFreeCourse = !paidCourseIds.has(course.course_id)
 
               const enrollmentStatus = enrolledCourseIds.has(course.course_id)
                 ? { variant: 'enrolled' as const }
                 : activeSubscription && isCoveredByPlan
                   ? { variant: 'enrollable' as const, subscriptionId: activeSubscription.subscription_id }
-                  : activeSubscription && !isCoveredByPlan
-                    ? { variant: 'not-in-plan' as const }
-                    : { variant: 'no-subscription' as const }
+                  : isFreeCourse
+                    ? { variant: 'free' as const }
+                    : activeSubscription && !isCoveredByPlan
+                      ? { variant: 'not-in-plan' as const }
+                      : { variant: 'no-subscription' as const }
 
               return (
                 <BrowseCourseCard

@@ -35,7 +35,7 @@
       "description": "Set up your own online organization in minutes — courses, payments, and students in one place."
     },
     "joinSchool": {
-      "title": "Join a Organization",
+      "title": "Join an Organization",
       "description": "Join your organization and start learning."
     },
     "checkout": {
@@ -3941,7 +3941,7 @@
           "currentPlan": "Current plan",
           "forever": "forever",
           "perMonth": "/ month",
-          "billedYearly": "${price} billed yearly",
+          "billedYearly": "{price} billed yearly",
           "billedMonthly": "Billed monthly",
           "courses": "Courses",
           "students": "Students",
@@ -4984,6 +4984,20 @@
                 "saveNote": "The key is stored when you save here. Click Save Changes on the page to turn automatic checks on."
               },
               "kinds": {
+                "upi": {
+                  "name": "UPI",
+                  "description": "Receive instant INR payments via GPay, PhonePe, Paytm, or BHIM.",
+                  "fields": {
+                    "identifier": "UPI ID (VPA)",
+                    "holder": "Account holder",
+                    "note": "Extra instructions"
+                  },
+                  "placeholders": {
+                    "identifier": "yourname@okaxis",
+                    "holder": "Name on the bank account",
+                    "note": "Share your UPI transaction reference after paying"
+                  }
+                },
                 "zelle": {
                   "name": "Zelle",
                   "description": "Receive US dollars by email.",
@@ -7117,8 +7131,10 @@
           "document": "ID number",
           "note": "Instructions",
           "binancePayId": "Binance Pay ID",
+          "upiId": "UPI ID",
           "phone": "Phone"
         },
+        "openUpiApp": "Pay via UPI App",
         "copy": "Copy",
         "copied": "Copied",
         "copyLabel": "Copy {field}"
@@ -7286,6 +7302,7 @@
       "overview": "Overview",
       "schools": "Organizations",
       "marketplace": "Marketplace Moderation",
+      "support": "Support & Requests",
       "paymentRequests": "Payment requests",
       "billingHealth": "Billing health",
       "revenue": "Revenue",
@@ -7487,6 +7504,14 @@
         "document": "Required, up to 40 characters."
       },
       "kinds": {
+        "upi": {
+          "name": "UPI",
+          "description": "Receive instant INR payments via UPI ID (GPay, PhonePe, Paytm).",
+          "fields": {
+            "accountNumber": "UPI ID (VPA)",
+            "accountHolder": "Account holder"
+          }
+        },
         "bank": {
           "name": "Bank transfer",
           "description": "A bank account organizations wire money to."
@@ -7612,10 +7637,11 @@
   },
   "featureGate": {
     "locked": "This feature requires the {plan} plan or higher",
+    "studentLocked": "This feature is not enabled for your organization yet. Contact your organization administrator.",
     "upgrade": "Upgrade to {plan}",
     "upgradeToUnlock": "Upgrade to {plan} to unlock {feature}",
     "youAreOn": "you're on {plan}",
-    "startingAt": "Starting at ${price}/month",
+    "startingAt": "Starting at {price}/month",
     "analyticsBasic": "Revenue reporting, CSV export and per-course confusion hotspots are part of Advanced analytics.",
     "certificatesBasic": "Custom colours, logo, signature image and QR code are part of Custom certificates. Basic certificates use the platform design.",
     "features": {
@@ -7688,7 +7714,7 @@
     "createFirstDescription": "Start from a template or build from scratch. Create landing pages, about pages, FAQ pages, and more.",
     "featureGate": {
       "title": "Page Builder",
-      "description": "Create beautiful, customizable pages for your organization with our drag-and-drop builder. Available on Starter plan ($9/mo) and above.",
+      "description": "Create beautiful, customizable pages for your organization with our drag-and-drop builder. Available on Starter plan (₹799/mo) and above.",
       "upgrade": "Upgrade Plan"
     },
     "freeLimit": {
@@ -9673,21 +9699,21 @@
       "plans": {
         "free": {
           "name": "Free",
-          "price": "$0",
+          "price": "₹0",
           "f1": "5 courses",
           "f2": "50 students",
           "f3": "Manual payments"
         },
         "starter": {
           "name": "Starter",
-          "price": "$9",
+          "price": "₹799",
           "f1": "15 courses",
           "f2": "200 students",
-          "f3": "Card payments"
+          "f3": "Card & UPI payments"
         },
         "pro": {
           "name": "Pro",
-          "price": "$29",
+          "price": "₹2,499",
           "f1": "100 courses",
           "f2": "1,000 students",
           "f3": "2% transaction fee",
@@ -9695,7 +9721,7 @@
         },
         "business": {
           "name": "Business",
-          "price": "$79",
+          "price": "₹6,499",
           "f1": "Unlimited courses",
           "f2": "5,000 students",
           "f3": "0% transaction fee",
@@ -10661,6 +10687,7 @@
           "email": "Email",
           "document": "ID number",
           "payId": "Binance Pay ID",
+          "upiId": "UPI ID",
           "phone": "Phone number",
           "vesAmount": "Amount to send"
         },
@@ -10669,6 +10696,7 @@
         "copyManual": "Press Ctrl/Cmd+C to copy",
         "copyField": "Copy {field}",
         "kinds": {
+          "upi": "UPI",
           "zelle": "Zelle",
           "binance": "Binance",
           "paypal": "PayPal",

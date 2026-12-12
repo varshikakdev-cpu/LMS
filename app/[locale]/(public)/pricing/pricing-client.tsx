@@ -11,11 +11,13 @@ import { toast } from "sonner";
 import { useTranslations } from 'next-intl';
 import { FreeSubscribeButton } from "@/components/public/free-subscribe-button";
 import { changePlan } from "@/app/[locale]/(public)/checkout/actions";
+import { formatCurrency } from "@/lib/currency";
 
 interface Plan {
     plan_id: number;
     plan_name: string;
     price: number;
+    currency?: string | null;
     duration_in_days: number;
     description: string;
     features: string | string[];
@@ -134,7 +136,7 @@ export default function PricingClient({
                                     <div className="mb-10">
                                         <div className="flex items-baseline gap-1">
                                             <span className="text-6xl font-black text-foreground tracking-tighter">
-                                                ${plan.price}
+                                                {formatCurrency(plan.price, plan.currency || 'inr', 'en-IN')}
                                             </span>
                                             <span className="text-muted-foreground font-bold text-lg">
                                                 /{plan.duration_in_days === 30 ? t('mo') : plan.duration_in_days === 365 ? t('yr') : t('free')}

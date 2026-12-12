@@ -3,7 +3,7 @@ import { nanoid } from 'nanoid'
 import { createClient } from '@/lib/supabase/client'
 
 const BUCKET = 'lesson-videos'
-const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50MB, aligned with lesson-videos bucket limit
+const MAX_FILE_SIZE = 500 * 1024 * 1024 // 500MB on VPS local disk storage
 
 const MIME_EXTENSIONS: Record<string, string> = {
   'video/mp4': 'mp4',
@@ -21,6 +21,9 @@ const DIRECT_VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v|ogg|ogv)(\?|#|$)/i
 export function isDirectVideoUrl(input: string | null | undefined): boolean {
   const raw = input?.trim()
   if (!raw) return false
+  if (raw.startsWith('/api/storage/files/')) {
+    return DIRECT_VIDEO_EXT_RE.test(raw) || raw.includes(`/${BUCKET}/`)
+  }
   let parsed: URL
   try {
     parsed = new URL(raw)
@@ -32,35 +35,24 @@ export function isDirectVideoUrl(input: string | null | undefined): boolean {
 }
 
 /**
- * Uploads a lesson or course trailer video from the browser straight to the
- * `lesson-videos` Supabase Storage bucket under `<tenantId>/` and returns
- * its public streaming URL.
+ * Uploads a lesson or course trailer video to the VPS local disk storage via
+ * `/api/storage/upload` under `<tenantId>/` and returns its streaming URL.
  */
 export async function uploadCourseVideo(
   file: File,
   tenantId: string
 ): Promise<{ success: true; url: string } | { success: false; error: string }> {
   if (file.size > MAX_FILE_SIZE) {
-    return { success: false, error: 'Video size must be under 50MB' }
+    return { success: false, error: 'Video size must be under 500MB' }
   }
 
   let ext = MIME_EXTENSIONS[file.type]
-  let contentType = file.type
   if (!ext) {
     const nameMatch = file.name.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase()
-    if (nameMatch === 'mp4' || nameMatch === 'm4v') {
-      ext = 'mp4'
-      contentType = 'video/mp4'
-    } else if (nameMatch === 'webm') {
-      ext = 'webm'
-      contentType = 'video/webm'
-    } else if (nameMatch === 'mov') {
-      ext = 'mov'
-      contentType = 'video/quicktime'
-    } else if (nameMatch === 'ogg' || nameMatch === 'ogv') {
-      ext = 'ogv'
-      contentType = 'video/ogg'
-    }
+    if (nameMatch === 'mp4' || nameMatch === 'm4v') ext = 'mp4'
+    else if (nameMatch === 'webm') ext = 'webm'
+    else if (nameMatch === 'mov') ext = 'mov'
+    else if (nameMatch === 'ogg' || nameMatch === 'ogv') ext = 'ogv'
   }
 
   if (!ext) {
@@ -70,10 +62,19 @@ export async function uploadCourseVideo(
     }
   }
 
-  const path = `${tenantId}/${nanoid()}.${ext}`
-  const bucket = createClient().storage.from(BUCKET)
-  const { error } = await bucket.upload(path, file, { contentType, upsert: false })
-  if (error) return { success: false, error: error.message }
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('bucket', BUCKET)
+  formData.append('tenantId', tenantId)
 
-  return { success: true, url: bucket.getPublicUrl(path).data.publicUrl }
+  const res = await fetch('/api/storage/upload', {
+    method: 'POST',
+    body: formData,
+  })
+  const payload = (await res.json().catch(() => ({}))) as { url?: string; error?: string }
+  if (!res.ok || !payload.url) {
+    return { success: false, error: payload.error || 'Video upload failed' }
+  }
+
+  return { success: true, url: payload.url }
 }

@@ -1,5 +1,6 @@
 import { nanoid } from 'nanoid'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getLocalPublicUrl, hasLocalFile, saveLocalFile } from '@/lib/storage/local-storage'
 import {
     AI_ATTACHMENT_MAX_BYTES,
     AI_ATTACHMENT_MAX_FILES,
@@ -67,7 +68,7 @@ export function sanitizeLastUserAttachments<T extends MessageLike>(messages: T[]
         if (!isAllowedAttachmentMediaType(mediaType)) return false
         if (url.startsWith('data:')) {
             if (approxDataUrlBytes(url) > AI_ATTACHMENT_MAX_BYTES) return false
-        } else if (!url.startsWith('https://')) {
+        } else if (!url.startsWith('https://') && !url.startsWith('/api/storage/files/')) {
             return false
         }
         kept += 1
@@ -115,7 +116,6 @@ export async function persistLastUserAttachments(
     const fileParts = last.parts.filter((p) => p.type === 'file' && typeof p.url === 'string' && p.url.startsWith('data:'))
     if (fileParts.length === 0) return []
 
-    const admin = createAdminClient()
     const stored: StoredAttachment[] = []
 
     for (const part of fileParts) {
@@ -124,14 +124,12 @@ export async function persistLastUserAttachments(
         if (decoded.bytes.byteLength > AI_ATTACHMENT_MAX_BYTES) continue
 
         const path = `${scope.tenantId}/${scope.userId}/${scope.kind}-${scope.referenceId}/${nanoid(12)}.${extensionFor(decoded.mediaType)}`
-        const { error } = await admin.storage
-            .from(AI_ATTACHMENT_BUCKET)
-            .upload(path, decoded.bytes, { contentType: decoded.mediaType, upsert: false })
-        if (error) {
+        try {
+            await saveLocalFile(AI_ATTACHMENT_BUCKET, path, decoded.bytes)
+            stored.push({ path, mediaType: decoded.mediaType, filename: part.filename })
+        } catch (error) {
             console.error('Failed to store AI chat attachment:', error)
-            continue
         }
-        stored.push({ path, mediaType: decoded.mediaType, filename: part.filename })
     }
 
     return stored
@@ -150,20 +148,48 @@ export async function signStoredAttachments(
     )
     if (valid.length === 0) return []
 
-    const admin = createAdminClient()
-    const { data, error } = await admin.storage
-        .from(AI_ATTACHMENT_BUCKET)
-        .createSignedUrls(valid.map((a) => a.path), SIGNED_URL_TTL_SECONDS)
-    if (error || !data) {
-        console.error('Failed to sign AI chat attachments:', error)
-        return []
+    const result: Array<{ type: 'file'; url: string; mediaType: string; filename?: string }> = []
+    const remoteIndexes: number[] = []
+
+    valid.forEach((a, i) => {
+        if (hasLocalFile(AI_ATTACHMENT_BUCKET, a.path)) {
+            result[i] = {
+                type: 'file',
+                url: getLocalPublicUrl(AI_ATTACHMENT_BUCKET, a.path),
+                mediaType: a.mediaType,
+                filename: a.filename,
+            }
+        } else {
+            remoteIndexes.push(i)
+        }
+    })
+
+    if (remoteIndexes.length > 0) {
+        const admin = createAdminClient()
+        const { data, error } = await admin.storage
+            .from(AI_ATTACHMENT_BUCKET)
+            .createSignedUrls(
+                remoteIndexes.map((i) => valid[i].path),
+                SIGNED_URL_TTL_SECONDS
+            )
+        if (error || !data) {
+            console.error('Failed to sign AI chat attachments:', error)
+        } else {
+            data.forEach((entry, idx) => {
+                const origIdx = remoteIndexes[idx]
+                if (entry.signedUrl) {
+                    result[origIdx] = {
+                        type: 'file',
+                        url: entry.signedUrl,
+                        mediaType: valid[origIdx].mediaType,
+                        filename: valid[origIdx].filename,
+                    }
+                }
+            })
+        }
     }
 
-    return data.flatMap((entry, i) =>
-        entry.signedUrl
-            ? [{ type: 'file' as const, url: entry.signedUrl, mediaType: valid[i].mediaType, filename: valid[i].filename }]
-            : []
-    )
+    return result.filter(Boolean)
 }
 
 /**
@@ -175,16 +201,26 @@ export async function signAttachmentPaths(paths: string[]): Promise<Map<string, 
     const urls = new Map<string, string>()
     if (paths.length === 0) return urls
 
-    const { data, error } = await createAdminClient()
-        .storage.from(AI_ATTACHMENT_BUCKET)
-        .createSignedUrls(paths, SIGNED_URL_TTL_SECONDS)
-    if (error || !data) {
-        console.error('Failed to sign AI chat attachments:', error)
-        return urls
+    const remotePaths: string[] = []
+    for (const p of paths) {
+        if (hasLocalFile(AI_ATTACHMENT_BUCKET, p)) {
+            urls.set(p, getLocalPublicUrl(AI_ATTACHMENT_BUCKET, p))
+        } else {
+            remotePaths.push(p)
+        }
     }
 
-    for (const entry of data) {
-        if (entry.path && entry.signedUrl) urls.set(entry.path, entry.signedUrl)
+    if (remotePaths.length > 0) {
+        const { data, error } = await createAdminClient()
+            .storage.from(AI_ATTACHMENT_BUCKET)
+            .createSignedUrls(remotePaths, SIGNED_URL_TTL_SECONDS)
+        if (error || !data) {
+            console.error('Failed to sign AI chat attachments:', error)
+        } else {
+            for (const entry of data) {
+                if (entry.path && entry.signedUrl) urls.set(entry.path, entry.signedUrl)
+            }
+        }
     }
     return urls
 }

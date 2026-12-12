@@ -3,7 +3,7 @@
 import { useTransition } from 'react';
 import { usePathname } from 'next/navigation';
 import { useRouter } from 'next-nprogress-bar';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -18,6 +18,7 @@ import { locales, localeNames } from "@/i18n";
 export function LanguageSwitcher() {
   const pathname = usePathname();
   const router = useRouter();
+  const locale = useLocale();
   const t = useTranslations('common');
   const [isPending, startTransition] = useTransition();
 
@@ -48,13 +49,16 @@ export function LanguageSwitcher() {
       <DropdownMenuTrigger
         data-testid="language-switcher-trigger"
         disabled={isPending}
-        className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "w-9 px-0")}
+        className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "gap-1.5 px-2.5")}
       >
         {isPending ? (
-          <Loader2 className="h-[1.2rem] w-[1.2rem] animate-spin" />
+          <Loader2 className="h-4 w-4 animate-spin" />
         ) : (
-          <Globe className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all" />
+          <Globe className="h-4 w-4 shrink-0" />
         )}
+        <span className="text-xs font-medium">
+          {locale === 'ta' ? 'தமிழ்' : locale.toUpperCase()}
+        </span>
         <span className="sr-only">{t('toggleLanguage')}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

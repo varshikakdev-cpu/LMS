@@ -64,6 +64,13 @@ export function PlatformPricingDisplay({ plans }: { plans: PlanData[] }) {
   const tFeatures = useTranslations('featureGate.features')
   const proIndex = plans.findIndex((p) => p.slug === 'pro')
 
+  const formatInr = (amount: number) =>
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0,
+    }).format(amount)
+
   const formatLimit = (value: number) => {
     if (value === -1) return t('card.unlimited')
     if (value >= 1000) return `${(value / 1000).toFixed(0)}k`
@@ -214,7 +221,7 @@ export function PlatformPricingDisplay({ plans }: { plans: PlanData[] }) {
                     <div className="mb-6">
                       <div className="flex items-baseline gap-1">
                         <span className="text-4xl sm:text-5xl font-black text-foreground tracking-tighter">
-                          ${monthlyEquiv}
+                          {formatInr(monthlyEquiv)}
                         </span>
                         {plan.slug !== 'free' && (
                           <span className="text-muted-foreground font-medium">{t('card.perMonth')}</span>
@@ -222,7 +229,7 @@ export function PlatformPricingDisplay({ plans }: { plans: PlanData[] }) {
                       </div>
                       {yearly && plan.slug !== 'free' && (
                         <p className="text-xs text-muted-foreground mt-1.5 font-medium">
-                          {t('card.billedAnnually', { price: `$${price}` })}
+                          {t('card.billedAnnually', { price: formatInr(price) })}
                         </p>
                       )}
                       {plan.slug === 'free' && (
@@ -320,7 +327,7 @@ export function PlatformPricingDisplay({ plans }: { plans: PlanData[] }) {
                         <span className="font-bold text-foreground">{planName(plan)}</span>
                       </div>
                       <div className="text-muted-foreground font-normal mt-0.5">
-                        {t('compare.pricePerMonth', { price: `$${yearly ? Math.round(plan.price_yearly / 12) : plan.price_monthly}` })}
+                        {t('compare.pricePerMonth', { price: formatInr(yearly ? Math.round(plan.price_yearly / 12) : plan.price_monthly) })}
                       </div>
                     </th>
                   )

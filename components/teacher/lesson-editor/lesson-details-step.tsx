@@ -243,6 +243,7 @@ export function LessonDetailsStep() {
                 className="h-full w-full"
                 allow={VIDEO_IFRAME_ALLOW}
                 allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
                 title={t('videoUrlLabel')}
               />
             </div>

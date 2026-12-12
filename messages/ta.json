@@ -3941,7 +3941,7 @@
           "currentPlan": "Current plan",
           "forever": "forever",
           "perMonth": "/ month",
-          "billedYearly": "${price} billed yearly",
+          "billedYearly": "{price} ஆண்டுக்கு ஒருமுறை",
           "billedMonthly": "Billed monthly",
           "courses": "Courses",
           "students": "Students",
@@ -5064,6 +5064,20 @@
                     "document": "V-12345678",
                     "holder": "Name on the account",
                     "note": "Anything else the student should know"
+                  }
+                },
+                "upi": {
+                  "name": "UPI",
+                  "description": "GPay, PhonePe, Paytm அல்லது BHIM மூலம் உடனடி INR கட்டணங்களைப் பெறுங்கள்.",
+                  "fields": {
+                    "identifier": "UPI ID (VPA)",
+                    "holder": "கணக்கு வைத்திருப்பவர்",
+                    "note": "கூடுதல் வழிமுறைகள்"
+                  },
+                  "placeholders": {
+                    "identifier": "yourname@okaxis",
+                    "holder": "வங்கிக் கணக்கில் உள்ள பெயர்",
+                    "note": "பணம் செலுத்திய பிறகு UPI பரிவர்த்தனை எண்ணைப் பகிரவும்"
                   }
                 }
               }
@@ -7117,11 +7131,13 @@
           "document": "ID number",
           "note": "Instructions",
           "binancePayId": "Binance Pay ID",
-          "phone": "Phone"
+          "phone": "Phone",
+          "upiId": "UPI ID"
         },
         "copy": "Copy",
         "copied": "Copied",
-        "copyLabel": "Copy {field}"
+        "copyLabel": "Copy {field}",
+        "openUpiApp": "UPI செயலி மூலம் செலுத்தவும்"
       }
     }
   },
@@ -7296,7 +7312,8 @@
       "backToSchool": "Back to my organization",
       "logout": "Log out",
       "bankAccounts": "Payment accounts",
-      "webhooks": "Webhooks"
+      "webhooks": "Webhooks",
+      "support": "ஆதரவு & கோரிக்கைகள்"
     },
     "fees": {
       "title": "Platform fees",
@@ -7537,6 +7554,14 @@
             "accountNumber": "Phone number",
             "accountHolder": "Account holder"
           }
+        },
+        "upi": {
+          "name": "UPI",
+          "description": "UPI ID (GPay, PhonePe, Paytm) மூலம் உடனடி INR கட்டணங்களைப் பெறுங்கள்.",
+          "fields": {
+            "accountNumber": "UPI ID (VPA)",
+            "accountHolder": "கணக்கு வைத்திருப்பவர்"
+          }
         }
       }
     }
@@ -7615,7 +7640,7 @@
     "upgrade": "Upgrade to {plan}",
     "upgradeToUnlock": "Upgrade to {plan} to unlock {feature}",
     "youAreOn": "you're on {plan}",
-    "startingAt": "Starting at ${price}/month",
+    "startingAt": "மாதம் {price} முதல்",
     "analyticsBasic": "Revenue reporting, CSV export and per-course confusion hotspots are part of Advanced analytics.",
     "certificatesBasic": "Custom colours, logo, signature image and QR code are part of Custom certificates. Basic certificates use the platform design.",
     "features": {
@@ -7633,7 +7658,8 @@
       "white_label": "White-Label",
       "priority_support": "Priority Support"
     },
-    "customColorLocked": "Use any brand color, not only the six recommended for your theme."
+    "customColorLocked": "Use any brand color, not only the six recommended for your theme.",
+    "studentLocked": "இந்த அம்சம் உங்கள் நிறுவனத்திற்கு இன்னும் இயக்கப்படவில்லை. உங்கள் நிறுவன நிர்வாகியைத் தொடர்பு கொள்ளவும்."
   },
   "limits": {
     "approaching": "You're using {current} of {limit} {resource}. Consider upgrading for more.",
@@ -9678,21 +9704,21 @@
       "plans": {
         "free": {
           "name": "இலவசம்",
-          "price": "$0",
+          "price": "₹0",
           "f1": "5 பாடநெறிகள்",
           "f2": "50 மாணவர்கள்",
           "f3": "கைமுறைக் கட்டணங்கள்"
         },
         "starter": {
           "name": "தொடக்க நிலை",
-          "price": "$9",
+          "price": "₹799",
           "f1": "15 பாடநெறிகள்",
           "f2": "200 மாணவர்கள்",
-          "f3": "அட்டைக் கட்டணங்கள்"
+          "f3": "அட்டை மற்றும் UPI கட்டணங்கள்"
         },
         "pro": {
           "name": "புரோ",
-          "price": "$29",
+          "price": "₹2,499",
           "f1": "100 பாடநெறிகள்",
           "f2": "1,000 மாணவர்கள்",
           "f3": "2% பரிவர்த்தனைக் கட்டணம்",
@@ -9700,7 +9726,7 @@
         },
         "business": {
           "name": "வணிகம்",
-          "price": "$79",
+          "price": "₹6,499",
           "f1": "வரம்பற்ற பாடநெறிகள்",
           "f2": "5,000 மாணவர்கள்",
           "f3": "0% பரிவர்த்தனைக் கட்டணம்",
@@ -10662,7 +10688,8 @@
           "document": "ID number",
           "payId": "Binance Pay ID",
           "phone": "Phone number",
-          "vesAmount": "Amount to send"
+          "vesAmount": "Amount to send",
+          "upiId": "UPI ID"
         },
         "currencyNote": "This account receives {accountCurrency}. Transfer the equivalent of your {currency} balance.",
         "copyFailed": "Couldn't copy",
@@ -10674,7 +10701,8 @@
           "paypal": "PayPal",
           "zinli": "Zinli",
           "cash": "Cash",
-          "pago_movil": "Pago Móvil"
+          "pago_movil": "Pago Móvil",
+          "upi": "UPI"
         },
         "vesRate": "Rate: {rate} Bs per USD · {source} · {date}"
       },

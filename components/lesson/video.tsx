@@ -37,6 +37,7 @@ export function Video({ url, title, className }: VideoProps) {
             className="h-full w-full"
             allowFullScreen
             allow={VIDEO_IFRAME_ALLOW}
+            referrerPolicy="strict-origin-when-cross-origin"
             title={title || 'Video'}
           />
         ) : (

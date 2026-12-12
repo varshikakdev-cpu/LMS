@@ -6,15 +6,17 @@ import { withSlug } from '@/lib/slug'
 export const dynamic = 'force-dynamic'
 
 const DEFAULT_TENANT_ID = '00000000-0000-0000-0000-000000000001'
-const LOCALES = ['en', 'es'] as const
+const LOCALES = ['en', 'es', 'ta'] as const
 
 // Locale-less public paths; each is emitted once per locale with hreflang alternates.
 const STATIC_PATHS = [
   '',
   '/courses',
   '/products',
+  '/features',
   '/pricing',
   '/about',
+  '/contact',
   '/creators',
   '/platform-pricing',
   '/create-school',

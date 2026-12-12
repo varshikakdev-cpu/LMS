@@ -68,6 +68,7 @@ export function CourseTrailer({ title, trailerUrl, thumbnailUrl, category }: Cou
                   title={t('title', { title })}
                   allow={VIDEO_IFRAME_ALLOW}
                   allowFullScreen
+                  referrerPolicy="strict-origin-when-cross-origin"
                   className="h-full w-full border-0"
                 />
               ) : (

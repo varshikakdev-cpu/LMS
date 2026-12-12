@@ -1,17 +1,23 @@
 'use client'
 
+import { useTransition } from 'react'
 import { useTranslations } from 'next-intl'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import { IconCheck, IconLock, IconTrophy } from '@tabler/icons-react'
 import { useEnrollment } from '@/lib/hooks/use-enrollment'
+import { enrollFree } from '@/app/[locale]/(public)/checkout/actions'
+import { SALES_BLOCKED_MESSAGE } from '@/lib/billing/sales-block-error'
 import { withSlug } from '@/lib/slug'
 
 export type EnrollmentStatus =
   | { variant: 'enrolled' }
   | { variant: 'enrollable'; subscriptionId: number }
+  | { variant: 'free' }
   | { variant: 'not-in-plan' }
   | { variant: 'no-subscription' }
 
@@ -31,13 +37,32 @@ export function BrowseCourseCard({
   enrollmentStatus,
 }: BrowseCourseCardProps) {
   const { enrollInCourse, loading } = useEnrollment()
+  const [isFreePending, startFreeTransition] = useTransition()
+  const router = useRouter()
   const t = useTranslations('components.browseCourse')
+  const tPricing = useTranslations('coursePublicDetails.pricing')
+  const tFees = useTranslations('platformFees')
 
   const isEnrolled = enrollmentStatus.variant === 'enrolled'
+  const isBusy = loading || isFreePending
 
   const handleEnroll = async () => {
-    if (enrollmentStatus.variant !== 'enrollable') return
-    await enrollInCourse(course.course_id)
+    if (enrollmentStatus.variant === 'enrollable') {
+      await enrollInCourse(course.course_id)
+      return
+    }
+    if (enrollmentStatus.variant === 'free') {
+      startFreeTransition(async () => {
+        try {
+          await enrollFree(String(course.course_id))
+          toast.success(tPricing('enrollmentSuccess'))
+          router.refresh()
+        } catch (error) {
+          const message = error instanceof Error ? error.message : null
+          toast.error(message === SALES_BLOCKED_MESSAGE ? tFees('salesBlocked') : message || tPricing('enrollmentError'))
+        }
+      })
+    }
   }
 
   // Parse tags
@@ -111,7 +136,7 @@ export function BrowseCourseCard({
           variant={enrollmentStatus.variant}
           courseId={course.course_id}
           onEnroll={handleEnroll}
-          loading={loading}
+          loading={isBusy}
           t={t}
         />
       </CardFooter>
@@ -144,6 +169,7 @@ function BrowseCardAction({
         </Button>
       )
     case 'enrollable':
+    case 'free':
       return (
         <Button
           className="w-full"

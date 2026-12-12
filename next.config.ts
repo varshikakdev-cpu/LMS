@@ -23,6 +23,7 @@ function supabaseImagePatterns(): NonNullable<NonNullable<NextConfig['images']>[
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  poweredByHeader: false,
   // Version-skew protection (#679). Rolling deploys leave browsers holding the
   // previous build's JS; without an id they keep talking to the new server and
   // a Server Action id that no longer exists 500s (LMS-FRONT-82). With one, the
@@ -83,6 +84,35 @@ const nextConfig: NextConfig = {
       afterFiles: [],
       fallback: [],
     }
+  },
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          {
+            key: 'X-Frame-Options',
+            value: 'SAMEORIGIN',
+          },
+          ...(process.env.NODE_ENV === 'production'
+            ? [
+                {
+                  key: 'Strict-Transport-Security',
+                  value: 'max-age=31536000; includeSubDomains',
+                },
+              ]
+            : []),
+        ],
+      },
+    ]
   },
 };
 

@@ -32,7 +32,7 @@ const scopeSchema = z.discriminatedUnion('type', [
 const bodySchema = z.object({
     messages: z.array(z.any()),
     scope: scopeSchema.default({ type: 'new' }),
-    locale: z.enum(['en', 'es']).default('en'),
+    locale: z.enum(['en', 'es', 'ta']).default('en'),
 })
 
 export async function POST(req: Request) {

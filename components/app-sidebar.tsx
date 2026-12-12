@@ -26,6 +26,7 @@ import {
     IconSettings,
     IconShare,
     IconSparkles,
+    IconSpeakerphone,
     IconUsers,
     IconVideo,
 } from "@tabler/icons-react"
@@ -241,6 +242,7 @@ export function AppSidebar({ userRole, challengesEnabled = false, ...props }: Ap
                 {
                     title: t('people'), href: "/dashboard/admin/users", icon: IconUsers,
                     items: [
+                        { title: 'CRM & Enquiries', href: "/dashboard/admin/crm" },
                         { title: 'Onboarding & Cohorts', href: "/dashboard/admin/onboarding" },
                         { title: t('community'), href: "/dashboard/admin/community", badgeKey: 'community' },
                         { title: t('onlineMeets'), href: "/dashboard/admin/meetings" },
@@ -275,6 +277,7 @@ export function AppSidebar({ userRole, challengesEnabled = false, ...props }: Ap
                         { title: t('assets'), href: "/dashboard/admin/assets" },
                     ],
                 },
+                { title: 'Marketing', href: "/dashboard/admin/marketing", icon: IconSpeakerphone },
                 {
                     title: t('settings'), href: "/dashboard/admin/settings", icon: IconSettings, tourId: 'sidebar-settings',
                     items: [
@@ -283,6 +286,7 @@ export function AppSidebar({ userRole, challengesEnabled = false, ...props }: Ap
                         { title: t('aiSettings'), href: "/dashboard/admin/settings/ai" },
                         { title: t('aiUsage'), href: "/dashboard/admin/ai-usage" },
                         { title: t('webhooks'), href: "/dashboard/admin/settings/webhooks" },
+                        { title: 'Support & Requests', href: "/dashboard/admin/support" },
                     ],
                 },
             ],

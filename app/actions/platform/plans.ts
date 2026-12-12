@@ -435,3 +435,54 @@ export async function suspendTenant(tenantId: string, suspend: boolean) {
   revalidatePath('/platform/tenants')
   return { success: true }
 }
+
+const DEFAULT_PLATFORM_TENANT_ID = '00000000-0000-0000-0000-000000000001'
+
+export async function deleteSuspendedTenant(tenantId: string) {
+  await verifySuperAdmin()
+  if (!tenantId || tenantId === DEFAULT_PLATFORM_TENANT_ID) {
+    throw new Error('The default platform organization cannot be deleted')
+  }
+
+  const adminClient = createAdminClient()
+  const { data: tenant, error: lookupErr } = await adminClient
+    .from('tenants')
+    .select('id, status')
+    .eq('id', tenantId)
+    .maybeSingle()
+
+  if (lookupErr) throw new Error(lookupErr.message)
+  if (!tenant) throw new Error('Organization not found')
+  if (tenant.status !== 'suspended') {
+    throw new Error('Suspend the organization first before deleting it')
+  }
+
+  // Clean up dependent records in safe order in case any FK lacks ON DELETE CASCADE
+  const tablesToClean = [
+    'platform_support_tickets',
+    'platform_payment_requests',
+    'platform_subscriptions',
+    'tenant_assets',
+    'tenant_settings',
+    'tenant_users',
+    'courses',
+  ] as const
+
+  for (const table of tablesToClean) {
+    await adminClient.from(table).delete().eq('tenant_id', tenantId)
+  }
+
+  const { error: deleteErr } = await adminClient
+    .from('tenants')
+    .delete()
+    .eq('id', tenantId)
+    .eq('status', 'suspended')
+
+  if (deleteErr) {
+    throw new Error(`Failed to delete organization: ${deleteErr.message}`)
+  }
+
+  revalidatePath('/platform/tenants')
+  revalidatePath('/platform')
+  return { success: true }
+}

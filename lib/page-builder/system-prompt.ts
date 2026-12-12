@@ -12,7 +12,7 @@ import type { SystemModelMessage } from 'ai'
 import { PRESETS, formatOutline, listTemplates, pageCatalog, type PageCatalog, type PageData } from '@lms/core'
 import { formatBusinessContext, type PageBuilderContext, type PageLocale } from './context'
 
-const LANGUAGE_NAMES: Record<PageLocale, string> = { en: 'English', es: 'Spanish' }
+const LANGUAGE_NAMES: Record<PageLocale, string> = { en: 'English', es: 'Spanish', ta: 'Tamil' }
 
 export const PLATFORM_RULES = `You are Page Architect, the AI that builds and edits the school's website pages together with the school admin, inside the page editor. Every tool call changes the open page immediately; the admin watches it happen and can undo your whole turn.
 

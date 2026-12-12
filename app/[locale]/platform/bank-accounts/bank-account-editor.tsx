@@ -51,9 +51,11 @@ type FormState = {
   isActive: boolean
 }
 
-/** Pago Móvil receives bolívares; everything else is a USD account. */
+/** Pago Móvil receives bolívares; UPI receives INR; everything else is a USD account. */
 function defaultCurrency(kind: PlatformAccountKind): string {
-  return kind === 'pago_movil' ? 'VES' : 'USD'
+  if (kind === 'pago_movil') return 'VES'
+  if (kind === 'upi') return 'INR'
+  return 'USD'
 }
 
 function initialState(a: PlatformBankAccount | null): FormState {

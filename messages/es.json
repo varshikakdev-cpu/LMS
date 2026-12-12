@@ -5065,6 +5065,20 @@
                     "holder": "Nombre del titular",
                     "note": "Algo más que el estudiante deba saber"
                   }
+                },
+                "upi": {
+                  "description": "Recibe pagos instantáneos por UPI en India (GPay, PhonePe, Paytm, BHIM).",
+                  "fields": {
+                    "holder": "Nombre del titular / comercio",
+                    "identifier": "ID de UPI",
+                    "note": "Instrucciones de pago (opcional)"
+                  },
+                  "name": "UPI (India)",
+                  "placeholders": {
+                    "holder": "Nombre de tu academia o comercio",
+                    "identifier": "nombre@okicici",
+                    "note": "Escanea el QR o paga con tu app de UPI e incluye el ID de transacción"
+                  }
                 }
               }
             }
@@ -7117,11 +7131,13 @@
           "document": "Cédula / RIF",
           "note": "Instrucciones",
           "binancePayId": "Binance Pay ID",
-          "phone": "Teléfono"
+          "phone": "Teléfono",
+          "upiId": "ID de UPI"
         },
         "copy": "Copiar",
         "copied": "Copiado",
-        "copyLabel": "Copiar {field}"
+        "copyLabel": "Copiar {field}",
+        "openUpiApp": "Abrir app de UPI"
       }
     }
   },
@@ -7296,7 +7312,8 @@
       "backToSchool": "Volver a mi organización",
       "logout": "Cerrar sesión",
       "bankAccounts": "Cuentas de pago",
-      "webhooks": "Webhooks"
+      "webhooks": "Webhooks",
+      "support": "Soporte y Solicitudes"
     },
     "fees": {
       "title": "Comisiones de la plataforma",
@@ -7537,6 +7554,14 @@
             "accountNumber": "Teléfono",
             "accountHolder": "Titular de la cuenta"
           }
+        },
+        "upi": {
+          "description": "Recibe pagos de suscripción de plataforma por UPI (India).",
+          "fields": {
+            "accountHolder": "Nombre del titular / comercio",
+            "accountNumber": "ID de UPI"
+          },
+          "name": "UPI (India)"
         }
       }
     }
@@ -7633,7 +7658,8 @@
       "white_label": "Marca blanca",
       "priority_support": "Soporte prioritario"
     },
-    "customColorLocked": "Usa cualquier color de marca, no solo los seis recomendados para tu tema."
+    "customColorLocked": "Usa cualquier color de marca, no solo los seis recomendados para tu tema.",
+    "studentLocked": "Esta función no está disponible en el plan actual de tu escuela."
   },
   "limits": {
     "approaching": "Estás usando {current} de {limit} {resource}. Considera actualizar para más.",
@@ -10662,7 +10688,8 @@
           "document": "Cédula / RIF",
           "payId": "Pay ID de Binance",
           "phone": "Teléfono",
-          "vesAmount": "Monto a enviar"
+          "vesAmount": "Monto a enviar",
+          "upiId": "ID de UPI"
         },
         "currencyNote": "Esta cuenta recibe {accountCurrency}. Transfiere el equivalente de tu saldo en {currency}.",
         "copyFailed": "No se pudo copiar",
@@ -10674,7 +10701,8 @@
           "paypal": "PayPal",
           "zinli": "Zinli",
           "cash": "Efectivo",
-          "pago_movil": "Pago Móvil"
+          "pago_movil": "Pago Móvil",
+          "upi": "UPI (India)"
         },
         "vesRate": "Tasa: {rate} Bs por USD · {source} · {date}"
       },

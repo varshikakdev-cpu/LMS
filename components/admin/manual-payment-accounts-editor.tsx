@@ -32,6 +32,7 @@ import {
 } from '@/lib/payments/manual-payment-accounts'
 
 const KIND_ICONS: Record<ManualPaymentKind, Icon> = {
+  upi: IconDeviceMobile,
   zelle: IconBuildingBank,
   binance: IconCoinBitcoin,
   paypal: IconBrandPaypal,

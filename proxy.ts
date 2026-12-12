@@ -278,43 +278,68 @@ export default async function proxy(request: NextRequest) {
           },
         }
       )
+      let suspendedSlug: string | null = null
       if (customDomain) {
         // Query tenant_domains for verified active custom domain with active SSL
         const { data: domainData, error: domainError } = await supabaseLookup
           .from('tenant_domains')
-          .select('tenant_id, status, ssl_status, tenants!inner(id, status)')
+          .select('tenant_id, status, ssl_status, tenants!inner(id, slug, status)')
           .ilike('hostname', customDomain)
           .eq('status', 'active')
           .eq('ssl_status', 'active')
           .maybeSingle()
 
         if (domainData && domainData.tenants) {
-          const t = domainData.tenants as unknown as { id: string; status: string }
+          const t = domainData.tenants as unknown as { id: string; slug: string; status: string }
+          if (t.status === 'suspended') suspendedSlug = t.slug
           tenant = t.status === 'active' ? { id: t.id, status: 'active' } : null
         } else if (!domainError) {
           // Fallback check against tenants.domain
           const { data: directData } = await supabaseLookup
             .from('tenants')
-            .select('id, status')
+            .select('id, slug, status')
             .ilike('domain', customDomain)
-            .eq('status', 'active')
             .maybeSingle()
-          tenant = directData ?? null
+          if (directData?.status === 'suspended') {
+            suspendedSlug = directData.slug
+            tenant = null
+          } else {
+            tenant = directData?.status === 'active' ? { id: directData.id, status: 'active' } : null
+          }
         }
       } else {
         const { data, error } = await supabaseLookup
           .from('tenants')
           .select('id, status')
           .eq('slug', tenantSlug!)
-          .eq('status', 'active')
           .maybeSingle()
-        tenant = data ?? null
+        if (data?.status === 'suspended') {
+          suspendedSlug = tenantSlug!
+          tenant = null
+        } else {
+          tenant = data?.status === 'active' ? { id: data.id, status: 'active' } : null
+        }
       }
 
       // Only cache a real answer: a failed lookup (DB down, network) must not
       // pin "unknown tenant" for the whole TTL once the DB is back.
-      if (tenant !== undefined) {
+      if (tenant !== undefined && !suspendedSlug) {
         setCachedTenantLookup(lookupKey, tenant)
+      }
+
+      if (suspendedSlug) {
+        if (pathname.startsWith('/api')) {
+          return NextResponse.json({ error: 'Organization suspended' }, { status: 403 })
+        }
+        const suspendedUrl = publicRedirectUrl(
+          request,
+          `/${defaultLocale}/auth/login?suspended=1&org=${encodeURIComponent(suspendedSlug)}`
+        )
+        const currentHostname = (requestAuthority(request) || '').split(':')[0]
+        suspendedUrl.hostname = currentHostname.endsWith('.localhost')
+          ? 'localhost'
+          : (process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || request.headers.get('host') || 'localhost:3000').split(':')[0]
+        return NextResponse.redirect(suspendedUrl)
       }
     }
 

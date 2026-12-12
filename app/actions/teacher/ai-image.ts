@@ -104,17 +104,9 @@ export async function generateAiImageAction(rawPrompt: string): Promise<Generate
 
           const ext = mediaType === 'image/jpeg' ? 'jpg' : mediaType === 'image/webp' ? 'webp' : 'png'
           const filePath = `${tenantId}/ai-${Date.now()}.${ext}`
-          const { error: uploadErr } = await admin.storage
-            .from('course-images')
-            .upload(filePath, Buffer.from(bytes), { contentType: mediaType, upsert: false })
-
-          if (uploadErr) {
-            await giveSlotBack()
-            return Response.json({ ok: false, error: uploadErr.message || 'Failed to store generated image.' }, { status: 500 })
-          }
-
-          const { data: urlData } = admin.storage.from('course-images').getPublicUrl(filePath)
-          return Response.json({ ok: true, url: urlData.publicUrl })
+          const { saveLocalFile } = await import('@/lib/storage/local-storage')
+          const localUrl = await saveLocalFile('course-images', filePath, Buffer.from(bytes))
+          return Response.json({ ok: true, url: localUrl })
         } catch (err) {
           await giveSlotBack()
           return Response.json(

@@ -10,6 +10,7 @@ import {
   IconBuildingStore,
   IconExternalLink,
   IconLayoutDashboard,
+  IconLifebuoy,
   IconLogout,
   IconReceipt,
   IconReportMoney,
@@ -40,6 +41,7 @@ import { cn } from "@/lib/utils"
 interface PlatformSidebarProps extends React.ComponentProps<typeof Sidebar> {
   pendingBillingCount?: number
   atRiskCount?: number
+  openTicketsCount?: number
   hasOrganization?: boolean
 }
 
@@ -61,6 +63,7 @@ const BADGE_TONE: Record<NonNullable<NavItem['badgeTone']>, string> = {
 export function PlatformSidebar({
   pendingBillingCount = 0,
   atRiskCount = 0,
+  openTicketsCount = 0,
   hasOrganization = false,
   ...props
 }: PlatformSidebarProps) {
@@ -80,6 +83,13 @@ export function PlatformSidebar({
         { titleKey: 'overview', href: '/platform', icon: IconLayoutDashboard },
         { titleKey: 'schools', href: '/platform/tenants', icon: IconSchool },
         { titleKey: 'marketplace', href: '/platform/marketplace', icon: IconBuildingStore },
+        {
+          titleKey: 'support',
+          href: '/platform/support',
+          icon: IconLifebuoy,
+          badge: openTicketsCount,
+          badgeTone: 'warning',
+        },
       ],
     },
     {

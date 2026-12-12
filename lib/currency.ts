@@ -9,6 +9,7 @@ export const ZERO_DECIMAL_CURRENCIES = new Set([
 ])
 
 export const SUPPORTED_CURRENCIES = [
+  { code: 'inr', name: 'Indian Rupee', symbol: '₹', flag: '🇮🇳' },
   { code: 'usd', name: 'US Dollar', symbol: '$', flag: '🇺🇸' },
   { code: 'mxn', name: 'Mexican Peso', symbol: '$', flag: '🇲🇽' },
   { code: 'cop', name: 'Colombian Peso', symbol: '$', flag: '🇨🇴' },
@@ -80,6 +81,7 @@ export function getRoutingNumberLabel(countryCode: string): string {
     CL: 'RUT / Account Number',
     BR: 'Agency / Account',
     US: 'Routing Number',
+    IN: 'IFSC Code',
   }
   return labels[countryCode.toUpperCase()] || 'Routing Number'
 }
