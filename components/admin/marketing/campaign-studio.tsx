@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { Copy, Sparkles, Megaphone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -22,12 +23,14 @@ export function CampaignStudio({ schoolName }: { schoolName: string }) {
   const [offer, setOffer] = useState('')
   const [draftSubject, setDraftSubject] = useState('')
   const [draftBody, setDraftBody] = useState('')
+  const [draftAiPowered, setDraftAiPowered] = useState(false)
 
   const [planTopic, setPlanTopic] = useState('')
   const [planAudience, setPlanAudience] = useState('College students')
   const [planDays, setPlanDays] = useState('30')
   const [planPrice, setPlanPrice] = useState('2999')
   const [planOutput, setPlanOutput] = useState('')
+  const [planAiPowered, setPlanAiPowered] = useState(false)
 
   const handleDraft = (e: React.FormEvent) => {
     e.preventDefault()
@@ -39,6 +42,7 @@ export function CampaignStudio({ schoolName }: { schoolName: string }) {
       }
       setDraftSubject(res.subject || '')
       setDraftBody(res.body)
+      setDraftAiPowered(res.aiPowered)
       toast.success(res.aiPowered ? 'AI draft ready for review' : 'Template draft ready for review')
     })
   }
@@ -57,6 +61,7 @@ export function CampaignStudio({ schoolName }: { schoolName: string }) {
         return
       }
       setPlanOutput(res.plan)
+      setPlanAiPowered(res.aiPowered)
       toast.success(res.aiPowered ? 'AI launch blueprint ready' : 'Launch blueprint ready')
     })
   }
@@ -125,6 +130,11 @@ export function CampaignStudio({ schoolName }: { schoolName: string }) {
 
           {draftBody && (
             <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <Badge variant={draftAiPowered ? 'default' : 'secondary'}>
+                  {draftAiPowered ? 'AI Generated' : 'Template Fallback'}
+                </Badge>
+              </div>
               {draftSubject && (
                 <div className="text-xs font-semibold text-foreground">Subject: {draftSubject}</div>
               )}
@@ -203,6 +213,11 @@ export function CampaignStudio({ schoolName }: { schoolName: string }) {
 
           {planOutput && (
             <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <Badge variant={planAiPowered ? 'default' : 'secondary'}>
+                  {planAiPowered ? 'AI Generated' : 'Template Fallback'}
+                </Badge>
+              </div>
               <Textarea value={planOutput} onChange={(e) => setPlanOutput(e.target.value)} rows={7} className="font-mono text-xs" />
               <div className="flex justify-end">
                 <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={() => copyText(planOutput)}>

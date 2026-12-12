@@ -22,6 +22,7 @@ const DEFAULT_PLATFORM_TENANT_ID = "00000000-0000-0000-0000-000000000001"
 interface TenantActionsMenuProps {
   tenantId: string
   tenantName: string
+  siteUrl?: string
   currentPlan: string
   isActive: boolean
   billingMode?: string | null
@@ -32,6 +33,7 @@ interface TenantActionsMenuProps {
 export function TenantActionsMenu({
   tenantId,
   tenantName,
+  siteUrl,
   currentPlan,
   isActive,
   billingMode,
@@ -82,11 +84,16 @@ export function TenantActionsMenu({
           </Button>
         } />
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => router.push(`./tenants/${tenantId}`)}>
-            View Details
+          <DropdownMenuItem onClick={() => router.push(`/platform/tenants/${tenantId}`)}>
+            Manage Organization
           </DropdownMenuItem>
+          {siteUrl && (
+            <DropdownMenuItem onClick={() => window.open(siteUrl, '_blank', 'noopener,noreferrer')}>
+              View Public Website
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onClick={() => setShowImpersonate(true)}>
-            Impersonate User
+            Open Organization Dashboard (Impersonate)
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => setShowBillingModal(true)} data-testid="tenant-billing-mode-action">

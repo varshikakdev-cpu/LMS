@@ -46,10 +46,44 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  const normalizedEmail = parsed.data.email.toLowerCase()
+
+  // Duplicate enquiry detection: update existing non-archived lead for same (tenant_id, email)
+  const { data: existingLead } = await admin
+    .from('education_leads')
+    .select('id, phone, course_id, notes')
+    .eq('tenant_id', tenantId)
+    .eq('email', normalizedEmail)
+    .neq('stage', 'archived')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (existingLead) {
+    const mergedNotes = parsed.data.notes
+      ? [existingLead.notes, `[Follow-up enquiry ${new Date().toISOString().slice(0, 10)}]: ${parsed.data.notes}`]
+          .filter(Boolean)
+          .join('\n')
+      : existingLead.notes
+
+    await admin
+      .from('education_leads')
+      .update({
+        phone: parsed.data.phone || existingLead.phone,
+        course_id: parsed.data.courseId ?? existingLead.course_id,
+        notes: mergedNotes,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', existingLead.id)
+      .eq('tenant_id', tenantId)
+
+    return NextResponse.json({ ok: true, duplicate: true }, { status: 200 })
+  }
+
   const { error } = await admin.from('education_leads').insert({
     tenant_id: tenantId,
     full_name: parsed.data.fullName,
-    email: parsed.data.email.toLowerCase(),
+    email: normalizedEmail,
     phone: parsed.data.phone || null,
     course_id: parsed.data.courseId ?? null,
     stage: 'new_enquiry',

@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { getActiveMemberRole } from '@/lib/supabase/get-user-role'
 import { getCurrentTenantId } from '@/lib/supabase/tenant'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { listTenantLeads } from '@/app/actions/admin/crm'
+import { listTenantLeads, listTenantStaff } from '@/app/actions/admin/crm'
 import { CrmClient } from './crm-client'
 
 export const dynamic = 'force-dynamic'
@@ -16,8 +16,9 @@ export default async function AdminCrmPage() {
   const tenantId = await getCurrentTenantId()
   const admin = createAdminClient()
 
-  const [leads, { data: courses }] = await Promise.all([
+  const [leads, staffMembers, { data: courses }] = await Promise.all([
     listTenantLeads(),
+    listTenantStaff(),
     admin
       .from('courses')
       .select('course_id, title')
@@ -30,6 +31,7 @@ export default async function AdminCrmPage() {
   return (
     <CrmClient
       initialLeads={leads}
+      staffMembers={staffMembers}
       courses={(courses ?? []).map((c) => ({
         courseId: c.course_id,
         title: c.title,

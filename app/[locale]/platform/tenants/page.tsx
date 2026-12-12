@@ -40,18 +40,22 @@ export default async function TenantsPage({
 
   // Get student + course counts per tenant
   const tenantIds = (tenants || []).map(t => t.id)
-  const [studentsResult, coursesResult] = await Promise.all([
-    adminClient
-      .from('tenant_users')
-      .select('tenant_id')
-      .in('tenant_id', tenantIds)
-      .eq('role', 'student')
-      .eq('status', 'active'),
-    adminClient
-      .from('courses')
-      .select('tenant_id')
-      .in('tenant_id', tenantIds),
-  ])
+  const [studentsResult, coursesResult] = tenantIds.length > 0
+    ? await Promise.all([
+        adminClient
+          .from('tenant_users')
+          .select('tenant_id')
+          .in('tenant_id', tenantIds)
+          .eq('role', 'student')
+          .eq('status', 'active')
+          .limit(5000),
+        adminClient
+          .from('courses')
+          .select('tenant_id')
+          .in('tenant_id', tenantIds)
+          .limit(5000),
+      ])
+    : [{ data: [] }, { data: [] }]
 
   const studentCounts = (studentsResult.data || []).reduce((acc, r) => {
     acc[r.tenant_id] = (acc[r.tenant_id] || 0) + 1
@@ -164,6 +168,7 @@ export default async function TenantsPage({
                     <TenantActionsMenu
                       tenantId={tenant.id}
                       tenantName={tenant.name}
+                      siteUrl={tenant.siteUrl}
                       currentPlan={tenant.plan ?? 'free'}
                       isActive={tenant.status === 'active'}
                       billingMode={tenant.billing_mode}

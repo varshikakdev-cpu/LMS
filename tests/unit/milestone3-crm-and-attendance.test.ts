@@ -23,7 +23,7 @@ vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
 }))
 
-describe('Milestone 3 Education CRM & Attendance', () => {
+describe('Milestone 3 & 6B Education CRM & Attendance', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
@@ -39,11 +39,26 @@ describe('Milestone 3 Education CRM & Attendance', () => {
     expect(res.status).toBe(400)
   })
 
-  it('inserts a valid student enquiry on POST /api/leads', async () => {
+  it('inserts a valid new student enquiry on POST /api/leads', async () => {
     const insertSpy = vi.fn().mockResolvedValue({ error: null })
     mockAdminFrom.mockImplementation((table: string) => {
       if (table === 'education_leads') {
-        return { insert: insertSpy }
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                neq: () => ({
+                  order: () => ({
+                    limit: () => ({
+                      maybeSingle: async () => ({ data: null }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+          insert: insertSpy,
+        }
       }
       return {}
     })
@@ -71,13 +86,62 @@ describe('Milestone 3 Education CRM & Attendance', () => {
     )
   })
 
+  it('deduplicates repeated enquiries for the same email and tenant', async () => {
+    const updateEqTenant = vi.fn().mockResolvedValue({ error: null })
+    const updateSpy = vi.fn(() => ({ eq: () => ({ eq: updateEqTenant }) }))
+    const insertSpy = vi.fn()
+
+    mockAdminFrom.mockImplementation((table: string) => {
+      if (table === 'education_leads') {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                neq: () => ({
+                  order: () => ({
+                    limit: () => ({
+                      maybeSingle: async () => ({
+                        data: { id: 'lead-1', phone: null, course_id: null, notes: 'Initial' },
+                      }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+          update: updateSpy,
+          insert: insertSpy,
+        }
+      }
+      return {}
+    })
+
+    const { POST } = await import('@/app/api/leads/route')
+    const req = new Request('http://localhost/api/leads', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        fullName: 'Ananya Sharma',
+        email: 'ananya@example.com',
+        notes: 'Weekend batch?',
+      }),
+    })
+    const res = await POST(req as never)
+    expect(res.status).toBe(200)
+    const json = (await res.json()) as { ok?: boolean; duplicate?: boolean }
+    expect(json).toEqual({ ok: true, duplicate: true })
+    expect(insertSpy).not.toHaveBeenCalled()
+    expect(updateSpy).toHaveBeenCalled()
+  })
+
   it('blocks students from mutating CRM leads', async () => {
     mockGetCurrentUserId.mockResolvedValue('student-1')
     mockGetActiveMemberRole.mockResolvedValue('student')
 
-    const { createTenantLead } = await import('@/app/actions/admin/crm')
+    const { createTenantLead, assignLeadStaff } = await import('@/app/actions/admin/crm')
     await expect(
       createTenantLead({ fullName: 'Test Lead', email: 'lead@example.com' }),
     ).rejects.toThrow(/Forbidden/)
+    await expect(assignLeadStaff('lead-1', 'staff-1')).rejects.toThrow(/Forbidden/)
   })
 })
