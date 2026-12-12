@@ -152,6 +152,28 @@ export async function executeApprovedAcademyBlueprint(
 
   const admin = createAdminClient()
 
+  // Idempotency / double-submit guard: return recent matching draft course if created within 5 minutes
+  const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString()
+  const { data: recentDuplicate } = await admin
+    .from('courses')
+    .select('course_id')
+    .eq('tenant_id', tenantId)
+    .eq('author_id', userId)
+    .eq('title', parsed.data.courseTitle.trim())
+    .eq('status', 'draft')
+    .gte('created_at', fiveMinutesAgo)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (recentDuplicate?.course_id) {
+    return {
+      ok: true,
+      courseId: recentDuplicate.course_id,
+      lessonCount: parsed.data.lessons.length,
+    }
+  }
+
   // Ensure author profile row exists for FK
   await admin
     .from('profiles')
@@ -198,7 +220,7 @@ export async function executeApprovedAcademyBlueprint(
   // 3. Create INACTIVE product (never auto-activated for sale) + link to course
   let productId: number | undefined
   if (parsed.data.priceInr > 0) {
-    const { data: product } = await admin
+    const { data: product, error: prodErr } = await admin
       .from('products')
       .insert({
         name: parsed.data.productName.trim(),
@@ -212,12 +234,20 @@ export async function executeApprovedAcademyBlueprint(
       .select('product_id')
       .single()
 
-    if (product?.product_id) {
-      productId = product.product_id
-      await admin.from('product_courses').insert({
-        product_id: product.product_id,
-        course_id: course.course_id,
-      })
+    if (prodErr || !product?.product_id) {
+      await admin.from('courses').delete().eq('course_id', course.course_id).eq('tenant_id', tenantId)
+      return { ok: false, error: prodErr?.message || 'Could not create draft product' }
+    }
+
+    productId = product.product_id
+    const { error: linkErr } = await admin.from('product_courses').insert({
+      product_id: product.product_id,
+      course_id: course.course_id,
+    })
+    if (linkErr) {
+      await admin.from('products').delete().eq('product_id', product.product_id).eq('tenant_id', tenantId)
+      await admin.from('courses').delete().eq('course_id', course.course_id).eq('tenant_id', tenantId)
+      return { ok: false, error: linkErr.message }
     }
   }
 

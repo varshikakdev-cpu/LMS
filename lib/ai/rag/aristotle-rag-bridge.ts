@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { retrieveCourseKnowledge, type RetrievalResult } from './retrieval'
-import { buildGroundedContextBlock } from './security'
+import { buildGroundedContextBlock, type VerifiedCitationChunk } from './security'
 import {
   estimateMicroUsdCost,
   releaseAiBudget,
@@ -55,6 +55,8 @@ export async function executeGuardedTutorTurn(params: {
   systemPrompt: string
   idempotencyKey: string
   adapter?: TutorModelAdapter
+  fallbackChunks?: VerifiedCitationChunk[]
+  fallbackCitations?: RetrievalResult['citations']
 }): Promise<{
   status: 'OK' | 'BUDGET_EXCEEDED' | 'UNAUTHORIZED' | 'INSUFFICIENT_EVIDENCE'
   text?: string
@@ -66,9 +68,19 @@ export async function executeGuardedTutorTurn(params: {
     return { status: 'UNAUTHORIZED' }
   }
 
+  const effectiveChunks =
+    retrieval.chunks.length > 0 ? retrieval.chunks : (params.fallbackChunks ?? [])
+  const effectiveCitations =
+    retrieval.citations.length > 0 ? retrieval.citations : (params.fallbackCitations ?? [])
+  const hasEvidence = retrieval.status === 'FOUND' || effectiveChunks.length > 0
+  const effectiveContextLength =
+    contextBlock.length > 0
+      ? contextBlock.length
+      : effectiveChunks.reduce((sum, c) => sum + c.chunkText.length, 0)
+
   const adapter = params.adapter ?? new FailClosedUnconfiguredAdapter()
   const estimatedMicroUsd = estimateMicroUsdCost(adapter.modelId, {
-    inputTokens: Math.ceil((params.systemPrompt.length + contextBlock.length + params.query.length) / 4) + 100,
+    inputTokens: Math.ceil((params.systemPrompt.length + effectiveContextLength + params.query.length) / 4) + 100,
     outputTokens: 300,
   })
 
@@ -91,7 +103,7 @@ export async function executeGuardedTutorTurn(params: {
     const reply = await adapter.generateGroundedReply({
       systemPrompt: params.systemPrompt,
       userQuery: params.query,
-      chunks: retrieval.chunks,
+      chunks: effectiveChunks,
     })
     const actualMicroUsd = estimateMicroUsdCost(reply.modelId, {
       inputTokens: reply.inputTokens,
@@ -104,7 +116,7 @@ export async function executeGuardedTutorTurn(params: {
     })
     settled = true
 
-    if (retrieval.status !== 'FOUND') {
+    if (!hasEvidence) {
       return {
         status: 'INSUFFICIENT_EVIDENCE',
         text: reply.text,
@@ -115,7 +127,7 @@ export async function executeGuardedTutorTurn(params: {
     return {
       status: 'OK',
       text: reply.text,
-      citations: retrieval.citations,
+      citations: effectiveCitations,
     }
   } finally {
     if (!settled) {

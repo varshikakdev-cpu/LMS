@@ -4,7 +4,7 @@ import { useAristotle, useAristotleOptional } from './aristotle-provider'
 import type { ComponentProps } from 'react'
 import { useState, useEffect, useCallback } from 'react'
 import { toast } from 'sonner'
-import { IconX, IconRotateClockwise2 } from '@tabler/icons-react'
+import { IconX, IconRotateClockwise2, IconHistory, IconTrash } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
@@ -49,6 +49,7 @@ import { useAristotleGuardedChat } from './use-aristotle-guarded-chat'
 function InnerAristotlePanel() {
     const { isOpen, close, courseId, contextPage, contextLabel, personaName } = useAristotle()
     const [isRestarting, setIsRestarting] = useState(false)
+    const [showHistory, setShowHistory] = useState(false)
     const { textInput } = usePromptInputController()
     const t = useTranslations('aristotle')
 
@@ -82,6 +83,7 @@ function InnerAristotlePanel() {
         mode,
         setMode,
         hintLevel,
+        sessions,
         messages,
         isLoading,
         isSimulated,
@@ -91,6 +93,9 @@ function InnerAristotlePanel() {
         cancel,
         retryLastTurn,
         resetSession,
+        refreshSessions,
+        loadSession,
+        deleteSession,
     } = useAristotleGuardedChat({ courseId, contextPage })
 
     const displayName = personaName || t('name')
@@ -174,6 +179,20 @@ function InnerAristotlePanel() {
                             variant="ghost"
                             size="icon"
                             className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                            onClick={() => {
+                                const next = !showHistory
+                                setShowHistory(next)
+                                if (next) void refreshSessions()
+                            }}
+                            aria-label="Conversation history"
+                            title="Conversation history"
+                        >
+                            <IconHistory className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-muted-foreground hover:text-foreground"
                             onClick={handleNewSession}
                             disabled={isRestarting || isLoading}
                             aria-label={t('newSession')}
@@ -195,6 +214,40 @@ function InnerAristotlePanel() {
                 <AristotleModeSelector mode={mode} onChange={setMode} disabled={isLoading} />
                 <AristotlePrivacyNotice />
                 <AristotleSimulatedBanner visible={isSimulated} />
+
+                {showHistory && (
+                    <div className="mx-4 mt-2 max-h-44 overflow-y-auto rounded-md border border-border bg-muted/40 p-2 space-y-1">
+                        <div className="text-[11px] font-semibold text-muted-foreground px-1">
+                            Past Conversations
+                        </div>
+                        {sessions.length === 0 ? (
+                            <p className="text-xs text-muted-foreground px-1 py-2">No saved conversations yet.</p>
+                        ) : (
+                            sessions.map((s) => (
+                                <div key={s.session_id} className="flex items-center justify-between gap-1 rounded px-1.5 py-1 hover:bg-muted">
+                                    <button
+                                        type="button"
+                                        className="min-w-0 flex-1 text-left text-xs truncate text-foreground"
+                                        onClick={() => {
+                                            void loadSession(s.session_id)
+                                            setShowHistory(false)
+                                        }}
+                                    >
+                                        {s.summary || 'Study conversation'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        aria-label="Delete conversation"
+                                        className="text-muted-foreground hover:text-destructive p-1"
+                                        onClick={() => void deleteSession(s.session_id)}
+                                    >
+                                        <IconTrash className="h-3 w-3" />
+                                    </button>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                )}
 
                 {budgetNotice && (
                     <div

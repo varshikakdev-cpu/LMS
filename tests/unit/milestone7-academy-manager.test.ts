@@ -101,9 +101,27 @@ describe('Milestone 7 Approval-Driven AI Academy Manager', () => {
     }))
     const productCourseInsert = vi.fn().mockResolvedValue({ error: null })
 
+    const courseSelect = () => ({
+      eq: () => ({
+        eq: () => ({
+          eq: () => ({
+            eq: () => ({
+              gte: () => ({
+                order: () => ({
+                  limit: () => ({
+                    maybeSingle: async () => ({ data: null }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+        }),
+      }),
+    })
+
     mockAdminFrom.mockImplementation((table: string) => {
       if (table === 'profiles') return { upsert: vi.fn().mockResolvedValue({ error: null }) }
-      if (table === 'courses') return { insert: courseInsert }
+      if (table === 'courses') return { select: courseSelect, insert: courseInsert }
       if (table === 'lessons') return { insert: lessonInsert }
       if (table === 'products') return { insert: productInsert }
       if (table === 'product_courses') return { insert: productCourseInsert }

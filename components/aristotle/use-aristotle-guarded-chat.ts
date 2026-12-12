@@ -25,6 +25,12 @@ export function clearAllAristotleClientSessions() {
   }
 }
 
+export interface AristotleSessionSummary {
+  session_id: string
+  summary: string | null
+  started_at: string
+}
+
 export function useAristotleGuardedChat(params: {
   courseId: number
   contextPage?: string | null
@@ -34,6 +40,8 @@ export function useAristotleGuardedChat(params: {
 
   const [mode, setMode] = useState<AristotleLearningMode>('tutor_assistance')
   const [hintLevel, setHintLevel] = useState<number>(1)
+  const [sessionId, setSessionId] = useState<string | null>(null)
+  const [sessions, setSessions] = useState<AristotleSessionSummary[]>([])
   const [messages, setMessages] = useState<AristotleGuardedMessage[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [isSimulated, setIsSimulated] = useState(false)
@@ -121,11 +129,15 @@ export function useAristotleGuardedChat(params: {
             guidedAction: options?.guidedAction,
             hintLevel: effectiveHint,
             locale,
+            sessionId,
             contextPage: params.contextPage ?? null,
           }),
         })
 
         const data = await res.json().catch(() => ({}))
+        if (typeof data.sessionId === 'string' && data.sessionId) {
+          setSessionId(data.sessionId)
+        }
         if (typeof data.isSimulated === 'boolean') {
           setIsSimulated(data.isSimulated)
         }
@@ -201,7 +213,7 @@ export function useAristotleGuardedChat(params: {
         setIsLoading(false)
       }
     },
-    [hintLevel, isLoading, locale, mode, params.contextPage, params.courseId, t]
+    [hintLevel, isLoading, locale, mode, params.contextPage, params.courseId, sessionId, t]
   )
 
   const retryLastTurn = useCallback(() => {
@@ -214,6 +226,7 @@ export function useAristotleGuardedChat(params: {
 
   const resetSession = useCallback(() => {
     cancel()
+    setSessionId(null)
     setMessages([])
     setHintLevel(1)
     setBudgetNotice(null)
@@ -225,10 +238,76 @@ export function useAristotleGuardedChat(params: {
     }
   }, [cancel, params.courseId])
 
+  const refreshSessions = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/aristotle/sessions?courseId=${params.courseId}`)
+      if (!res.ok) return
+      const data = (await res.json()) as { sessions?: AristotleSessionSummary[] }
+      if (Array.isArray(data.sessions)) {
+        setSessions(data.sessions)
+      }
+    } catch {
+      // ignore offline/transient fetch errors
+    }
+  }, [params.courseId])
+
+  const loadSession = useCallback(
+    async (targetSessionId: string) => {
+      try {
+        const res = await fetch(
+          `/api/aristotle/sessions?courseId=${params.courseId}&sessionId=${encodeURIComponent(targetSessionId)}`,
+        )
+        if (!res.ok) return
+        const data = (await res.json()) as {
+          messages?: Array<{
+            message_id: string
+            role: 'user' | 'assistant'
+            content: string
+          }>
+        }
+        if (Array.isArray(data.messages)) {
+          setSessionId(targetSessionId)
+          setMessages(
+            data.messages.map((m) => ({
+              id: m.message_id,
+              role: m.role,
+              text: m.content,
+            })),
+          )
+        }
+      } catch {
+        toast.error(t('toast.error'))
+      }
+    },
+    [params.courseId, t],
+  )
+
+  const deleteSession = useCallback(
+    async (targetSessionId: string) => {
+      try {
+        const res = await fetch(
+          `/api/aristotle/sessions?sessionId=${encodeURIComponent(targetSessionId)}`,
+          { method: 'DELETE' },
+        )
+        if (!res.ok) return
+        setSessions((prev) => prev.filter((s) => s.session_id !== targetSessionId))
+        if (sessionId === targetSessionId) {
+          setSessionId(null)
+          setMessages([])
+        }
+      } catch {
+        toast.error(t('toast.error'))
+      }
+    },
+    [sessionId, t],
+  )
+
   return {
     mode,
     setMode,
     hintLevel,
+    sessionId,
+    sessions,
     messages,
     isLoading,
     isSimulated,
@@ -238,5 +317,8 @@ export function useAristotleGuardedChat(params: {
     cancel,
     retryLastTurn,
     resetSession,
+    refreshSessions,
+    loadSession,
+    deleteSession,
   }
 }
