@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import Link from 'next/link'
 import { toast } from 'sonner'
-import { Copy, Sparkles, Megaphone } from 'lucide-react'
+import { Copy, Sparkles, Megaphone, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -10,10 +11,14 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import {
-  generateAcademyLaunchPlan,
   generateCampaignDraft,
   type CampaignChannel,
 } from '@/app/actions/admin/marketing-ai'
+import {
+  executeApprovedAcademyBlueprint,
+  proposeAcademyBlueprint,
+  type AcademyBlueprint,
+} from '@/app/actions/admin/academy-manager'
 
 export function CampaignStudio({ schoolName }: { schoolName: string }) {
   const [isPending, startTransition] = useTransition()
@@ -29,8 +34,13 @@ export function CampaignStudio({ schoolName }: { schoolName: string }) {
   const [planAudience, setPlanAudience] = useState('College students')
   const [planDays, setPlanDays] = useState('30')
   const [planPrice, setPlanPrice] = useState('2999')
-  const [planOutput, setPlanOutput] = useState('')
+  const [blueprint, setBlueprint] = useState<AcademyBlueprint | null>(null)
   const [planAiPowered, setPlanAiPowered] = useState(false)
+  const [createdResult, setCreatedResult] = useState<{
+    courseId: number
+    productId?: number
+    lessonCount: number
+  } | null>(null)
 
   const handleDraft = (e: React.FormEvent) => {
     e.preventDefault()
@@ -47,22 +57,40 @@ export function CampaignStudio({ schoolName }: { schoolName: string }) {
     })
   }
 
-  const handlePlan = (e: React.FormEvent) => {
+  const handleProposeBlueprint = (e: React.FormEvent) => {
     e.preventDefault()
+    setCreatedResult(null)
     startTransition(async () => {
-      const res = await generateAcademyLaunchPlan({
+      const res = await proposeAcademyBlueprint({
         topic: planTopic,
         audience: planAudience,
         durationDays: Number(planDays),
         priceInr: Number(planPrice),
       })
-      if (!res.ok) {
-        toast.error(res.error || 'Could not generate launch plan')
+      if (!res.ok || !res.blueprint) {
+        toast.error(res.error || 'Could not generate blueprint')
         return
       }
-      setPlanOutput(res.plan)
+      setBlueprint(res.blueprint)
       setPlanAiPowered(res.aiPowered)
-      toast.success(res.aiPowered ? 'AI launch blueprint ready' : 'Launch blueprint ready')
+      toast.success(res.aiPowered ? 'AI blueprint ready for your approval' : 'Template blueprint ready for review')
+    })
+  }
+
+  const handleApproveAndCreate = () => {
+    if (!blueprint) return
+    startTransition(async () => {
+      const res = await executeApprovedAcademyBlueprint(blueprint)
+      if (!res.ok || !res.courseId) {
+        toast.error(res.error || 'Could not create draft course')
+        return
+      }
+      setCreatedResult({
+        courseId: res.courseId,
+        productId: res.productId,
+        lessonCount: res.lessonCount ?? blueprint.lessons.length,
+      })
+      toast.success('Draft course & product created! Nothing was published automatically.')
     })
   }
 
@@ -163,11 +191,11 @@ export function CampaignStudio({ schoolName }: { schoolName: string }) {
             AI Academy Setup Planner
           </CardTitle>
           <CardDescription>
-            Generate an approval-ready curriculum, pricing, and onboarding checklist for a new program.
+            Step 1: Generate a structured blueprint. Step 2: Review and approve to create draft courses &amp; inactive pricing.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <form onSubmit={handlePlan} className="space-y-3">
+          <form onSubmit={handleProposeBlueprint} className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="plan-topic">Program Topic</Label>
               <Input
@@ -207,23 +235,87 @@ export function CampaignStudio({ schoolName }: { schoolName: string }) {
               </div>
             </div>
             <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
-              Generate Launch Plan
+              Generate Blueprint
             </Button>
           </form>
 
-          {planOutput && (
-            <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
-              <div className="flex items-center justify-between gap-2">
+          {blueprint && (
+            <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <Badge variant={planAiPowered ? 'default' : 'secondary'}>
                   {planAiPowered ? 'AI Generated' : 'Template Fallback'}
                 </Badge>
+                <span className="text-xs text-muted-foreground">
+                  {blueprint.lessons.length} draft lessons · ₹{blueprint.priceInr.toLocaleString('en-IN')}
+                </span>
               </div>
-              <Textarea value={planOutput} onChange={(e) => setPlanOutput(e.target.value)} rows={7} className="font-mono text-xs" />
-              <div className="flex justify-end">
-                <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={() => copyText(planOutput)}>
+
+              <div className="space-y-2">
+                <Input
+                  value={blueprint.courseTitle}
+                  onChange={(e) => setBlueprint({ ...blueprint, courseTitle: e.target.value })}
+                  aria-label="Course title"
+                />
+                <Textarea
+                  value={blueprint.courseDescription}
+                  onChange={(e) => setBlueprint({ ...blueprint, courseDescription: e.target.value })}
+                  rows={2}
+                  className="text-xs"
+                  aria-label="Course description"
+                />
+              </div>
+
+              <ul className="space-y-1 text-xs text-muted-foreground list-disc pl-4">
+                {blueprint.lessons.map((l, i) => (
+                  <li key={i}>{l.title}</li>
+                ))}
+              </ul>
+
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5"
+                  onClick={() => copyText(blueprint.promoCopy)}
+                >
                   <Copy className="h-3.5 w-3.5" />
-                  Copy Blueprint
+                  Copy Promo
                 </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={handleApproveAndCreate}
+                >
+                  Approve &amp; Create Drafts
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {createdResult && (
+            <div className="rounded-lg border border-border bg-card p-3 text-xs space-y-2">
+              <div className="flex items-center gap-1.5 font-semibold text-foreground">
+                <CheckCircle2 className="h-4 w-4 text-primary" />
+                Created draft course ({createdResult.lessonCount} draft lessons)
+                {createdResult.productId ? ' + inactive product' : ''}
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  href={`/dashboard/teacher/courses/${createdResult.courseId}`}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  Edit Draft Course →
+                </Link>
+                {createdResult.productId && (
+                  <Link
+                    href={`/dashboard/admin/products/${createdResult.productId}/edit`}
+                    className="font-semibold text-primary hover:underline"
+                  >
+                    Review Draft Product →
+                  </Link>
+                )}
               </div>
             </div>
           )}
