@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCurrentTenantId } from '@/lib/supabase/tenant'
 import { rateLimit } from '@/lib/rate-limit'
+import { buildConsentSettingKey } from '@/lib/marketing/unsubscribe-token'
 
 const leadRateLimiter = rateLimit({
   interval: 60 * 1000,
@@ -16,6 +17,7 @@ const leadSchema = z.object({
   courseId: z.coerce.number().int().positive().optional(),
   notes: z.string().trim().max(1000).optional(),
   source: z.string().trim().max(40).optional(),
+  marketingOptIn: z.boolean().optional(),
 })
 
 export async function POST(req: NextRequest) {
@@ -77,6 +79,22 @@ export async function POST(req: NextRequest) {
       .eq('id', existingLead.id)
       .eq('tenant_id', tenantId)
 
+    if (parsed.data.marketingOptIn) {
+      await admin.from('tenant_settings').upsert(
+        {
+          tenant_id: tenantId,
+          setting_key: buildConsentSettingKey(normalizedEmail),
+          setting_value: {
+            email: normalizedEmail,
+            consented: true,
+            source: 'public_enquiry_form',
+            consentedAt: new Date().toISOString(),
+          },
+        },
+        { onConflict: 'tenant_id,setting_key' },
+      )
+    }
+
     return NextResponse.json({ ok: true, duplicate: true }, { status: 200 })
   }
 
@@ -94,6 +112,22 @@ export async function POST(req: NextRequest) {
   if (error) {
     console.error('[api/leads] insert error:', error)
     return NextResponse.json({ error: 'Could not submit enquiry' }, { status: 500 })
+  }
+
+  if (parsed.data.marketingOptIn) {
+    await admin.from('tenant_settings').upsert(
+      {
+        tenant_id: tenantId,
+        setting_key: buildConsentSettingKey(normalizedEmail),
+        setting_value: {
+          email: normalizedEmail,
+          consented: true,
+          source: 'public_enquiry_form',
+          consentedAt: new Date().toISOString(),
+        },
+      },
+      { onConflict: 'tenant_id,setting_key' },
+    )
   }
 
   return NextResponse.json({ ok: true }, { status: 201 })

@@ -7,6 +7,8 @@ export interface SendEmailOptions {
   replyTo?: string
   /** Stable across retries of the same Auth hook to prevent duplicate emails. */
   idempotencyKey?: string
+  /** Optional provider tags (e.g. tenant_id, campaign_id) echoed in Resend webhooks. */
+  tags?: Array<{ name: string; value: string }>
 }
 
 /**
@@ -41,6 +43,7 @@ export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
           subject: options.subject,
           html: options.html,
           reply_to: options.replyTo || status.from,
+          ...(options.tags && options.tags.length > 0 ? { tags: options.tags } : {}),
         }),
         signal: AbortSignal.timeout(3500),
       })

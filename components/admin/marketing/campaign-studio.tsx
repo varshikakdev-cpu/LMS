@@ -299,11 +299,18 @@ export function CampaignStudio({ schoolName }: { schoolName: string }) {
 
                   {audience.recentRuns.length > 0 && (
                     <div className="space-y-1 border-t pt-2">
-                      <p className="font-medium text-foreground">Recent Email Campaign Runs</p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-medium text-foreground">Recent Email Campaign Runs</p>
+                        <span className="text-[11px] text-muted-foreground">
+                          Webhook events: {audience.deliveryStats.delivered} delivered ·{' '}
+                          {audience.deliveryStats.bounced} bounced ·{' '}
+                          {audience.deliveryStats.complained} complained
+                        </span>
+                      </div>
                       <ul className="space-y-1 text-[11px] text-muted-foreground">
                         {audience.recentRuns.slice(0, 3).map((r) => (
                           <li key={r.id}>
-                            {r.subject} · {r.acceptedCount}/{r.recipientCount} accepted ({r.segment})
+                            {r.subject} · {r.acceptedCount}/{r.recipientCount} provider accepted ({r.segment})
                           </li>
                         ))}
                       </ul>

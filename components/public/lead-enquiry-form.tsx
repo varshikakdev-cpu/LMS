@@ -20,6 +20,7 @@ export function LeadEnquiryForm({
   const [phone, setPhone] = useState('')
   const [courseId, setCourseId] = useState('')
   const [notes, setNotes] = useState('')
+  const [marketingOptIn, setMarketingOptIn] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
@@ -38,6 +39,7 @@ export function LeadEnquiryForm({
           courseId: courseId ? Number(courseId) : undefined,
           notes: notes || undefined,
           source: 'website',
+          marketingOptIn,
         }),
       })
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string }
@@ -51,6 +53,7 @@ export function LeadEnquiryForm({
       setPhone('')
       setCourseId('')
       setNotes('')
+      setMarketingOptIn(false)
       toast.success('Enquiry submitted! Our admissions team will reach out soon.')
     } catch {
       toast.error('Failed to submit enquiry')
@@ -129,6 +132,18 @@ export function LeadEnquiryForm({
                 placeholder="Tell us what you want to learn or ask about batch timings..."
                 rows={2}
               />
+            </div>
+            <div className="sm:col-span-2 flex items-start gap-2">
+              <input
+                id="lead-marketing-optin"
+                type="checkbox"
+                checked={marketingOptIn}
+                onChange={(e) => setMarketingOptIn(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded border-input"
+              />
+              <Label htmlFor="lead-marketing-optin" className="text-xs font-normal text-muted-foreground leading-relaxed">
+                Send me course updates, batch announcements, and promotional offers from {schoolName} (optional; you can unsubscribe anytime).
+              </Label>
             </div>
             <div className="sm:col-span-2 flex justify-end">
               <Button type="submit" disabled={submitting}>
