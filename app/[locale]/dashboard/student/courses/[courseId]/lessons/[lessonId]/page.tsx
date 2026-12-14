@@ -10,6 +10,7 @@ import { serializeLessonMdx } from './serialize-lesson'
 import { LessonResources } from '@/components/student/lesson-resources'
 import { IconMenu2, IconSparkles, IconLock } from '@tabler/icons-react'
 import { LessonNavigation } from './lesson-navigation'
+import { OfflineLessonButton } from '@/components/student/offline-lesson-button'
 import { LessonComments } from '@/components/student/lesson-comments'
 import { LessonDiscussion } from '@/components/community/lesson-discussion'
 import dynamic from 'next/dynamic'
@@ -539,6 +540,22 @@ export default async function LessonPage({ params }: PageProps) {
               </section>
               </AnimatedSection>
             )}
+
+            <div className="flex justify-end">
+              <OfflineLessonButton
+                tenantId={tenantId}
+                userId={userId}
+                courseId={numericCourseId}
+                courseTitle={
+                  (Array.isArray(lessonData.courses)
+                    ? lessonData.courses[0]?.title
+                    : (lessonData.courses as { title?: string } | null)?.title) ?? 'Course'
+                }
+                lessonId={lesson.id}
+                lessonTitle={lesson.title}
+                lessonContent={lesson.content ?? ''}
+              />
+            </div>
 
             <LessonDiscussion tenantId={tenantId} userId={userId} courseId={numericCourseId} lessonId={lesson.id} />
 
