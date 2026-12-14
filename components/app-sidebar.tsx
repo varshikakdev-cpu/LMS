@@ -245,6 +245,7 @@ export function AppSidebar({ userRole, challengesEnabled = false, ...props }: Ap
                     items: [
                         { title: 'CRM & Enquiries', href: "/dashboard/admin/crm" },
                         { title: 'Onboarding & Cohorts', href: "/dashboard/admin/onboarding" },
+                        { title: 'Career & Placements', href: "/dashboard/admin/placements" },
                         { title: t('community'), href: "/dashboard/admin/community", badgeKey: 'community' },
                         { title: t('onlineMeets'), href: "/dashboard/admin/meetings" },
                     ],
@@ -317,6 +318,7 @@ export function AppSidebar({ userRole, challengesEnabled = false, ...props }: Ap
                     ],
                 },
                 { title: t('community'), href: "/dashboard/student/community", icon: IconMessages, badgeKey: 'community' },
+                { title: 'Career & Placements', href: "/dashboard/student/career", icon: IconTrophy },
                 { title: t('onlineMeets'), href: "/dashboard/student/meetings", icon: IconVideo },
                 { title: 'My Notes', href: "/dashboard/student/notes", icon: IconNotes },
                 { title: t('challenges'), href: "/dashboard/student/challenges", icon: IconTrophy },
