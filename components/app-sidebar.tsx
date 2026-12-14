@@ -283,6 +283,7 @@ export function AppSidebar({ userRole, challengesEnabled = false, ...props }: Ap
                 {
                     title: t('settings'), href: "/dashboard/admin/settings", icon: IconSettings, tourId: 'sidebar-settings',
                     items: [
+                        { title: 'Enterprise & Institution', href: "/dashboard/admin/enterprise" },
                         { title: t('billing'), href: "/dashboard/admin/billing" },
                         { title: t('apiTokens'), href: "/dashboard/admin/api-tokens" },
                         { title: t('aiSettings'), href: "/dashboard/admin/settings/ai" },
