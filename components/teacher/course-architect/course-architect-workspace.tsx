@@ -10,12 +10,13 @@ import { cn } from '@/lib/utils'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CourseArchitectChat, type ContentChange } from './course-architect-chat'
 import { CourseBlueprint } from './course-blueprint'
+import { CurriculumBuilderPanel } from './curriculum-builder-panel'
 import { courseIdFromCreateResult, type ArchitectScope } from './scope'
 
 interface Props {
     initialCourseId: number | null
     tenantId: string
-    locale: 'en' | 'es'
+    locale: 'en' | 'es' | 'ta'
 }
 
 export function CourseArchitectWorkspace({ initialCourseId, tenantId, locale }: Props) {
@@ -23,7 +24,7 @@ export function CourseArchitectWorkspace({ initialCourseId, tenantId, locale }: 
     const router = useRouter()
     const [courseId, setCourseId] = useState<number | null>(initialCourseId)
     const [refreshKey, setRefreshKey] = useState(0)
-    const [tab, setTab] = useState<'chat' | 'blueprint'>('chat')
+    const [tab, setTab] = useState<'chat' | 'curriculum' | 'blueprint'>('chat')
     // Outline changed while the user was on the Chat tab (mobile): dot on the tab + polite announcement.
     const [outlineChanged, setOutlineChanged] = useState(0)
     const tabRef = useRef(tab)
@@ -31,7 +32,7 @@ export function CourseArchitectWorkspace({ initialCourseId, tenantId, locale }: 
         tabRef.current = tab
     }, [tab])
 
-    const onTabChange = (v: 'chat' | 'blueprint') => {
+    const onTabChange = (v: 'chat' | 'curriculum' | 'blueprint') => {
         setTab(v)
         if (v === 'blueprint') setOutlineChanged(0)
     }
@@ -54,11 +55,12 @@ export function CourseArchitectWorkspace({ initialCourseId, tenantId, locale }: 
     return (
         <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                {/* Mobile pane switcher; both panes stay mounted so the chat keeps its state. */}
-                <Tabs value={tab} onValueChange={(v) => onTabChange(v as 'chat' | 'blueprint')} className="lg:hidden">
+                {/* Mode & mobile pane switcher */}
+                <Tabs value={tab} onValueChange={(v) => onTabChange(v as 'chat' | 'curriculum' | 'blueprint')}>
                     <TabsList>
                         <TabsTrigger value="chat">{t('chatTab')}</TabsTrigger>
-                        <TabsTrigger value="blueprint" className="gap-1.5">
+                        <TabsTrigger value="curriculum">Document &amp; Curriculum</TabsTrigger>
+                        <TabsTrigger value="blueprint" className="gap-1.5 lg:hidden">
                             {t('blueprintTab')}
                             {outlineChanged > 0 && (
                                 <span
@@ -85,6 +87,18 @@ export function CourseArchitectWorkspace({ initialCourseId, tenantId, locale }: 
             </div>
 
             <div className="grid h-[calc(100dvh-16rem)] min-h-[26rem] gap-4 lg:h-[calc(100dvh-14rem)] lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                {tab === 'curriculum' ? (
+                    <div className="min-h-0 overflow-y-auto rounded-card bg-card p-4 ring-1 ring-foreground/10">
+                        <CurriculumBuilderPanel
+                            defaultLanguage={locale}
+                            onCourseCreated={(id) => {
+                                setCourseId(id)
+                                setRefreshKey((k) => k + 1)
+                                router.refresh()
+                            }}
+                        />
+                    </div>
+                ) : (
                 <section
                     aria-label={t('chatTab')}
                     className={cn(
@@ -99,6 +113,7 @@ export function CourseArchitectWorkspace({ initialCourseId, tenantId, locale }: 
                         className="flex h-full min-h-0 flex-col"
                     />
                 </section>
+                )}
                 <aside
                     aria-label={t('blueprintTab')}
                     className={cn(

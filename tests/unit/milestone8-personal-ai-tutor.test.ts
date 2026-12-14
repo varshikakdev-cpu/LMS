@@ -63,17 +63,43 @@ describe('Milestone 8 Personal AI Tutor (M8-B)', () => {
   it('blocks all course-bound tutor modes on active unsubmitted exam pages', async () => {
     mockHasCourseAccess.mockResolvedValue(true)
     const mockSupabase = {
-      from: () => ({
-        select: () => ({
-          eq: () => ({
+      from: (table: string) => {
+        if (table === 'exams') {
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  eq: () => ({
+                    limit: async () => ({ data: [{ exam_id: 5 }] }),
+                  }),
+                }),
+              }),
+            }),
+          }
+        }
+        return {
+          select: () => ({
+            in: () => ({
+              eq: () => ({
+                eq: () => ({
+                  is: () => ({
+                    limit: () => ({
+                      maybeSingle: async () => ({ data: { submission_id: 1, exam_id: 5, score: null } }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
             eq: () => ({
               eq: () => ({
-                maybeSingle: async () => ({ data: null }),
+                eq: () => ({
+                  maybeSingle: async () => ({ data: null }),
+                }),
               }),
             }),
           }),
-        }),
-      }),
+        }
+      },
     }
 
     const { authorizeAristotleMode } = await import('@/lib/ai/aristotle-modes')
@@ -111,6 +137,19 @@ describe('Milestone 8 Personal AI Tutor (M8-B)', () => {
       tenantId: 'tenant-1',
       supabase: {
         from: (table: string) => {
+          if (table === 'exams') {
+            return {
+              select: () => ({
+                eq: () => ({
+                  eq: () => ({
+                    eq: () => ({
+                      limit: async () => ({ data: [] }),
+                    }),
+                  }),
+                }),
+              }),
+            }
+          }
           if (table === 'course_ai_tutors') {
             return {
               select: () => ({
@@ -159,6 +198,19 @@ describe('Milestone 8 Personal AI Tutor (M8-B)', () => {
       supabase: {
         rpc: async () => ({ data: [], error: null }),
         from: (table: string) => {
+          if (table === 'exams') {
+            return {
+              select: () => ({
+                eq: () => ({
+                  eq: () => ({
+                    eq: () => ({
+                      limit: async () => ({ data: [] }),
+                    }),
+                  }),
+                }),
+              }),
+            }
+          }
           if (table === 'course_ai_tutors') {
             return {
               select: () => ({

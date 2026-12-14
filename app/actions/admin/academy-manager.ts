@@ -132,10 +132,20 @@ Provide a clear course title, 2-3 sentence catalog description, product name, 4-
   }
 }
 
+const RECENT_ACADEMY_EXECUTIONS = new Map<string, ExecuteBlueprintResult>()
+
 export async function executeApprovedAcademyBlueprint(
   blueprint: AcademyBlueprint,
+  idempotencyKey?: string,
 ): Promise<ExecuteBlueprintResult> {
   const { userId, tenantId } = await requireAdminContext()
+
+  const trimmedKey = idempotencyKey?.trim()
+  if (trimmedKey) {
+    const cacheKey = `${tenantId}:${userId}:${trimmedKey}`
+    const cached = RECENT_ACADEMY_EXECUTIONS.get(cacheKey)
+    if (cached?.ok) return cached
+  }
 
   const parsed = blueprintSchema
     .extend({ priceInr: z.number().min(0).max(10_000_000) })
@@ -255,10 +265,14 @@ export async function executeApprovedAcademyBlueprint(
   revalidatePath('/[locale]/dashboard/admin/courses', 'page')
   revalidatePath('/[locale]/dashboard/admin/products', 'page')
 
-  return {
+  const result: ExecuteBlueprintResult = {
     ok: true,
     courseId: course.course_id,
     productId,
     lessonCount: lessonRows.length,
   }
+  if (trimmedKey) {
+    RECENT_ACADEMY_EXECUTIONS.set(`${tenantId}:${userId}:${trimmedKey}`, result)
+  }
+  return result
 }

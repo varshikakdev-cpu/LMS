@@ -308,6 +308,12 @@ export function CampaignStudio({ schoolName }: { schoolName: string }) {
                 >
                   Edit Draft Course →
                 </Link>
+                <Link
+                  href={`/dashboard/teacher/courses/ai?courseId=${createdResult.courseId}`}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  Expand in Course Architect →
+                </Link>
                 {createdResult.productId && (
                   <Link
                     href={`/dashboard/admin/products/${createdResult.productId}/edit`}

@@ -14,7 +14,8 @@ export default async function CourseArchitectPage({
     searchParams: Promise<{ courseId?: string }>
 }) {
     const t = await getTranslations('courseArchitect')
-    const locale = (await getLocale()) === 'es' ? 'es' : 'en'
+    const rawLocale = await getLocale()
+    const locale: 'en' | 'es' | 'ta' = rawLocale === 'es' ? 'es' : rawLocale === 'ta' ? 'ta' : 'en'
     const tenantId = await getCurrentTenantId()
     const userId = await getCurrentUserId()
     if (!userId) redirect('/auth/login')

@@ -45,7 +45,7 @@ export interface ContentChange {
 
 interface Props {
     scope: ArchitectScope
-    locale: 'en' | 'es'
+    locale: 'en' | 'es' | 'ta'
     onContentChanged?: (change: ContentChange) => void
     className?: string
 }
