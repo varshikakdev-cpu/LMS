@@ -5,6 +5,12 @@ import {getCurrentTenantId, getCurrentUserId } from '@/lib/supabase/tenant'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ProgressExplorer } from '@/components/student/progress-explorer'
+import { AdaptiveStudyPlan } from '@/components/student/adaptive-study-plan'
+import { getStudentAdaptiveProfile } from '@/app/actions/student/adaptive-learning'
+import {
+  buildAdaptiveLearningProfile,
+  DEFAULT_STUDY_PREFERENCES,
+} from '@/lib/learning/adaptive-engine'
 import Link from 'next/link'
 import { PageShell, PageHeader } from '@/components/dashboard/page-shell'
 import {
@@ -79,6 +85,11 @@ export default async function StudentProgressPage() {
   if (lessonsError || completionsError || examsError || submissionsError || gradesError) {
     throw new Error('Unable to load your course progress')
   }
+
+  const adaptiveData = await getStudentAdaptiveProfile().catch(() => ({
+    preferences: DEFAULT_STUDY_PREFERENCES,
+    profile: buildAdaptiveLearningProfile({ lessons: [], completions: [], scores: [] }),
+  }))
 
   // Build maps
   const completionSet = new Set(completions?.map((c) => c.lesson_id) || [])
@@ -214,6 +225,12 @@ export default async function StudentProgressPage() {
               </CardContent>
             </Card>
           </div>
+
+          {/* Adaptive Study Plan & Knowledge Gaps (Milestone 13-B) */}
+          <AdaptiveStudyPlan
+            initialPreferences={adaptiveData.preferences}
+            profile={adaptiveData.profile}
+          />
 
           {/* Per-Course Progress */}
           <ProgressExplorer courses={courseProgress} />
