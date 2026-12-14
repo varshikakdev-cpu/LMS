@@ -1,7 +1,9 @@
 import { redirect } from 'next/navigation'
 import { createAdminClient, verifyAdminAccess } from '@/lib/supabase/admin'
 import { getCohorts } from '@/lib/onboarding/onboarding-service'
+import { getOnboardingDripConfig } from '@/lib/onboarding/drip-service'
 import { BulkOnboardingDesk } from '@/components/admin/onboarding/bulk-onboarding-desk'
+import { OnboardingDripCard } from '@/components/admin/onboarding/onboarding-drip-card'
 import type { ImportJobRecord } from '@/lib/onboarding/types'
 
 export default async function AdminOnboardingPage() {
@@ -18,7 +20,7 @@ export default async function AdminOnboardingPage() {
   const admin = createAdminClient()
 
   // Fetch tenant info, seat utilization, cohorts, recent jobs, and courses in parallel
-  const [tenantRes, activeCountRes, pendingCountRes, cohorts, jobsRes, coursesRes] =
+  const [tenantRes, activeCountRes, pendingCountRes, cohorts, jobsRes, coursesRes, dripConfig] =
     await Promise.all([
       admin.from('tenants').select('name, seat_quota').eq('id', tenantId).single(),
       admin.from('tenant_users').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).eq('status', 'active'),
@@ -35,6 +37,7 @@ export default async function AdminOnboardingPage() {
         .select('course_id, title')
         .eq('tenant_id', tenantId)
         .order('course_id', { ascending: true }),
+      getOnboardingDripConfig(admin, tenantId),
     ])
 
   const tenantName = tenantRes.data?.name || 'Institution'
@@ -90,6 +93,7 @@ export default async function AdminOnboardingPage() {
         recentJobs={recentJobs}
         availableCourses={availableCourses}
       />
+      <OnboardingDripCard initialConfig={dripConfig} />
     </div>
   )
 }
