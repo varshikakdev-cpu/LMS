@@ -1,10 +1,20 @@
 #!/usr/bin/env node
 import { execSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const root = process.cwd()
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
+const metaPath = resolve(root, 'lib/build/build-meta.json')
+
+let existingMeta = {}
+if (existsSync(metaPath)) {
+  try {
+    existingMeta = JSON.parse(readFileSync(metaPath, 'utf8'))
+  } catch {
+    existingMeta = {}
+  }
+}
 
 let commitSha = null
 try {
@@ -12,7 +22,7 @@ try {
     .toString()
     .trim()
 } catch {
-  commitSha = null
+  commitSha = typeof existingMeta.commitSha === 'string' && existingMeta.commitSha ? existingMeta.commitSha : null
 }
 
 const builtAt = new Date().toISOString()
@@ -28,5 +38,5 @@ const meta = {
   version: pkg.version ?? null,
 }
 
-writeFileSync(resolve(root, 'lib/build/build-meta.json'), JSON.stringify(meta, null, 2) + '\n', 'utf8')
+writeFileSync(metaPath, JSON.stringify(meta, null, 2) + '\n', 'utf8')
 console.log('[build-meta] Wrote lib/build/build-meta.json:', JSON.stringify(meta))
