@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import { Copy, Sparkles, Megaphone, CheckCircle2 } from 'lucide-react'
+import { Copy, Sparkles, Megaphone, CheckCircle2, Send, Users, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -19,6 +19,12 @@ import {
   proposeAcademyBlueprint,
   type AcademyBlueprint,
 } from '@/app/actions/admin/academy-manager'
+import {
+  getCampaignAudienceAndLogs,
+  sendApprovedEmailCampaign,
+  type AudienceSegment,
+  type CampaignAudienceSummary,
+} from '@/app/actions/admin/campaign-delivery'
 
 export function CampaignStudio({ schoolName }: { schoolName: string }) {
   const [isPending, startTransition] = useTransition()
@@ -29,6 +35,9 @@ export function CampaignStudio({ schoolName }: { schoolName: string }) {
   const [draftSubject, setDraftSubject] = useState('')
   const [draftBody, setDraftBody] = useState('')
   const [draftAiPowered, setDraftAiPowered] = useState(false)
+  const [segment, setSegment] = useState<AudienceSegment>('all_active_leads')
+  const [audience, setAudience] = useState<CampaignAudienceSummary | null>(null)
+  const [campaignIdemKey, setCampaignIdemKey] = useState('')
 
   const [planTopic, setPlanTopic] = useState('')
   const [planAudience, setPlanAudience] = useState('College students')
@@ -53,7 +62,43 @@ export function CampaignStudio({ schoolName }: { schoolName: string }) {
       setDraftSubject(res.subject || '')
       setDraftBody(res.body)
       setDraftAiPowered(res.aiPowered)
+      setCampaignIdemKey(`camp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
       toast.success(res.aiPowered ? 'AI draft ready for review' : 'Template draft ready for review')
+    })
+  }
+
+  const handleLoadAudience = () => {
+    startTransition(async () => {
+      const summary = await getCampaignAudienceAndLogs(
+        segment,
+        channel === 'whatsapp' ? draftBody : undefined,
+      )
+      setAudience(summary)
+      toast.success(`Loaded ${summary.eligibleEmailCount} eligible recipients`)
+    })
+  }
+
+  const handleSendEmailCampaign = () => {
+    if (!draftSubject.trim() || !draftBody.trim()) {
+      toast.error('Please provide both a subject and message body.')
+      return
+    }
+    startTransition(async () => {
+      const res = await sendApprovedEmailCampaign({
+        segment,
+        subject: draftSubject,
+        body: draftBody,
+        idempotencyKey: campaignIdemKey || `camp-${Date.now()}`,
+      })
+      if (!res.ok) {
+        toast.error(res.error || 'Could not send email campaign')
+        return
+      }
+      toast.success(
+        `Campaign processed: ${res.acceptedCount ?? 0} accepted, ${res.failedCount ?? 0} failed`,
+      )
+      const updated = await getCampaignAudienceAndLogs(segment)
+      setAudience(updated)
     })
   }
 
@@ -167,18 +212,104 @@ export function CampaignStudio({ schoolName }: { schoolName: string }) {
                 <div className="text-xs font-semibold text-foreground">Subject: {draftSubject}</div>
               )}
               <Textarea value={draftBody} onChange={(e) => setDraftBody(e.target.value)} rows={5} className="text-xs" />
-              <div className="flex justify-end">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="gap-1.5"
-                  onClick={() => copyText(draftSubject ? `Subject: ${draftSubject}\n\n${draftBody}` : draftBody)}
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                  Copy Approved Draft
-                </Button>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Audience segment"
+                    className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                    value={segment}
+                    onChange={(e) => setSegment(e.target.value as AudienceSegment)}
+                  >
+                    <option value="all_active_leads">All Active CRM Leads</option>
+                    <option value="new_enquiries">New Enquiries Only</option>
+                    <option value="interested_leads">Interested / Counselling Leads</option>
+                    <option value="enrolled_students">Enrolled Students</option>
+                  </select>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="gap-1.5"
+                    disabled={isPending}
+                    onClick={handleLoadAudience}
+                  >
+                    <Users className="h-3.5 w-3.5" />
+                    Preview Audience
+                  </Button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="gap-1.5"
+                    onClick={() => copyText(draftSubject ? `Subject: ${draftSubject}\n\n${draftBody}` : draftBody)}
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy Draft
+                  </Button>
+                  {channel === 'email' && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="gap-1.5"
+                      disabled={isPending || !audience?.mailerConfigured || (audience?.eligibleEmailCount ?? 0) === 0}
+                      onClick={handleSendEmailCampaign}
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      Approve &amp; Send Email
+                    </Button>
+                  )}
+                </div>
               </div>
+
+              {audience && (
+                <div className="space-y-2 rounded border bg-background p-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      Eligible: <strong>{audience.eligibleEmailCount}</strong> · Unsubscribed excluded:{' '}
+                      <strong>{audience.unsubscribedExcluded}</strong>
+                    </span>
+                    <Badge variant={audience.mailerConfigured ? 'default' : 'secondary'}>
+                      {audience.mailerConfigured ? `Mailer: ${audience.mailerFrom}` : 'Mailer not configured'}
+                    </Badge>
+                  </div>
+
+                  {channel === 'whatsapp' && audience.whatsappLinks.length > 0 && (
+                    <div className="space-y-1 pt-1">
+                      <p className="font-medium text-foreground">
+                        WhatsApp Click-to-Chat Opt-In Links ({audience.whatsappLinks.length})
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {audience.whatsappLinks.slice(0, 6).map((w, i) => (
+                          <a
+                            key={i}
+                            href={w.waUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] hover:bg-muted"
+                          >
+                            {w.name} <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {audience.recentRuns.length > 0 && (
+                    <div className="space-y-1 border-t pt-2">
+                      <p className="font-medium text-foreground">Recent Email Campaign Runs</p>
+                      <ul className="space-y-1 text-[11px] text-muted-foreground">
+                        {audience.recentRuns.slice(0, 3).map((r) => (
+                          <li key={r.id}>
+                            {r.subject} · {r.acceptedCount}/{r.recipientCount} accepted ({r.segment})
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </CardContent>
