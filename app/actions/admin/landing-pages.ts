@@ -567,7 +567,9 @@ export async function deactivateLandingPage(id: string): Promise<ActionResult> {
   }
 }
 
-export const unpublishLandingPage = deactivateLandingPage
+export async function unpublishLandingPage(id: string): Promise<ActionResult> {
+  return deactivateLandingPage(id)
+}
 
 export async function rollbackPageVersion(
   pageId: string,

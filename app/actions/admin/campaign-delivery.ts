@@ -8,15 +8,20 @@ import { getActiveMemberRole } from '@/lib/supabase/get-user-role'
 import { getCurrentTenant, getCurrentTenantId, getCurrentUserId } from '@/lib/supabase/tenant'
 import { sendEmail } from '@/lib/email/send'
 import { getMailerStatus } from '@/lib/email/status'
-import { createUnsubscribeToken } from '@/lib/marketing/unsubscribe-token'
+import {
+  buildCampaignLogSettingKey,
+  buildConsentSettingKey,
+  buildUnsubscribeSettingKey,
+  createUnsubscribeToken,
+  normalizeMarketingEmail,
+} from '@/lib/marketing/unsubscribe-token'
 import {
   getDurableIdempotencyResult,
   saveDurableIdempotencyResult,
 } from '@/lib/ai/idempotency'
 
 const MAX_CAMPAIGN_BATCH = 50
-const UNSUB_SETTING_KEY = 'campaign_unsubscribes'
-const LOGS_SETTING_KEY = 'campaign_delivery_logs'
+const LEGACY_UNSUB_SETTING_KEY = 'campaign_unsubscribes'
 
 export type AudienceSegment =
   | 'all_active_leads'
@@ -45,6 +50,7 @@ export interface CampaignAudienceSummary {
   segment: AudienceSegment
   totalMatched: number
   unsubscribedExcluded: number
+  consentMissingExcluded: number
   eligibleEmailCount: number
   mailerConfigured: boolean
   mailerFrom: string | null
@@ -78,7 +84,7 @@ async function requireAdminContext() {
   if (!userId || role !== 'admin') {
     throw new Error('Unauthorized: admin access required')
   }
-  return { userId, tenantId, schoolName: tenant?.name || 'Our Academy', tenantSlug: tenant?.slug || 'default' }
+  return { userId, tenantId, schoolName: tenant?.name || 'Our Academy' }
 }
 
 async function resolveSegmentContacts(
@@ -87,34 +93,12 @@ async function resolveSegmentContacts(
   tenantId: string,
   segment: AudienceSegment,
 ): Promise<{
-  contacts: Array<{ name: string; email: string; phone?: string | null }>
-  unsubscribedSet: Set<string>
+  totalMatched: number
+  eligible: Array<{ name: string; email: string; phone?: string | null }>
+  unsubscribedExcluded: number
+  consentMissingExcluded: number
   recentRuns: CampaignDeliveryLog[]
 }> {
-  const [unsubRes, logsRes] = await Promise.all([
-    admin
-      .from('tenant_settings')
-      .select('setting_value')
-      .eq('tenant_id', tenantId)
-      .eq('setting_key', UNSUB_SETTING_KEY)
-      .maybeSingle(),
-    admin
-      .from('tenant_settings')
-      .select('setting_value')
-      .eq('tenant_id', tenantId)
-      .eq('setting_key', LOGS_SETTING_KEY)
-      .maybeSingle(),
-  ])
-
-  const unsubEmails = Array.isArray((unsubRes.data?.setting_value as { emails?: unknown })?.emails)
-    ? ((unsubRes.data.setting_value as { emails: string[] }).emails)
-    : []
-  const unsubscribedSet = new Set(unsubEmails.map((e) => e.trim().toLowerCase()))
-
-  const recentRuns = Array.isArray((logsRes.data?.setting_value as { runs?: unknown })?.runs)
-    ? ((logsRes.data.setting_value as { runs: CampaignDeliveryLog[] }).runs)
-    : []
-
   const contacts: Array<{ name: string; email: string; phone?: string | null }> = []
 
   if (segment === 'enrolled_students') {
@@ -132,7 +116,7 @@ async function resolveSegmentContacts(
       if (prof?.email && prof.email.includes('@')) {
         contacts.push({
           name: prof.full_name?.trim() || 'Student',
-          email: prof.email.trim().toLowerCase(),
+          email: normalizeMarketingEmail(prof.email),
         })
       }
     }
@@ -155,7 +139,7 @@ async function resolveSegmentContacts(
       if (typeof lead.email === 'string' && lead.email.includes('@')) {
         contacts.push({
           name: (lead.full_name as string)?.trim() || 'Learner',
-          email: lead.email.trim().toLowerCase(),
+          email: normalizeMarketingEmail(lead.email),
           phone: (lead.phone as string | null) ?? null,
         })
       }
@@ -167,12 +151,110 @@ async function resolveSegmentContacts(
   for (const c of contacts) {
     if (!deduped.has(c.email)) deduped.set(c.email, c)
   }
+  const uniqueContacts = Array.from(deduped.values())
+
+  // Fetch per-email unsubscribes, legacy unsubscribes, explicit consents, and atomic logs
+  const unsubKeys = uniqueContacts.map((c) => buildUnsubscribeSettingKey(c.email))
+  const consentKeys = uniqueContacts.map((c) => buildConsentSettingKey(c.email))
+  const lookupKeys = [LEGACY_UNSUB_SETTING_KEY, ...unsubKeys, ...consentKeys]
+
+  const [settingsRes, logsRes] = await Promise.all([
+    lookupKeys.length > 0
+      ? admin
+          .from('tenant_settings')
+          .select('setting_key, setting_value')
+          .eq('tenant_id', tenantId)
+          .in('setting_key', lookupKeys)
+      : Promise.resolve({ data: [] }),
+    admin
+      .from('tenant_settings')
+      .select('setting_key, setting_value')
+      .eq('tenant_id', tenantId)
+      .like('setting_key', 'camp_log_%')
+      .order('updated_at', { ascending: false })
+      .limit(20),
+  ])
+
+  const settingMap = new Map<string, unknown>()
+  for (const row of settingsRes.data ?? []) {
+    settingMap.set(row.setting_key, row.setting_value)
+  }
+
+  const legacyUnsubEmails = Array.isArray(
+    (settingMap.get(LEGACY_UNSUB_SETTING_KEY) as { emails?: unknown })?.emails,
+  )
+    ? ((settingMap.get(LEGACY_UNSUB_SETTING_KEY) as { emails: string[] }).emails)
+    : []
+  const legacyUnsubSet = new Set(legacyUnsubEmails.map(normalizeMarketingEmail))
+
+  const eligible: Array<{ name: string; email: string; phone?: string | null }> = []
+  let unsubscribedExcluded = 0
+  let consentMissingExcluded = 0
+
+  for (const c of uniqueContacts) {
+    const isUnsubscribed =
+      legacyUnsubSet.has(c.email) || settingMap.has(buildUnsubscribeSettingKey(c.email))
+    if (isUnsubscribed) {
+      unsubscribedExcluded += 1
+      continue
+    }
+
+    const consentVal = settingMap.get(buildConsentSettingKey(c.email)) as
+      | { consented?: boolean }
+      | undefined
+    if (!consentVal?.consented) {
+      consentMissingExcluded += 1
+      continue
+    }
+
+    eligible.push(c)
+  }
+
+  const recentRuns: CampaignDeliveryLog[] = []
+  for (const row of logsRes.data ?? []) {
+    const val = row.setting_value as CampaignDeliveryLog | undefined
+    if (val && typeof val.subject === 'string') {
+      recentRuns.push(val)
+    }
+  }
 
   return {
-    contacts: Array.from(deduped.values()),
-    unsubscribedSet,
+    totalMatched: uniqueContacts.length,
+    eligible,
+    unsubscribedExcluded,
+    consentMissingExcluded,
     recentRuns,
   }
+}
+
+export async function recordMarketingOptIn(
+  email: string,
+  source = 'admin_verified_opt_in',
+): Promise<{ ok: boolean; error?: string }> {
+  const { tenantId } = await requireAdminContext()
+  const normalized = normalizeMarketingEmail(email)
+  if (!normalized.includes('@')) {
+    return { ok: false, error: 'Valid email is required.' }
+  }
+
+  const admin = createAdminClient()
+  const { error } = await admin.from('tenant_settings').upsert(
+    {
+      tenant_id: tenantId,
+      setting_key: buildConsentSettingKey(normalized),
+      setting_value: {
+        email: normalized,
+        consented: true,
+        source,
+        consentedAt: new Date().toISOString(),
+      },
+    },
+    { onConflict: 'tenant_id,setting_key' },
+  )
+
+  if (error) return { ok: false, error: error.message }
+  revalidatePath('/[locale]/dashboard/admin/marketing', 'page')
+  return { ok: true }
 }
 
 export async function getCampaignAudienceAndLogs(
@@ -183,14 +265,13 @@ export async function getCampaignAudienceAndLogs(
   const admin = createAdminClient()
   const mailer = getMailerStatus()
 
-  const { contacts, unsubscribedSet, recentRuns } = await resolveSegmentContacts(
-    admin,
-    tenantId,
-    segment,
-  )
-
-  const eligible = contacts.filter((c) => !unsubscribedSet.has(c.email))
-  const unsubscribedExcluded = contacts.length - eligible.length
+  const {
+    totalMatched,
+    eligible,
+    unsubscribedExcluded,
+    consentMissingExcluded,
+    recentRuns,
+  } = await resolveSegmentContacts(admin, tenantId, segment)
 
   const encodedMsg = encodeURIComponent(whatsappMessage?.trim() || '')
   const whatsappLinks: WhatsAppLaunchLink[] = []
@@ -208,8 +289,9 @@ export async function getCampaignAudienceAndLogs(
 
   return {
     segment,
-    totalMatched: contacts.length,
+    totalMatched,
     unsubscribedExcluded,
+    consentMissingExcluded,
     eligibleEmailCount: eligible.length,
     mailerConfigured: mailer.configured,
     mailerFrom: mailer.from,
@@ -270,15 +352,14 @@ export async function sendApprovedEmailCampaign(input: {
     return durableHit.result
   }
 
-  const { contacts, unsubscribedSet, recentRuns } = await resolveSegmentContacts(
-    admin,
-    tenantId,
-    parsed.data.segment,
-  )
-  const batch = contacts.filter((c) => !unsubscribedSet.has(c.email)).slice(0, MAX_CAMPAIGN_BATCH)
+  const { eligible } = await resolveSegmentContacts(admin, tenantId, parsed.data.segment)
+  const batch = eligible.slice(0, MAX_CAMPAIGN_BATCH)
 
   if (batch.length === 0) {
-    return { ok: false, error: 'No eligible subscribed recipients found for this segment.' }
+    return {
+      ok: false,
+      error: 'No consented, subscribed recipients found for this segment.',
+    }
   }
 
   const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || 'https://hottn.com').replace(/\/$/, '')
@@ -326,11 +407,12 @@ export async function sendApprovedEmailCampaign(input: {
     sentAt: new Date().toISOString(),
   }
 
+  // Atomic per-run log key so simultaneous campaign runs never overwrite each other
   await admin.from('tenant_settings').upsert(
     {
       tenant_id: tenantId,
-      setting_key: LOGS_SETTING_KEY,
-      setting_value: { runs: [runLog, ...recentRuns].slice(0, 20) },
+      setting_key: buildCampaignLogSettingKey(parsed.data.idempotencyKey),
+      setting_value: runLog,
     },
     { onConflict: 'tenant_id,setting_key' },
   )
