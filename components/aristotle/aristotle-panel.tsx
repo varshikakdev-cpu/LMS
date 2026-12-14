@@ -2,7 +2,7 @@
 
 import { useAristotle, useAristotleOptional } from './aristotle-provider'
 import type { ComponentProps } from 'react'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { toast } from 'sonner'
 import { IconX, IconRotateClockwise2, IconHistory, IconTrash } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
@@ -34,7 +34,7 @@ import {
 } from '@/components/ai/chat-attachments'
 import { Suggestion, Suggestions } from '@/components/ai-elements/suggestion'
 import { Shimmer } from '@/components/ai-elements/shimmer'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import type { AristotleGuidedAction } from '@/lib/ai/aristotle-modes'
 import {
     AristotleCitationList,
@@ -45,12 +45,19 @@ import {
     AristotleTurnControls,
 } from './aristotle-tutor-controls'
 import { useAristotleGuardedChat } from './use-aristotle-guarded-chat'
+import {
+    AristotleSpeakMessageButton,
+    AristotleVoiceAutoReadToggle,
+    AristotleVoiceInputButton,
+    useAristotleVoice,
+} from './aristotle-voice-controls'
 
 function InnerAristotlePanel() {
     const { isOpen, close, courseId, contextPage, contextLabel, personaName } = useAristotle()
     const [isRestarting, setIsRestarting] = useState(false)
     const [showHistory, setShowHistory] = useState(false)
     const { textInput } = usePromptInputController()
+    const locale = useLocale()
     const t = useTranslations('aristotle')
 
     // Close on Escape
@@ -100,6 +107,36 @@ function InnerAristotlePanel() {
 
     const displayName = personaName || t('name')
     const attachmentInputProps = useChatAttachmentInputProps()
+    const lastAutoSpokenIdRef = useRef<string | null>(null)
+
+    const voice = useAristotleVoice({
+        locale,
+        disabled: isLoading,
+        onTranscript: (spoken) => {
+            void sendTurn(spoken)
+        },
+    })
+
+    useEffect(() => {
+        if (!isOpen) {
+            voice.stopSpeaking()
+            voice.stopListening()
+        }
+    }, [isOpen, voice.stopListening, voice.stopSpeaking])
+
+    useEffect(() => {
+        if (!voice.autoSpeak || isLoading) return
+        const latest = messages[messages.length - 1]
+        if (
+            latest &&
+            latest.role === 'assistant' &&
+            latest.text &&
+            lastAutoSpokenIdRef.current !== latest.id
+        ) {
+            lastAutoSpokenIdRef.current = latest.id
+            voice.speakText(latest.id, latest.text)
+        }
+    }, [isLoading, messages, voice.autoSpeak, voice.speakText])
 
     const handleFormSubmit = async (payload: { text?: string }) => {
         const query = payload?.text?.trim() || ''
@@ -175,6 +212,14 @@ function InnerAristotlePanel() {
                         </div>
                     </div>
                     <div className="flex items-center gap-1">
+                        <AristotleVoiceAutoReadToggle
+                            autoSpeak={voice.autoSpeak}
+                            supported={voice.ttsSupported}
+                            onToggle={() => {
+                                if (voice.autoSpeak) voice.stopSpeaking()
+                                voice.setAutoSpeak((v) => !v)
+                            }}
+                        />
                         <Button
                             variant="ghost"
                             size="icon"
@@ -275,10 +320,17 @@ function InnerAristotlePanel() {
                                 <MessageContent>
                                     <MessageResponse>{message.text}</MessageResponse>
                                     {message.role === 'assistant' && (
-                                        <AristotleCitationList
-                                            citations={message.citations}
-                                            retrievalStatus={message.retrievalStatus}
-                                        />
+                                        <>
+                                            <AristotleSpeakMessageButton
+                                                isSpeaking={voice.speakingMessageId === message.id}
+                                                supported={voice.ttsSupported}
+                                                onClick={() => voice.speakText(message.id, message.text)}
+                                            />
+                                            <AristotleCitationList
+                                                citations={message.citations}
+                                                retrievalStatus={message.retrievalStatus}
+                                            />
+                                        </>
                                     )}
                                 </MessageContent>
                             </Message>
@@ -327,10 +379,19 @@ function InnerAristotlePanel() {
                             <PromptInputFooter>
                                 <PromptInputTools>
                                     <ChatAttachButton />
+                                    <AristotleVoiceInputButton
+                                        isListening={voice.isListening}
+                                        disabled={isLoading}
+                                        supported={voice.sttSupported}
+                                        onToggle={voice.toggleListening}
+                                    />
                                     <AristotleTurnControls
                                         isLoading={isLoading}
                                         canRetry={canRetry}
-                                        onCancel={cancel}
+                                        onCancel={() => {
+                                            voice.stopSpeaking()
+                                            cancel()
+                                        }}
                                         onRetry={retryLastTurn}
                                     />
                                 </PromptInputTools>

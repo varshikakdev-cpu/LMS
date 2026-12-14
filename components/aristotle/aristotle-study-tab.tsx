@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { IconRotateClockwise2, IconHistory } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
@@ -34,7 +34,7 @@ import {
 import { Suggestion, Suggestions } from '@/components/ai-elements/suggestion'
 import { Shimmer } from '@/components/ai-elements/shimmer'
 import { SessionList } from './session-list'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import type { AristotleGuidedAction } from '@/lib/ai/aristotle-modes'
 import {
     AristotleCitationList,
@@ -45,6 +45,12 @@ import {
     AristotleTurnControls,
 } from './aristotle-tutor-controls'
 import { useAristotleGuardedChat } from './use-aristotle-guarded-chat'
+import {
+    AristotleSpeakMessageButton,
+    AristotleVoiceAutoReadToggle,
+    AristotleVoiceInputButton,
+    useAristotleVoice,
+} from './aristotle-voice-controls'
 
 interface AristotleStudyTabProps {
     courseId: number
@@ -54,6 +60,7 @@ function InnerStudyTab({ courseId }: AristotleStudyTabProps) {
     const [isRestarting, setIsRestarting] = useState(false)
     const [showSessions, setShowSessions] = useState(false)
     const { textInput } = usePromptInputController()
+    const locale = useLocale()
     const t = useTranslations('aristotle')
 
     const suggestions = [
@@ -79,6 +86,29 @@ function InnerStudyTab({ courseId }: AristotleStudyTabProps) {
     } = useAristotleGuardedChat({ courseId })
 
     const attachmentInputProps = useChatAttachmentInputProps()
+    const lastAutoSpokenIdRef = useRef<string | null>(null)
+
+    const voice = useAristotleVoice({
+        locale,
+        disabled: isLoading,
+        onTranscript: (spoken) => {
+            void sendTurn(spoken)
+        },
+    })
+
+    useEffect(() => {
+        if (!voice.autoSpeak || isLoading) return
+        const latest = messages[messages.length - 1]
+        if (
+            latest &&
+            latest.role === 'assistant' &&
+            latest.text &&
+            lastAutoSpokenIdRef.current !== latest.id
+        ) {
+            lastAutoSpokenIdRef.current = latest.id
+            voice.speakText(latest.id, latest.text)
+        }
+    }, [isLoading, messages, voice.autoSpeak, voice.speakText])
 
     const handleFormSubmit = async (payload: { text?: string }) => {
         const query = payload?.text?.trim() || ''
@@ -139,6 +169,14 @@ function InnerStudyTab({ courseId }: AristotleStudyTabProps) {
                         {isLoading ? t('thinking') : t('studySubtitle')}
                     </p>
                     <div className="flex items-center gap-1">
+                        <AristotleVoiceAutoReadToggle
+                            autoSpeak={voice.autoSpeak}
+                            supported={voice.ttsSupported}
+                            onToggle={() => {
+                                if (voice.autoSpeak) voice.stopSpeaking()
+                                voice.setAutoSpeak((v) => !v)
+                            }}
+                        />
                         <Button
                             variant="ghost"
                             size="icon"
@@ -191,10 +229,17 @@ function InnerStudyTab({ courseId }: AristotleStudyTabProps) {
                                 <MessageContent>
                                     <MessageResponse>{message.text}</MessageResponse>
                                     {message.role === 'assistant' && (
-                                        <AristotleCitationList
-                                            citations={message.citations}
-                                            retrievalStatus={message.retrievalStatus}
-                                        />
+                                        <>
+                                            <AristotleSpeakMessageButton
+                                                isSpeaking={voice.speakingMessageId === message.id}
+                                                supported={voice.ttsSupported}
+                                                onClick={() => voice.speakText(message.id, message.text)}
+                                            />
+                                            <AristotleCitationList
+                                                citations={message.citations}
+                                                retrievalStatus={message.retrievalStatus}
+                                            />
+                                        </>
                                     )}
                                 </MessageContent>
                             </Message>
@@ -243,10 +288,19 @@ function InnerStudyTab({ courseId }: AristotleStudyTabProps) {
                             <PromptInputFooter>
                                 <PromptInputTools>
                                     <ChatAttachButton />
+                                    <AristotleVoiceInputButton
+                                        isListening={voice.isListening}
+                                        disabled={isLoading}
+                                        supported={voice.sttSupported}
+                                        onToggle={voice.toggleListening}
+                                    />
                                     <AristotleTurnControls
                                         isLoading={isLoading}
                                         canRetry={canRetry}
-                                        onCancel={cancel}
+                                        onCancel={() => {
+                                            voice.stopSpeaking()
+                                            cancel()
+                                        }}
                                         onRetry={retryLastTurn}
                                     />
                                 </PromptInputTools>
