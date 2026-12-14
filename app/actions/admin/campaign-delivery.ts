@@ -14,7 +14,7 @@ import {
   saveDurableIdempotencyResult,
 } from '@/lib/ai/idempotency'
 
-export const MAX_CAMPAIGN_BATCH = 50
+const MAX_CAMPAIGN_BATCH = 50
 const UNSUB_SETTING_KEY = 'campaign_unsubscribes'
 const LOGS_SETTING_KEY = 'campaign_delivery_logs'
 
