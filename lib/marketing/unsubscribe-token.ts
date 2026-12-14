@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 
 export interface UnsubscribePayload {
   tenantId: string
@@ -14,8 +14,29 @@ function getUnsubscribeSecret(): string {
   )
 }
 
+export function normalizeMarketingEmail(email: string): string {
+  return email.trim().toLowerCase()
+}
+
+function hashEmail(email: string): string {
+  return createHash('sha256').update(normalizeMarketingEmail(email)).digest('hex').slice(0, 32)
+}
+
+export function buildUnsubscribeSettingKey(email: string): string {
+  return `camp_unsub_${hashEmail(email)}`
+}
+
+export function buildConsentSettingKey(email: string): string {
+  return `camp_consent_${hashEmail(email)}`
+}
+
+export function buildCampaignLogSettingKey(idempotencyKey: string): string {
+  const digest = createHash('sha256').update(idempotencyKey.trim()).digest('hex').slice(0, 32)
+  return `camp_log_${digest}`
+}
+
 export function createUnsubscribeToken(tenantId: string, email: string): string {
-  const normalized = email.trim().toLowerCase()
+  const normalized = normalizeMarketingEmail(email)
   const payloadB64 = Buffer.from(
     JSON.stringify({ t: tenantId, e: normalized }),
     'utf8',
@@ -49,7 +70,7 @@ export function verifyUnsubscribeToken(token: string): UnsubscribePayload | null
     }
     if (typeof parsed.t !== 'string' || typeof parsed.e !== 'string') return null
     if (!parsed.t || !parsed.e.includes('@')) return null
-    return { tenantId: parsed.t, email: parsed.e.trim().toLowerCase() }
+    return { tenantId: parsed.t, email: normalizeMarketingEmail(parsed.e) }
   } catch {
     return null
   }

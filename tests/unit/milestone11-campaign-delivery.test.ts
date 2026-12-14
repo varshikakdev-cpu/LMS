@@ -28,7 +28,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({ from: mockAdminFrom }),
 }))
 
-describe('Milestone 11 — Campaign Delivery & Unsubscribe', () => {
+describe('Milestone 11 & 11.1 — Campaign Consent, Unsubscribe & Atomic Logs', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockGetCurrentUserId.mockResolvedValue('admin-1')
@@ -57,20 +57,11 @@ describe('Milestone 11 — Campaign Delivery & Unsubscribe', () => {
     expect(verifyUnsubscribeToken(tampered)).toBeNull()
   })
 
-  it('GET /api/marketing/unsubscribe records opt-out for valid token and rejects invalid token', async () => {
+  it('CMP-111-02: GET /api/marketing/unsubscribe renders confirmation without mutating; POST records atomic opt-out', async () => {
     const settingsStore = new Map<string, unknown>()
     mockAdminFrom.mockImplementation((table: string) => {
       if (table === 'tenant_settings') {
         return {
-          select: () => ({
-            eq: () => ({
-              eq: (_col: string, key: string) => ({
-                maybeSingle: async () => ({
-                  data: settingsStore.has(key) ? { setting_value: settingsStore.get(key) } : null,
-                }),
-              }),
-            }),
-          }),
           upsert: async (row: { setting_key: string; setting_value: unknown }) => {
             settingsStore.set(row.setting_key, row.setting_value)
             return { error: null }
@@ -80,27 +71,42 @@ describe('Milestone 11 — Campaign Delivery & Unsubscribe', () => {
       return {}
     })
 
-    const { createUnsubscribeToken } = await import('@/lib/marketing/unsubscribe-token')
-    const { GET } = await import('@/app/api/marketing/unsubscribe/route')
+    const { buildUnsubscribeSettingKey, createUnsubscribeToken } = await import(
+      '@/lib/marketing/unsubscribe-token'
+    )
+    const { GET, POST } = await import('@/app/api/marketing/unsubscribe/route')
 
     const badReq = new NextRequest('https://hottn.com/api/marketing/unsubscribe?token=invalid')
-    const badRes = await GET(badReq)
-    expect(badRes.status).toBe(400)
+    expect((await GET(badReq)).status).toBe(400)
+    expect((await POST(badReq)).status).toBe(400)
 
     const validToken = createUnsubscribeToken('tenant-1', 'optout@example.com')
-    const goodReq = new NextRequest(
+    const getReq = new NextRequest(
       `https://hottn.com/api/marketing/unsubscribe?token=${encodeURIComponent(validToken)}`,
     )
-    const goodRes = await GET(goodReq)
-    expect(goodRes.status).toBe(200)
-    expect(settingsStore.get('campaign_unsubscribes')).toMatchObject({
-      emails: ['optout@example.com'],
+    const getRes = await GET(getReq)
+    expect(getRes.status).toBe(200)
+    // GET must NOT mutate opt-out state (scanner-safe)
+    expect(settingsStore.size).toBe(0)
+
+    const postReq = new NextRequest(
+      `https://hottn.com/api/marketing/unsubscribe?token=${encodeURIComponent(validToken)}`,
+      { method: 'POST' },
+    )
+    const postRes = await POST(postReq)
+    expect(postRes.status).toBe(200)
+    expect(settingsStore.get(buildUnsubscribeSettingKey('optout@example.com'))).toMatchObject({
+      email: 'optout@example.com',
     })
   })
 
-  it('excludes unsubscribed leads, sends idempotent email campaign, and logs delivery', async () => {
+  it('CMP-111-01 & CMP-111-03: excludes unconsented and unsubscribed leads, sends idempotent email, and logs atomically', async () => {
+    const { buildConsentSettingKey, buildUnsubscribeSettingKey } = await import(
+      '@/lib/marketing/unsubscribe-token'
+    )
     const settingsStore = new Map<string, unknown>([
-      ['campaign_unsubscribes', { emails: ['optout@example.com'] }],
+      [buildUnsubscribeSettingKey('optout@example.com'), { email: 'optout@example.com' }],
+      [buildConsentSettingKey('priya@example.com'), { email: 'priya@example.com', consented: true }],
     ])
 
     mockAdminFrom.mockImplementation((table: string) => {
@@ -111,6 +117,20 @@ describe('Milestone 11 — Campaign Delivery & Unsubscribe', () => {
               eq: (_col: string, key: string) => ({
                 maybeSingle: async () => ({
                   data: settingsStore.has(key) ? { setting_value: settingsStore.get(key) } : null,
+                }),
+              }),
+              in: (_col: string, keys: string[]) => ({
+                data: keys
+                  .filter((k) => settingsStore.has(k))
+                  .map((k) => ({ setting_key: k, setting_value: settingsStore.get(k) })),
+              }),
+              like: (_col: string, prefix: string) => ({
+                order: () => ({
+                  limit: async () => ({
+                    data: Array.from(settingsStore.entries())
+                      .filter(([k]) => k.startsWith(prefix.replace('%', '')))
+                      .map(([setting_key, setting_value]) => ({ setting_key, setting_value })),
+                  }),
                 }),
               }),
             }),
@@ -129,6 +149,7 @@ describe('Milestone 11 — Campaign Delivery & Unsubscribe', () => {
                 limit: async () => ({
                   data: [
                     { full_name: 'Opt Out', email: 'optout@example.com', phone: null, stage: 'new_enquiry' },
+                    { full_name: 'No Consent', email: 'noconsent@example.com', phone: null, stage: 'new_enquiry' },
                     { full_name: 'Priya', email: 'priya@example.com', phone: '+91 9876543210', stage: 'interested' },
                   ],
                 }),
@@ -145,8 +166,9 @@ describe('Milestone 11 — Campaign Delivery & Unsubscribe', () => {
     )
 
     const preview = await getCampaignAudienceAndLogs('all_active_leads', 'Join Python Batch!')
-    expect(preview.totalMatched).toBe(2)
+    expect(preview.totalMatched).toBe(3)
     expect(preview.unsubscribedExcluded).toBe(1)
+    expect(preview.consentMissingExcluded).toBe(1)
     expect(preview.eligibleEmailCount).toBe(1)
     expect(preview.whatsappLinks[0]?.waUrl).toContain('https://wa.me/919876543210')
 
@@ -161,7 +183,6 @@ describe('Milestone 11 — Campaign Delivery & Unsubscribe', () => {
     expect(mockSendEmail.mock.calls[0][0].to).toBe('priya@example.com')
     expect(mockSendEmail.mock.calls[0][0].html).toContain('/api/marketing/unsubscribe?token=')
 
-    // Replay with same idempotencyKey must not send again
     const replay = await sendApprovedEmailCampaign({
       segment: 'all_active_leads',
       subject: 'Python Bootcamp Open',

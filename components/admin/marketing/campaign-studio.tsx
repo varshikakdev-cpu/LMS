@@ -267,7 +267,8 @@ export function CampaignStudio({ schoolName }: { schoolName: string }) {
                 <div className="space-y-2 rounded border bg-background p-2.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span>
-                      Eligible: <strong>{audience.eligibleEmailCount}</strong> · Unsubscribed excluded:{' '}
+                      Consented eligible: <strong>{audience.eligibleEmailCount}</strong> · No opt-in excluded:{' '}
+                      <strong>{audience.consentMissingExcluded}</strong> · Unsubscribed:{' '}
                       <strong>{audience.unsubscribedExcluded}</strong>
                     </span>
                     <Badge variant={audience.mailerConfigured ? 'default' : 'secondary'}>

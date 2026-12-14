@@ -20,6 +20,19 @@
  * Unset (local dev, `npm run build` on a laptop) resolves to `undefined`, which
  * is exactly "no deployment id" and leaves Next's behaviour unchanged.
  */
+import buildMeta from './build-meta.json'
+
+export interface BuildMeta {
+  commitSha: string | null
+  deploymentId: string | null
+  builtAt: string | null
+  version: string | null
+}
+
+export function resolveBuildMeta(): BuildMeta {
+  return buildMeta as BuildMeta
+}
+
 export function resolveDeploymentId(
   env: Record<string, string | undefined> = process.env
 ): string | undefined {
