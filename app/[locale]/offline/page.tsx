@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { IconWifiOff } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { OfflineLibraryClient } from '@/components/student/offline-library-client'
 
 export default async function OfflinePage({
   params,
@@ -15,7 +16,7 @@ export default async function OfflinePage({
   return (
     <main
       id="main-content"
-      className="flex min-h-screen items-center justify-center bg-background p-4"
+      className="flex min-h-screen flex-col items-center justify-center bg-background p-4"
       data-testid="pwa-offline-page"
     >
       <Card className="w-full max-w-md text-center">
@@ -32,6 +33,7 @@ export default async function OfflinePage({
           </Link>
         </CardContent>
       </Card>
+      <OfflineLibraryClient />
     </main>
   )
 }
