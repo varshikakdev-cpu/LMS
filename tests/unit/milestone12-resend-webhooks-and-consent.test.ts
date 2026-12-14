@@ -70,14 +70,29 @@ describe('Milestone 12 — Resend Webhooks & Public Lead Consent', () => {
     ).toBe(false)
   })
 
-  it('POST /api/webhooks/resend auto-suppresses bounced recipients and records delivery events', async () => {
+  it('POST /api/webhooks/resend auto-suppresses bounced recipients and records canonical message status', async () => {
     const rawSecret = Buffer.from('test-webhook-secret-123').toString('base64')
     process.env.RESEND_WEBHOOK_SECRET = `whsec_${rawSecret}`
+    const tenantUuid = '00000000-0000-4000-8000-000000000001'
 
-    const store = new Map<string, unknown>()
+    const { buildCampaignLogSettingKey, buildUnsubscribeSettingKey } = await import(
+      '@/lib/marketing/unsubscribe-token'
+    )
+    const store = new Map<string, unknown>([
+      [buildCampaignLogSettingKey('camp-1'), { id: 'camp-1', subject: 'Test' }],
+    ])
     mockAdminFrom.mockImplementation((table: string) => {
       if (table === 'tenant_settings') {
         return {
+          select: () => ({
+            eq: () => ({
+              eq: (_col: string, key: string) => ({
+                maybeSingle: async () => ({
+                  data: store.has(key) ? { setting_value: store.get(key) } : null,
+                }),
+              }),
+            }),
+          }),
           upsert: async (row: { setting_key: string; setting_value: unknown }) => {
             store.set(row.setting_key, row.setting_value)
             return { error: null }
@@ -88,7 +103,6 @@ describe('Milestone 12 — Resend Webhooks & Public Lead Consent', () => {
     })
 
     const { POST } = await import('@/app/api/webhooks/resend/route')
-    const { buildUnsubscribeSettingKey } = await import('@/lib/marketing/unsubscribe-token')
 
     const payload = JSON.stringify({
       type: 'email.bounced',
@@ -97,7 +111,7 @@ describe('Milestone 12 — Resend Webhooks & Public Lead Consent', () => {
         email_id: 'resend_abc',
         to: ['BouncedUser@Example.com'],
         tags: [
-          { name: 'tenant_id', value: 'tenant-1' },
+          { name: 'tenant_id', value: tenantUuid },
           { name: 'campaign_id', value: 'camp-1' },
         ],
       },
@@ -125,10 +139,10 @@ describe('Milestone 12 — Resend Webhooks & Public Lead Consent', () => {
       email: 'bounceduser@example.com',
       reason: 'hard_bounce',
     })
-    expect(store.get('camp_evt_resend_abc_email_bounced')).toMatchObject({
+    expect(store.get('camp_msg_resend_abc')).toMatchObject({
       emailId: 'resend_abc',
       campaignId: 'camp-1',
-      type: 'email.bounced',
+      status: 'bounced',
     })
 
     delete process.env.RESEND_WEBHOOK_SECRET

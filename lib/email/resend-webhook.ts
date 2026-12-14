@@ -70,3 +70,30 @@ export function extractTagValue(
   }
   return null
 }
+
+export type CanonicalMessageStatus = 'sent' | 'delivery_delayed' | 'delivered' | 'bounced' | 'complained'
+
+const STATUS_RANK: Record<CanonicalMessageStatus, number> = {
+  sent: 1,
+  delivery_delayed: 1,
+  delivered: 2,
+  bounced: 3,
+  complained: 4,
+}
+
+export function mapResendEventToStatus(eventType: string): CanonicalMessageStatus | null {
+  if (eventType === 'email.sent') return 'sent'
+  if (eventType === 'email.delivery_delayed') return 'delivery_delayed'
+  if (eventType === 'email.delivered') return 'delivered'
+  if (eventType === 'email.bounced') return 'bounced'
+  if (eventType === 'email.complained') return 'complained'
+  return null
+}
+
+export function shouldTransitionMessageStatus(
+  current: CanonicalMessageStatus | null | undefined,
+  next: CanonicalMessageStatus,
+): boolean {
+  if (!current) return true
+  return STATUS_RANK[next] > STATUS_RANK[current]
+}

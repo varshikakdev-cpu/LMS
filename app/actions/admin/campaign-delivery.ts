@@ -280,20 +280,20 @@ export async function getCampaignAudienceAndLogs(
     recentRuns,
   } = await resolveSegmentContacts(admin, tenantId, segment)
 
-  const { data: evtRows } = await admin
+  const { data: msgRows } = await admin
     .from('tenant_settings')
     .select('setting_value')
     .eq('tenant_id', tenantId)
-    .like('setting_key', 'camp_evt_%')
+    .like('setting_key', 'camp_msg_%')
     .order('updated_at', { ascending: false })
     .limit(200)
 
   const deliveryStats: CampaignDeliveryStats = { delivered: 0, bounced: 0, complained: 0 }
-  for (const row of evtRows ?? []) {
-    const val = row.setting_value as { type?: string } | undefined
-    if (val?.type === 'email.delivered') deliveryStats.delivered += 1
-    else if (val?.type === 'email.bounced') deliveryStats.bounced += 1
-    else if (val?.type === 'email.complained') deliveryStats.complained += 1
+  for (const row of msgRows ?? []) {
+    const val = row.setting_value as { status?: string } | undefined
+    if (val?.status === 'delivered') deliveryStats.delivered += 1
+    else if (val?.status === 'bounced') deliveryStats.bounced += 1
+    else if (val?.status === 'complained') deliveryStats.complained += 1
   }
 
   const encodedMsg = encodeURIComponent(whatsappMessage?.trim() || '')
