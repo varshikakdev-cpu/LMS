@@ -9,6 +9,11 @@ import { getActiveMemberRole } from '@/lib/supabase/get-user-role'
 import { getCurrentTenant, getCurrentTenantId, getCurrentUserId } from '@/lib/supabase/tenant'
 import { checkCourseLimit } from '@/app/actions/teacher/courses'
 import { courseLimitMessage } from '@/lib/billing/plan-limit-error'
+import {
+  getDurableIdempotencyResult,
+  hashIdempotencyPayload,
+  saveDurableIdempotencyResult,
+} from '@/lib/ai/idempotency'
 
 const blueprintSchema = z.object({
   courseTitle: z.string().min(3).max(120),
@@ -132,20 +137,16 @@ Provide a clear course title, 2-3 sentence catalog description, product name, 4-
   }
 }
 
-const RECENT_ACADEMY_EXECUTIONS = new Map<string, ExecuteBlueprintResult>()
+const RECENT_ACADEMY_EXECUTIONS = new Map<
+  string,
+  { payloadHash: string; result: ExecuteBlueprintResult }
+>()
 
 export async function executeApprovedAcademyBlueprint(
   blueprint: AcademyBlueprint,
   idempotencyKey?: string,
 ): Promise<ExecuteBlueprintResult> {
   const { userId, tenantId } = await requireAdminContext()
-
-  const trimmedKey = idempotencyKey?.trim()
-  if (trimmedKey) {
-    const cacheKey = `${tenantId}:${userId}:${trimmedKey}`
-    const cached = RECENT_ACADEMY_EXECUTIONS.get(cacheKey)
-    if (cached?.ok) return cached
-  }
 
   const parsed = blueprintSchema
     .extend({ priceInr: z.number().min(0).max(10_000_000) })
@@ -155,12 +156,41 @@ export async function executeApprovedAcademyBlueprint(
     return { ok: false, error: 'Invalid blueprint fields. Please check title, description, and lessons.' }
   }
 
+  const trimmedKey = idempotencyKey?.trim()
+  const payloadHash = hashIdempotencyPayload(parsed.data)
+  if (trimmedKey) {
+    const cacheKey = `${tenantId}:${userId}:${trimmedKey}`
+    const cached = RECENT_ACADEMY_EXECUTIONS.get(cacheKey)
+    if (cached) {
+      if (cached.payloadHash !== payloadHash) {
+        return { ok: false, error: 'Idempotency key already used with a different blueprint payload.' }
+      }
+      if (cached.result.ok) return cached.result
+    }
+  }
+
+  const admin = createAdminClient()
+
+  if (trimmedKey) {
+    const durableHit = await getDurableIdempotencyResult<ExecuteBlueprintResult>(admin, {
+      scope: 'academy',
+      tenantId,
+      userId,
+      idempotencyKey: trimmedKey,
+      payload: parsed.data,
+    })
+    if (durableHit.hit) {
+      if (durableHit.mismatch) {
+        return { ok: false, error: 'Idempotency key already used with a different blueprint payload.' }
+      }
+      return durableHit.result
+    }
+  }
+
   const limit = await checkCourseLimit()
   if (!limit.canCreate) {
     return { ok: false, error: courseLimitMessage(limit) }
   }
-
-  const admin = createAdminClient()
 
   // Idempotency / double-submit guard: return recent matching draft course if created within 5 minutes
   const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString()
@@ -272,7 +302,18 @@ export async function executeApprovedAcademyBlueprint(
     lessonCount: lessonRows.length,
   }
   if (trimmedKey) {
-    RECENT_ACADEMY_EXECUTIONS.set(`${tenantId}:${userId}:${trimmedKey}`, result)
+    RECENT_ACADEMY_EXECUTIONS.set(`${tenantId}:${userId}:${trimmedKey}`, {
+      payloadHash,
+      result,
+    })
+    await saveDurableIdempotencyResult(admin, {
+      scope: 'academy',
+      tenantId,
+      userId,
+      idempotencyKey: trimmedKey,
+      payload: parsed.data,
+      result,
+    })
   }
   return result
 }

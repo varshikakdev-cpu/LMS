@@ -36,6 +36,7 @@ export function CurriculumBuilderPanel({
   const [sourceFileName, setSourceFileName] = useState<string | null>(null)
   const [sourceText, setSourceText] = useState<string>('')
   const [sourceChars, setSourceChars] = useState(0)
+  const [sourceTruncated, setSourceTruncated] = useState(false)
 
   const [blueprint, setBlueprint] = useState<CurriculumBlueprint | null>(null)
   const [idempotencyKey, setIdempotencyKey] = useState<string>('')
@@ -53,12 +54,18 @@ export function CurriculumBuilderPanel({
         setSourceFileName(null)
         setSourceText('')
         setSourceChars(0)
+        setSourceTruncated(false)
         return
       }
       setSourceFileName(res.fileName ?? file.name)
       setSourceText(res.text)
       setSourceChars(res.charCount ?? res.text.length)
-      toast.success(`Loaded ${file.name} (${res.charCount ?? res.text.length} chars)`)
+      setSourceTruncated(Boolean(res.truncated))
+      toast.success(
+        res.truncated
+          ? `Loaded ${file.name} (${res.charCount ?? res.text.length} chars — truncated to limit)`
+          : `Loaded ${file.name} (${res.charCount ?? res.text.length} chars)`,
+      )
     })
   }
 
@@ -198,7 +205,8 @@ export function CurriculumBuilderPanel({
               {sourceFileName && (
                 <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                   <FileText className="h-3.5 w-3.5 text-primary" />
-                  Grounded in {sourceFileName} ({sourceChars.toLocaleString()} chars extracted)
+                  Grounded in {sourceFileName} ({sourceChars.toLocaleString()} chars extracted
+                  {sourceTruncated ? ' — truncated to 24,000 char limit' : ''})
                 </p>
               )}
             </div>
