@@ -229,6 +229,7 @@ export function AppSidebar({ userRole, challengesEnabled = false, ...props }: Ap
         const items: Record<string, NavItem[]> = {
             admin: [
                 { title: t('dashboard'), href: "/dashboard/admin", icon: IconDashboard },
+                { title: 'AI Academy', href: "/dashboard/admin/academy", icon: IconSparkles },
                 {
                     title: t('courses'), href: "/dashboard/admin/courses", icon: IconBook,
                     items: [

@@ -110,40 +110,23 @@ export async function authorizeAristotleMode(params: {
     return { allowed: false, reason: 'Course enrollment is required for this tutor mode.' }
   }
 
-  // Block active unsubmitted exam help across all course-bound modes regardless of contextPage
-  const { data: courseExams } = await params.supabase
-    .from('exams')
-    .select('exam_id')
-    .eq('course_id', params.courseId)
-    .eq('tenant_id', params.tenantId)
-    .eq('status', 'published')
-    .limit(50)
+  // Block AI Tutor on active exam-taking routes (/exams/<id> excluding /result and /review).
+  const isExamRoute = Boolean(params.contextPage && /\/exams\/\d+/.test(params.contextPage))
+  const isExamReviewOrResult = Boolean(
+    params.contextPage && /\/exams\/\d+\/(?:result|review)/.test(params.contextPage),
+  )
 
-  const courseExamIds = (courseExams ?? []).map((e: { exam_id: number }) => e.exam_id)
-  if (courseExamIds.length > 0) {
-    const { data: activeUnsubmitted } = await params.supabase
-      .from('exam_submissions')
-      .select('submission_id, exam_id, score')
-      .in('exam_id', courseExamIds)
-      .eq('student_id', params.userId)
-      .eq('tenant_id', params.tenantId)
-      .is('score', null)
-      .limit(1)
-      .maybeSingle()
-
-    if (activeUnsubmitted) {
-      return {
-        allowed: false,
-        reason:
-          params.mode === 'assessment_feedback'
-            ? 'Assessment feedback is only available after an exam is graded and published.'
-            : 'AI Tutor assistance is disabled during active unsubmitted examinations.',
-      }
+  if (isExamRoute && !isExamReviewOrResult) {
+    return {
+      allowed: false,
+      reason: 'AI Tutor assistance is disabled during active unsubmitted examinations.',
     }
   }
 
-  if (params.contextPage && /\/exams\/\d+/.test(params.contextPage)) {
-    const examMatch = params.contextPage.match(/\/exams\/(\d+)/)
+  // Note: exam_submissions rows are created upon submission (score IS NULL means submitted awaiting review).
+  // Therefore, score IS NULL must restrict assessment_feedback, without blocking normal lesson study.
+  if (isExamRoute && isExamReviewOrResult) {
+    const examMatch = params.contextPage?.match(/\/exams\/(\d+)/)
     const examId = examMatch ? Number(examMatch[1]) : null
     if (examId) {
       const { data: submission } = await params.supabase
@@ -157,10 +140,37 @@ export async function authorizeAristotleMode(params: {
       if (!submission || submission.score === null) {
         return {
           allowed: false,
-          reason:
-            params.mode === 'assessment_feedback'
-              ? 'Assessment feedback is only available after an exam is graded and published.'
-              : 'AI Tutor assistance is disabled during active unsubmitted examinations.',
+          reason: 'Assessment feedback is only available after an exam is graded and published.',
+        }
+      }
+    }
+  }
+
+  if (params.mode === 'assessment_feedback') {
+    const { data: courseExams } = await params.supabase
+      .from('exams')
+      .select('exam_id')
+      .eq('course_id', params.courseId)
+      .eq('tenant_id', params.tenantId)
+      .eq('status', 'published')
+      .limit(50)
+
+    const courseExamIds = (courseExams ?? []).map((e: { exam_id: number }) => e.exam_id)
+    if (courseExamIds.length > 0) {
+      const { data: ungradedSubmission } = await params.supabase
+        .from('exam_submissions')
+        .select('submission_id, exam_id, score')
+        .in('exam_id', courseExamIds)
+        .eq('student_id', params.userId)
+        .eq('tenant_id', params.tenantId)
+        .is('score', null)
+        .limit(1)
+        .maybeSingle()
+
+      if (ungradedSubmission) {
+        return {
+          allowed: false,
+          reason: 'Assessment feedback is only available after an exam is graded and published.',
         }
       }
     }

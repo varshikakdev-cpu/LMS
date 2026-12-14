@@ -79,18 +79,42 @@ describe('Milestone 9 Course Architect & M8 Regression Fixes', () => {
     }
 
     const { authorizeAristotleMode } = await import('@/lib/ai/aristotle-modes')
-    const res = await authorizeAristotleMode({
+    // Submitted-but-ungraded exam blocks assessment_feedback, while normal lesson study remains allowed
+    const feedbackBlocked = await authorizeAristotleMode({
+      supabase: mockSupabase as never,
+      tenantId: 'tenant-1',
+      userId: 'student-1',
+      courseId: 10,
+      mode: 'assessment_feedback',
+      query: 'Why did I lose points?',
+      contextPage: null,
+    })
+
+    expect(feedbackBlocked.allowed).toBe(false)
+    expect(feedbackBlocked.reason).toContain('only available after an exam is graded')
+
+    const activeExamBlocked = await authorizeAristotleMode({
       supabase: mockSupabase as never,
       tenantId: 'tenant-1',
       userId: 'student-1',
       courseId: 10,
       mode: 'tutor_assistance',
       query: 'Explain recursion',
-      contextPage: null,
+      contextPage: '/en/dashboard/student/courses/10/exams/99',
     })
+    expect(activeExamBlocked.allowed).toBe(false)
+    expect(activeExamBlocked.reason).toContain('disabled during active unsubmitted examinations')
 
-    expect(res.allowed).toBe(false)
-    expect(res.reason).toContain('disabled during active unsubmitted examinations')
+    const lessonAllowed = await authorizeAristotleMode({
+      supabase: mockSupabase as never,
+      tenantId: 'tenant-1',
+      userId: 'student-1',
+      courseId: 10,
+      mode: 'tutor_assistance',
+      query: 'Explain recursion',
+      contextPage: '/en/dashboard/student/courses/10/lessons/1',
+    })
+    expect(lessonAllowed.allowed).toBe(true)
   })
 
   it('rejects oversized, unsupported, and image-only PDFs while sanitizing TXT/MD prompt injections', async () => {

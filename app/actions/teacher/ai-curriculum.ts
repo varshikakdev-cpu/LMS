@@ -12,6 +12,11 @@ import { getActiveMemberRole } from '@/lib/supabase/get-user-role'
 import { getCurrentTenantId, getCurrentUserId } from '@/lib/supabase/tenant'
 import { checkCourseLimit } from '@/app/actions/teacher/courses'
 import { courseLimitMessage } from '@/lib/billing/plan-limit-error'
+import {
+  getDurableIdempotencyResult,
+  hashIdempotencyPayload,
+  saveDurableIdempotencyResult,
+} from '@/lib/ai/idempotency'
 
 const curriculumBlueprintSchema = z.object({
   title: z.string().min(3).max(120),
@@ -47,7 +52,10 @@ export type CurriculumBlueprint = z.infer<typeof curriculumBlueprintSchema>
 
 const RECENT_CURRICULUM_EXECUTIONS = new Map<
   string,
-  { ok: true; courseId: number; moduleCount: number; lessonCount: number }
+  {
+    payloadHash: string
+    result: { ok: true; courseId: number; moduleCount: number; lessonCount: number }
+  }
 >()
 
 async function requireTeacherOrAdmin() {
@@ -144,12 +152,6 @@ export async function createDraftCourseFromBlueprint(
 }> {
   const { userId, tenantId } = await requireTeacherOrAdmin()
 
-  const trimmedKey = idempotencyKey?.trim()
-  if (trimmedKey) {
-    const cached = RECENT_CURRICULUM_EXECUTIONS.get(`${tenantId}:${userId}:${trimmedKey}`)
-    if (cached) return cached
-  }
-
   const parsed = curriculumBlueprintSchema.safeParse(blueprint)
   if (!parsed.success) {
     return { ok: false, error: 'Invalid curriculum blueprint fields.' }
@@ -158,6 +160,40 @@ export async function createDraftCourseFromBlueprint(
   const totalLessons = parsed.data.modules.reduce((sum, m) => sum + m.lessons.length, 0)
   if (totalLessons > 20) {
     return { ok: false, error: 'Blueprint exceeds maximum 20 draft lessons per generation.' }
+  }
+
+  const trimmedKey = idempotencyKey?.trim()
+  const payloadHash = hashIdempotencyPayload(parsed.data)
+  if (trimmedKey) {
+    const cached = RECENT_CURRICULUM_EXECUTIONS.get(`${tenantId}:${userId}:${trimmedKey}`)
+    if (cached) {
+      if (cached.payloadHash !== payloadHash) {
+        return { ok: false, error: 'Idempotency key already used with a different curriculum payload.' }
+      }
+      return cached.result
+    }
+  }
+
+  const adminClientForIdem = createAdminClient()
+  if (trimmedKey) {
+    const durableHit = await getDurableIdempotencyResult<{
+      ok: true
+      courseId: number
+      moduleCount: number
+      lessonCount: number
+    }>(adminClientForIdem, {
+      scope: 'curriculum',
+      tenantId,
+      userId,
+      idempotencyKey: trimmedKey,
+      payload: parsed.data,
+    })
+    if (durableHit.hit) {
+      if (durableHit.mismatch) {
+        return { ok: false, error: 'Idempotency key already used with a different curriculum payload.' }
+      }
+      return durableHit.result
+    }
   }
 
   const limit = await checkCourseLimit()
@@ -242,7 +278,18 @@ export async function createDraftCourseFromBlueprint(
     lessonCount: insertedLessons,
   }
   if (trimmedKey) {
-    RECENT_CURRICULUM_EXECUTIONS.set(`${tenantId}:${userId}:${trimmedKey}`, result)
+    RECENT_CURRICULUM_EXECUTIONS.set(`${tenantId}:${userId}:${trimmedKey}`, {
+      payloadHash,
+      result,
+    })
+    await saveDurableIdempotencyResult(adminClientForIdem, {
+      scope: 'curriculum',
+      tenantId,
+      userId,
+      idempotencyKey: trimmedKey,
+      payload: parsed.data,
+      result,
+    })
   }
   return result
 }
