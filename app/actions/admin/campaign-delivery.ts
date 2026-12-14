@@ -46,6 +46,12 @@ export interface WhatsAppLaunchLink {
   waUrl: string
 }
 
+export interface CampaignDeliveryStats {
+  delivered: number
+  bounced: number
+  complained: number
+}
+
 export interface CampaignAudienceSummary {
   segment: AudienceSegment
   totalMatched: number
@@ -56,6 +62,7 @@ export interface CampaignAudienceSummary {
   mailerFrom: string | null
   whatsappLinks: WhatsAppLaunchLink[]
   recentRuns: CampaignDeliveryLog[]
+  deliveryStats: CampaignDeliveryStats
 }
 
 const sendCampaignSchema = z.object({
@@ -273,6 +280,22 @@ export async function getCampaignAudienceAndLogs(
     recentRuns,
   } = await resolveSegmentContacts(admin, tenantId, segment)
 
+  const { data: evtRows } = await admin
+    .from('tenant_settings')
+    .select('setting_value')
+    .eq('tenant_id', tenantId)
+    .like('setting_key', 'camp_evt_%')
+    .order('updated_at', { ascending: false })
+    .limit(200)
+
+  const deliveryStats: CampaignDeliveryStats = { delivered: 0, bounced: 0, complained: 0 }
+  for (const row of evtRows ?? []) {
+    const val = row.setting_value as { type?: string } | undefined
+    if (val?.type === 'email.delivered') deliveryStats.delivered += 1
+    else if (val?.type === 'email.bounced') deliveryStats.bounced += 1
+    else if (val?.type === 'email.complained') deliveryStats.complained += 1
+  }
+
   const encodedMsg = encodeURIComponent(whatsappMessage?.trim() || '')
   const whatsappLinks: WhatsAppLaunchLink[] = []
   for (const c of eligible) {
@@ -297,6 +320,7 @@ export async function getCampaignAudienceAndLogs(
     mailerFrom: mailer.from,
     whatsappLinks,
     recentRuns,
+    deliveryStats,
   }
 }
 
@@ -391,6 +415,10 @@ export async function sendApprovedEmailCampaign(input: {
       subject: parsed.data.subject,
       html,
       idempotencyKey: `camp_${recipientHash}`,
+      tags: [
+        { name: 'tenant_id', value: tenantId },
+        { name: 'campaign_id', value: parsed.data.idempotencyKey },
+      ],
     })
     if (sent) acceptedCount += 1
     else failedCount += 1
