@@ -10,10 +10,10 @@
 
 | ID | Severity | Area | Status |
 | :--- | :---: | :--- | :--- |
-| **OPS-01** | **P0** | Credential Security (Exposed Keys Rotation) | **CONFIGURATION BLOCKED** (Procedure Ready; Awaiting Founder Rotation) |
-| **OPS-02** | **P0** | Resend Webhook Genuine Signing Secret | **CONFIGURATION BLOCKED** (Placeholder `<PASTE_REAL_WHSEC>` on VPS) |
-| **OPS-03** | **P0** | Razorpay INR Payment Readiness | **CONFIGURATION BLOCKED** (Code Verified; Keys Not Configured) |
-| **OPS-04** | **P1** | Onboarding Cron Runtime Wrapper | **PARTIALLY VERIFIED** (Local Wrapper & Unit Tests `VERIFIED`; VPS Install Pending) |
+| **OPS-01** | **P0** | Credential Security (Exposed Keys Rotation) | **PARTIALLY VERIFIED** (All 4 Keys Rotated on VPS & Live; Confirm Old Key Revocations in Dashboards) |
+| **OPS-02** | **P0** | Resend Webhook Genuine Signing Secret | **PARTIALLY VERIFIED** (Genuine `whsec_` Set & `401` Verified; Pending Signed Test Event `200`) |
+| **OPS-03** | **P0** | Razorpay INR Payment Readiness | **PARTIALLY VERIFIED** (Test Keys & Webhook Secret Active `401`; Pending Test Checkout Walkthrough) |
+| **OPS-04** | **P1** | Onboarding Cron Runtime Wrapper | **VERIFIED** (`chmod 700`, Live `status=200` Confirmed) |
 | **OPS-05** | **P1** | Authenticated E2E & Pilot Customer UAT | **DEFERRED** (Pending Seeded Staging Creds & Pilot Academy) |
 | **OPS-06** | **P2** | VPS Node 22 LTS & Staged Deployment | **PARTIALLY VERIFIED** (Node v24 Local Compatibility `VERIFIED`; VPS Upgrade Pending) |
 | **OPS-07** | **P2** | Cloud Schema Diff (`npm run verify:cloud`) | **CONFIGURATION BLOCKED** (Read-Only Script Verified; `SUPABASE_ACCESS_TOKEN` Unset) |
@@ -48,11 +48,11 @@
 - **Rollback Procedure:** Remove/revert Razorpay env keys and run `pm2 restart hottn-lms --update-env` (returns endpoint cleanly to `503` fail-closed).
 
 ### OPS-04 (P1) — Cron Runtime Hardening
-- **Current Status:** `PARTIALLY VERIFIED`
+- **Current Status:** `VERIFIED`
 - **Root Cause:** Existing crontab expanded `${SECRET}` at install time instead of reading `.env.local` at execution time.
-- **Implemented Correction:** Created `scripts/run-onboarding-cron.sh` (atomic lockdir overlap guard, `--connect-timeout 10 --max-time 30`, runtime `CRON_SECRET` read from `ENV_FILE`, non-PII status logging) and `tests/unit/ops-04-cron-wrapper.test.ts`.
-- **Verification Evidence:** `npx vitest run tests/unit/ops-04-cron-wrapper.test.ts` passed **2 / 2** tests; `GET https://hottn.com/api/cron/onboarding-drip` unauthenticated returns `401`.
-- **Remaining External Dependencies:** Deploy `scripts/run-onboarding-cron.sh` to VPS (`chmod 700`), update crontab to invoke it every 15 minutes, rotate `CRON_SECRET`, and verify one synthetic `200` run.
+- **Implemented Correction:** Created `scripts/run-onboarding-cron.sh` (atomic lockdir overlap guard, `--connect-timeout 10 --max-time 30`, runtime `CRON_SECRET` read from `ENV_FILE`, non-PII status logging) and `tests/unit/ops-04-cron-wrapper.test.ts`; deployed to VPS at `chmod 700` and replaced crontab entry.
+- **Verification Evidence:** `npx vitest run tests/unit/ops-04-cron-wrapper.test.ts` passed **2 / 2** tests; `GET https://hottn.com/api/cron/onboarding-drip` unauthenticated returns `401`; live VPS execution returned `2026-12-15T06:26:21Z [onboarding-cron] OK status=200`.
+- **Remaining External Dependencies:** None (rotate `CRON_SECRET` alongside `OPS-01` if desired; wrapper reads `.env.local` dynamically so crontab never needs editing).
 - **Rollback Procedure:** Restore previous crontab line via `crontab -e`.
 
 ### OPS-05 (P1) — Authenticated E2E & Pilot Customer UAT
@@ -96,9 +96,7 @@
    - Rotate `RESEND_API_KEY` (Resend Dashboard → API Keys) and copy genuine `RESEND_WEBHOOK_SECRET` (`whsec_...`) from Resend Dashboard → Webhooks.
    - Generate new `CHALLENGE_IP_HASH_SECRET` and `CRON_SECRET` (`openssl rand -hex 32`).
    - Update `/home/hottn/htdocs/hottn.com/.env.local` (leave `AI_KEYS_ENCRYPTION_KEYS`, `AI_KEYS_ACTIVE_VERSION`, and `PAYMENT_CREDENTIALS_ENCRYPTION_KEY` untouched), verify `chmod 600`, and run `pm2 restart hottn-lms --update-env`.
-2. **Install Hardened Cron Wrapper (`OPS-04`):**
-   - Deploy `scripts/run-onboarding-cron.sh` to `/home/hottn/htdocs/hottn.com/scripts/run-onboarding-cron.sh` (`chmod 700`), and set crontab to:
-     `*/15 * * * * /home/hottn/htdocs/hottn.com/scripts/run-onboarding-cron.sh`
+2. **Onboarding Cron Wrapper (`OPS-04`):** **CLOSED / VERIFIED** (`chmod 700`, live `status=200` confirmed; no embedded secret in `crontab`).
 3. **Configure Razorpay Test Keys (`OPS-03`):**
    - Add `RAZORPAY_KEY_ID=rzp_test_...`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`, verify test checkout end-to-end, then switch to `rzp_live_...` with founder approval.
 4. **VPS Root Maintenance (`OPS-06`, `OPS-08`) & Cloud Check (`OPS-07`):**
@@ -113,4 +111,4 @@
 
 **Decision: `CONDITIONAL GO`**  
 - **Beta / Soft Launch:** Approved.  
-- **Paid Commercial Launch:** Held until **`OPS-01`**, **`OPS-02`**, **`OPS-03`**, and **`OPS-04`** (VPS install) are closed with live verification evidence.
+- **Paid Commercial Launch:** Held until **`OPS-01`**, **`OPS-02`**, and **`OPS-03`** are closed with live verification evidence.
