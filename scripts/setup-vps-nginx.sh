@@ -33,7 +33,7 @@ else:
 
 # 2. Remove duplicate security headers that Next.js already emits
 content = re.sub(
-    r"^\s*add_header\s+(?:Referrer-Policy|X-Frame-Options|X-Content-Type-Options)\b[^;]*;\s*\n?",
+    r"^[ \t]*add_header\s+(?:Referrer-Policy|X-Frame-Options|X-Content-Type-Options)\b[^;]*;[ \t]*\n?",
     "",
     content,
     flags=re.IGNORECASE | re.MULTILINE,

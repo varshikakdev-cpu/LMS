@@ -81,9 +81,9 @@
 
 ### OPS-08 (P3) — Nginx Duplicate Security Headers
 - **Current Status:** `PARTIALLY VERIFIED`
-- **Root Cause:** Both Nginx and `next.config.ts` emit `Referrer-Policy`, `X-Frame-Options`, and `X-Content-Type-Options`. `scripts/setup-vps-nginx.sh` already removes the Nginx duplicates, but previously failed due to `sudo` permissions for user `hottn`.
-- **Implemented Correction:** Confirmed `scripts/setup-vps-nginx.sh` backs up `/etc/nginx/sites-enabled/hottn.com.conf`, removes only those 3 duplicate headers (keeping Next.js headers intact), runs `nginx -t`, and reloads Nginx.
-- **Verification Evidence:** Live `curl -sSI https://hottn.com/en` confirmed duplicate headers.
+- **Root Cause:** Both Nginx and `next.config.ts` emit `Referrer-Policy`, `X-Frame-Options`, and `X-Content-Type-Options`. `scripts/setup-vps-nginx.sh` also had a greedy `\s*\n?` regex that could eat the next line's indentation and skip consecutive `add_header` lines.
+- **Implemented Correction:** Fixed `scripts/setup-vps-nginx.sh` regex to `[ \t]*\n?` so all 3 duplicate headers are removed cleanly while preserving `Strict-Transport-Security` and `proxy_pass`, backing up `/etc/nginx/sites-enabled/hottn.com.conf`, running `nginx -t`, and reloading Nginx.
+- **Verification Evidence:** `bash -n scripts/setup-vps-nginx.sh` and Python dry-run (`OPS-08 fixed regex: PASS`) succeeded.
 - **Remaining External Dependencies:** Root/sudo execution of `bash scripts/setup-vps-nginx.sh` on VPS.
 - **Rollback Procedure:** Restore timestamped backup `/etc/nginx/sites-enabled/hottn.com.conf.bak.<ts>`, run `nginx -t && systemctl reload nginx`.
 
