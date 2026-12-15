@@ -8,6 +8,9 @@ import { PageHeader, PageShell } from '@/components/dashboard/page-shell'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ReportsExportButton, type CourseReportRow } from '@/components/admin/reports-export-button'
+import { BiExecutivePanel } from '@/components/admin/bi-executive-panel'
+import { computeEducationBiMetrics } from '@/lib/bi/education-bi'
+import { netOfRefunds } from '@/lib/payments/payouts-owed'
 import { IconBook, IconCertificate, IconChartBar, IconUsers } from '@tabler/icons-react'
 
 export default async function AdminReportsPage() {
@@ -19,40 +22,66 @@ export default async function AdminReportsPage() {
   const [tenantId, tenant] = await Promise.all([getCurrentTenantId(), getCurrentTenant()])
   const supabase = createAdminClient()
 
-  const [{ data: courses }, enrollments, { data: completions }, { data: submissions }] =
-    await Promise.all([
+  const [
+    { data: courses },
+    enrollments,
+    { data: completions },
+    { data: submissions },
+    { data: leads },
+    { data: transactions },
+  ] = await Promise.all([
+    supabase
+      .from('courses')
+      .select('course_id, title, status, lessons(id)')
+      .eq('tenant_id', tenantId)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .limit(200),
+    fetchAllRows('enrollments', (from, to) =>
       supabase
-        .from('courses')
-        .select('course_id, title, status, lessons(id)')
+        .from('enrollments')
+        .select('course_id, user_id', { count: 'exact' })
         .eq('tenant_id', tenantId)
-        .is('deleted_at', null)
-        .order('created_at', { ascending: false }),
-      fetchAllRows('enrollments', (from, to) =>
-        supabase
-          .from('enrollments')
-          .select('course_id', { count: 'exact' })
-          .eq('tenant_id', tenantId)
-          .eq('status', 'active')
-          .order('enrollment_id')
-          .range(from, to),
-      ),
-      supabase
-        .from('lesson_completions')
-        .select('lesson:lessons!inner(course_id, tenant_id)')
-        .eq('lesson.tenant_id', tenantId),
-      supabase
-        .from('exam_submissions')
-        .select('score, exam:exams!inner(course_id)')
-        .eq('tenant_id', tenantId),
-    ])
+        .eq('status', 'active')
+        .order('enrollment_id')
+        .range(from, to),
+    ),
+    supabase
+      .from('lesson_completions')
+      .select('user_id, lesson:lessons!inner(course_id, tenant_id)')
+      .eq('lesson.tenant_id', tenantId)
+      .limit(5000),
+    supabase
+      .from('exam_submissions')
+      .select('score, exam:exams!inner(course_id)')
+      .eq('tenant_id', tenantId)
+      .limit(5000),
+    supabase
+      .from('crm_leads')
+      .select('status')
+      .eq('tenant_id', tenantId)
+      .limit(2000),
+    supabase
+      .from('transactions')
+      .select('amount, refunded_amount, status, currency')
+      .eq('tenant_id', tenantId)
+      .eq('status', 'successful')
+      .limit(2000),
+  ])
 
   const enrollCounts = new Map<number, number>()
+  const activeLearnerIds = new Set<string>()
   for (const e of enrollments ?? []) {
     enrollCounts.set(e.course_id, (enrollCounts.get(e.course_id) ?? 0) + 1)
+    if (e.user_id) activeLearnerIds.add(e.user_id)
   }
 
   const completionCounts = new Map<number, number>()
+  const learnersWithProgressSet = new Set<string>()
   for (const c of completions ?? []) {
+    if (c.user_id && activeLearnerIds.has(c.user_id)) {
+      learnersWithProgressSet.add(c.user_id)
+    }
     const lesson = c.lesson as unknown as { course_id?: number } | null
     if (lesson?.course_id != null) {
       completionCounts.set(lesson.course_id, (completionCounts.get(lesson.course_id) ?? 0) + 1)
@@ -90,6 +119,24 @@ export default async function AdminReportsPage() {
   const totalEnrollments = rows.reduce((sum, r) => sum + r.enrollments, 0)
   const totalCompletions = rows.reduce((sum, r) => sum + r.completions, 0)
   const totalSubmissions = rows.reduce((sum, r) => sum + r.examSubmissions, 0)
+
+  const totalLeads = (leads ?? []).length
+  const convertedLeads = (leads ?? []).filter((l) => l.status === 'converted' || l.status === 'enrolled').length
+  const netRevenueCents = (transactions ?? []).reduce(
+    (sum, t) => sum + netOfRefunds(Number(t.amount ?? 0), t.refunded_amount),
+    0,
+  )
+  const biMetrics = computeEducationBiMetrics({
+    totalLeads,
+    convertedLeads,
+    activeEnrollments: totalEnrollments,
+    distinctActiveLearners: activeLearnerIds.size,
+    learnersWithProgress: learnersWithProgressSet.size,
+    paidTransactionCount: (transactions ?? []).length,
+    netRevenueCents,
+    currency: (transactions ?? [])[0]?.currency || 'USD',
+    courses: rows,
+  })
 
   return (
     <PageShell variant="default" data-testid="admin-reports-page">
@@ -137,6 +184,8 @@ export default async function AdminReportsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <BiExecutivePanel metrics={biMetrics} />
 
       <Card>
         <CardHeader>
