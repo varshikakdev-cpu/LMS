@@ -94,7 +94,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Order mismatch' }, { status: 400 })
     }
 
-    await admin.rpc('m9_transition_payment_order', {
+    const { error: rpcErr } = await admin.rpc('m9_transition_payment_order', {
       _tenant_id: tenantId,
       _order_id: orderId,
       _next_status: 'CAPTURED',
@@ -102,12 +102,29 @@ export async function POST(req: Request) {
       _refund_delta_minor_units: 0,
     })
 
-    await fulfillRazorpayOrchestrationOrder({
+    if (rpcErr) {
+      await admin
+        .from('payment_webhook_inbox')
+        .update({ processing_status: 'failed' })
+        .eq('provider_id', 'razorpay')
+        .eq('provider_event_id', eventId)
+      return NextResponse.json({ error: 'Failed to capture order' }, { status: 500 })
+    }
+
+    const fulfillment = await fulfillRazorpayOrchestrationOrder({
       admin,
       tenantId,
       orderId,
       providerPaymentId: entity?.id ?? null,
     })
+    if (!fulfillment.fulfilled && !fulfillment.sandboxGuarded) {
+      await admin
+        .from('payment_webhook_inbox')
+        .update({ processing_status: 'failed' })
+        .eq('provider_id', 'razorpay')
+        .eq('provider_event_id', eventId)
+      return NextResponse.json({ error: fulfillment.reason ?? 'Fulfillment failed' }, { status: 500 })
+    }
   } else if (event.event === 'payment.failed' && tenantId && orderId) {
     await admin.rpc('m9_transition_payment_order', {
       _tenant_id: tenantId,

@@ -8,6 +8,8 @@ import {
   isRazorpaySandboxConfigured,
 } from '@/lib/payments/m9/razorpay-adapter'
 import { paymentAuthLimiter } from '@/lib/rate-limit'
+import { assertSalesOpen } from '@/lib/billing/sales-gate'
+import { isSalesBlockedError } from '@/lib/billing/sales-block-error'
 
 export async function POST(req: NextRequest) {
   try {
@@ -101,6 +103,28 @@ export async function POST(req: NextRequest) {
     const amountPaise = Math.round(authoritativePrice * 100)
     if (!Number.isFinite(amountPaise) || amountPaise <= 0) {
       return NextResponse.json({ error: 'Item price must be greater than zero' }, { status: 400 })
+    }
+
+    try {
+      await assertSalesOpen(
+        tenantId,
+        {
+          kind: 'transaction',
+          userId: user.id,
+          productId: productId && Number.isInteger(productId) && productId > 0 ? productId : null,
+          planId: planId || null,
+          paymentProvider: 'razorpay',
+        },
+        admin,
+      )
+    } catch (gateErr) {
+      if (isSalesBlockedError(gateErr)) {
+        return NextResponse.json(
+          { error: gateErr instanceof Error ? gateErr.message : 'Sales are temporarily unavailable' },
+          { status: 403 },
+        )
+      }
+      throw gateErr
     }
 
     const receipt = body?.receipt?.trim() || `rcpt_${Date.now()}_${user.id.slice(0, 8)}`
