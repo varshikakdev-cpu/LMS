@@ -216,7 +216,7 @@ export default async function AdminReportsPage() {
                   {rows.map((r) => (
                     <tr key={r.courseId} className="hover:bg-muted/40">
                       <td className="py-3 pr-4 font-medium">
-                        <Link href={`/dashboard/admin/courses/${r.courseId}`} className="hover:underline">
+                        <Link href={`/dashboard/teacher/courses/${r.courseId}`} className="hover:underline">
                           {r.title}
                         </Link>
                       </td>

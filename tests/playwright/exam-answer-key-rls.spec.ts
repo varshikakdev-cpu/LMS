@@ -52,11 +52,14 @@ function getAdmin() {
 }
 
 /** A user-scoped client — role `authenticated`, tenant claims from the JWT hook. */
-async function signIn(account: { email: string; password: string }) {
+async function signIn(account: { email: string; password: string }, tenantId?: string) {
   const client = createSupabaseClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_OR_ANON_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
+    {
+      auth: { autoRefreshToken: false, persistSession: false },
+      ...(tenantId ? { global: { headers: { 'x-tenant-id': tenantId } } } : {}),
+    }
   )
   const { error } = await client.auth.signInWithPassword(account)
   expect(error, `sign-in failed for ${account.email}`).toBeNull()
@@ -263,8 +266,8 @@ test.beforeAll(async () => {
   previewLessonId = Number(lesson!.id)
 
   otherTenantStudent = await signIn(ACCOUNTS.student) // Default School
-  tenantStudent = await signIn(ACCOUNTS.tenantStudent) // alice, Code Academy
-  tenantStaff = await signIn(ACCOUNTS.admin) // creator, Code Academy admin
+  tenantStudent = await signIn(ACCOUNTS.tenantStudent, CODE_ACADEMY_TENANT) // alice, Code Academy
+  tenantStaff = await signIn(ACCOUNTS.admin, CODE_ACADEMY_TENANT) // creator, Code Academy admin
 })
 
 test.afterAll(async () => {

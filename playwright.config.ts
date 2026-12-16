@@ -108,6 +108,7 @@ export default defineConfig({
     env: {
       BINANCE_PAY_API_BASE: process.env.BINANCE_PAY_API_BASE ?? '',
       PAYPAL_API_BASE: process.env.PAYPAL_API_BASE ?? '',
+      MAKT_ARISTOTLE_OFFLINE_SIMULATION: process.env.MAKT_ARISTOTLE_OFFLINE_SIMULATION ?? 'true',
     },
   },
   projects: selectProjects([

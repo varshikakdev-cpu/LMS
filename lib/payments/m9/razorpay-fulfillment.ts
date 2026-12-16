@@ -100,6 +100,25 @@ export async function fulfillRazorpayOrchestrationOrder(params: {
     .single()
 
   if (txErr || !insertedTx) {
+    // Concurrent verify + webhook race: unique constraint 23505 means the sibling
+    // request already committed this transaction; treat it as idempotent duplicate.
+    if (txErr?.code === '23505') {
+      const { data: racedTx } = await admin
+        .from('transactions')
+        .select('transaction_id')
+        .eq('tenant_id', tenantId)
+        .eq('payment_method', paymentMethodKey)
+        .eq('status', 'successful')
+        .limit(1)
+        .maybeSingle()
+
+      return {
+        fulfilled: true,
+        duplicate: true,
+        transactionId: racedTx?.transaction_id,
+      }
+    }
+
     return {
       fulfilled: false,
       reason: txErr?.message ?? 'Failed to insert transaction',

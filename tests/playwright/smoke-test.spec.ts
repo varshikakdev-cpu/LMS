@@ -143,13 +143,16 @@ async function smokeCheckPage(page: Page, persona: Persona, def: PageDef) {
       timeout: 30_000,
     })
     httpStatus = resp ? resp.status() : null
-    await page.waitForLoadState('networkidle', { timeout: 12_000 }).catch(() => {
-      notes.push('networkidle not reached within 12s')
-    })
-    await page.waitForTimeout(600)
+    await page
+      .locator('main, [role="main"]')
+      .first()
+      .waitFor({ state: 'visible', timeout: 15_000 })
+      .catch(() => {
+        notes.push('main landmark not visible within 15s')
+      })
 
     action = await performKeyAction(page).catch((e) => `action error: ${String(e).slice(0, 80)}`)
-    await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => {})
+    await page.waitForTimeout(300)
   } catch (e) {
     notes.push(`navigation error: ${String(e).slice(0, 120)}`)
   }
@@ -186,15 +189,21 @@ async function smokeCheckPage(page: Page, persona: Persona, def: PageDef) {
 }
 
 test.describe('Smoke Test — 3 personas', () => {
-  test('student / teacher / admin — all top-level pages', async ({ browser }) => {
-    test.setTimeout(600_000)
+  test.afterAll(() => {
+    if (results.length > 0 || loginFailures.length > 0) writeLog()
+  })
 
-    for (const persona of PERSONAS) {
+  for (const persona of PERSONAS) {
+    test(`${persona.name} — all top-level pages`, async ({ browser }) => {
+      test.setTimeout(180_000)
+
       const context = await browser.newContext()
       const page = await context.newPage()
       // Auto-dismiss any native dialog so a key-action click can't freeze the run.
       page.on('dialog', (d) => d.dismiss().catch(() => {}))
 
+      const personaLoginFailures: string[] = []
+      const personaStart = results.length
       try {
         await login(page, persona.email, persona.password, persona.base)
         console.log(`✅ [${persona.name}] logged in`)
@@ -202,8 +211,10 @@ test.describe('Smoke Test — 3 personas', () => {
         const msg = `❌ [${persona.name}] LOGIN FAILED: ${String(e).slice(0, 160)}`
         console.log(msg)
         loginFailures.push(msg)
+        personaLoginFailures.push(msg)
         await context.close()
-        continue
+        expect.soft(personaLoginFailures, `Login failures:\n${personaLoginFailures.join('\n')}`).toEqual([])
+        return
       }
 
       for (const def of persona.pages) {
@@ -213,17 +224,14 @@ test.describe('Smoke Test — 3 personas', () => {
       }
 
       await context.close()
-    }
 
-    writeLog()
-
-    // Surface failures in the Playwright report without aborting the run.
-    const failed = results.filter((r) => r.status === 'FAIL')
-    expect.soft(loginFailures, `Login failures:\n${loginFailures.join('\n')}`).toEqual([])
-    expect
-      .soft(failed.map((r) => `${r.persona}:${r.name}`), `${failed.length} page(s) failed — see docs/SMOKE_TEST_LOG.md`)
-      .toEqual([])
-  })
+      const failed = results.slice(personaStart).filter((r) => r.status === 'FAIL')
+      expect.soft(personaLoginFailures, `Login failures:\n${personaLoginFailures.join('\n')}`).toEqual([])
+      expect
+        .soft(failed.map((r) => `${r.persona}:${r.name}`), `${failed.length} page(s) failed — see docs/SMOKE_TEST_LOG.md`)
+        .toEqual([])
+    })
+  }
 })
 
 function writeLog() {

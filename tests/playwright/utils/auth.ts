@@ -62,13 +62,13 @@ async function fillCredentials(page: Page, email: string, password: string) {
  */
 async function submitLogin(page: Page, baseUrl: string) {
   const button = page.getByTestId('login-submit')
-  const arrived = () => page.url().includes('/dashboard/')
+  const arrived = () => page.url().includes('/dashboard/') || page.url().includes('/platform')
 
   for (let attempt = 0; attempt < 3 && !arrived(); attempt++) {
     await button.click().catch(() => undefined)
     // Long enough for the token grant plus the redirect it triggers.
     await page
-      .waitForURL('**/dashboard/**', { timeout: 20_000, waitUntil: 'commit' })
+      .waitForURL(/\/(dashboard|platform)/, { timeout: 20_000, waitUntil: 'commit' })
       .catch(() => undefined)
   }
   if (!arrived()) {
