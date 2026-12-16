@@ -1,5 +1,4 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { assertSalesOpen } from '@/lib/billing/sales-gate'
 
 export interface RazorpayFulfillmentResult {
   fulfilled: boolean
@@ -80,18 +79,9 @@ export async function fulfillRazorpayOrchestrationOrder(params: {
     return { fulfilled: false, reason: 'Order missing product_id or plan_id' }
   }
 
-  await assertSalesOpen(
-    tenantId,
-    {
-      kind: 'transaction',
-      userId: order.buyer_id,
-      productId,
-      planId,
-      paymentProvider: 'razorpay',
-    },
-    admin,
-  )
-
+  // Captured-order fulfillment must not re-run assertSalesOpen(): new orders
+  // are already gated in /api/payments/razorpay/create-order, and previously
+  // captured payments must remain reconcilable even if sales close mid-flight.
   const majorAmount = Math.round(Number(order.amount_minor_units ?? 0)) / 100
   const { data: insertedTx, error: txErr } = await admin
     .from('transactions')

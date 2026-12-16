@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fulfillRazorpayOrchestrationOrder } from '@/lib/payments/m9/razorpay-fulfillment'
+import { assertSalesOpen } from '@/lib/billing/sales-gate'
 
 const mockGetCurrentUserId = vi.fn()
 const mockGetCurrentTenantId = vi.fn()
@@ -249,5 +250,85 @@ describe('V1.0.1–V1.0.3 Stabilization Regressions', () => {
     const res = await assignCourseAuthor(10, 'outsider-user')
     expect(res.success).toBe(false)
     expect(res.error).toMatch(/not an active teacher or admin/i)
+  })
+
+  it('DEF-001: fulfills captured Razorpay orders even if sales close post-order while create-order remains gated', async () => {
+    vi.mocked(assertSalesOpen).mockRejectedValueOnce(new Error('Sales blocked'))
+
+    const createOrderSrc = readFileSync(
+      path.resolve(process.cwd(), 'app/api/payments/razorpay/create-order/route.ts'),
+      'utf8',
+    )
+    expect(createOrderSrc).toContain('assertSalesOpen')
+
+    const insertMock = vi.fn().mockReturnValue({
+      select: () => ({
+        single: async () => ({ data: { transaction_id: 888 }, error: null }),
+      }),
+    })
+    const mockAdmin = {
+      from: (table: string) => {
+        if (table === 'payment_orchestration_orders') {
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  eq: () => ({
+                    maybeSingle: async () => ({
+                      data: {
+                        id: 'ord-3',
+                        tenant_id: 't-1',
+                        buyer_id: 'u-1',
+                        course_id: 10,
+                        provider_id: 'razorpay',
+                        environment_mode: 'LIVE',
+                        status: 'CAPTURED',
+                        currency: 'INR',
+                        amount_minor_units: 299900,
+                        line_items: [{ type: 'product', product_id: 5 }],
+                      },
+                      error: null,
+                    }),
+                  }),
+                }),
+              }),
+            }),
+            update: () => ({
+              eq: () => ({
+                eq: async () => ({ error: null }),
+              }),
+            }),
+          }
+        }
+        if (table === 'transactions') {
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  eq: () => ({
+                    limit: () => ({
+                      maybeSingle: async () => ({ data: null }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+            insert: insertMock,
+          }
+        }
+        return {}
+      },
+    }
+
+    const res = await fulfillRazorpayOrchestrationOrder({
+      admin: mockAdmin as never,
+      tenantId: 't-1',
+      orderId: 'ord-3',
+      providerPaymentId: 'pay_999',
+    })
+
+    expect(res.fulfilled).toBe(true)
+    expect(res.transactionId).toBe(888)
+    expect(assertSalesOpen).not.toHaveBeenCalled()
   })
 })

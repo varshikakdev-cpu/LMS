@@ -1,4 +1,4 @@
-import dynamic from 'next/dynamic'
+import nextDynamic from 'next/dynamic'
 import { Skeleton } from '@/components/ui/skeleton'
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -10,7 +10,9 @@ import { BillingModeBadge } from '@/components/platform/billing-mode-badge'
 import { normalizeBillingMode } from '@/lib/billing/billing-mode'
 import { cn } from '@/lib/utils'
 
-const PlatformRevenueCharts = dynamic(
+export const dynamic = 'force-dynamic'
+
+const PlatformRevenueCharts = nextDynamic(
   () => import('@/components/platform/platform-revenue-charts').then(m => m.PlatformRevenueCharts),
   { loading: () => <Skeleton className="mb-8 h-72 w-full rounded-xl" /> },
 )

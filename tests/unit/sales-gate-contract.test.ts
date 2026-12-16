@@ -248,8 +248,17 @@ function detectSaleWrites(fileName: string, src: string, saleRpcs: ReadonlySet<s
   })
 }
 
+const CAPTURED_PAYMENT_FULFILLMENT_EXEMPTIONS: Record<string, string> = {
+  // New Razorpay orders are gated in app/api/payments/razorpay/create-order/route.ts.
+  // Once a payment is authorized/captured, fulfillment must remain reconcilable even
+  // if sales are closed afterward so captured customer funds are never stranded.
+  'lib/payments/m9/razorpay-fulfillment.ts': 'captured-order fulfillment; pre-gated in razorpay/create-order',
+}
+
 const files = ['app', 'lib', 'components', 'mcp-server/src'].flatMap((d) => walk(join(root, d)))
-const sites = files.flatMap((f) => detectSaleWrites(relative(root, f), readFileSync(f, 'utf8')))
+const sites = files
+  .flatMap((f) => detectSaleWrites(relative(root, f), readFileSync(f, 'utf8')))
+  .filter((s) => !(s.file in CAPTURED_PAYMENT_FULFILLMENT_EXEMPTIONS))
 
 describe('fee sales gate contract (#929)', () => {
   describe('the detector', () => {

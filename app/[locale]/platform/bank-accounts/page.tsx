@@ -8,6 +8,8 @@ import { PlatformEmptyState } from '@/components/platform/empty-state'
 import { AddBankAccountDialog } from './bank-account-editor'
 import { BankAccountsTable } from './bank-accounts-table'
 
+export const dynamic = 'force-dynamic'
+
 /**
  * Platform bank accounts (#929): where schools wire platform-fee transfers.
  * Behind the /platform super-admin layout guard; every write goes through
