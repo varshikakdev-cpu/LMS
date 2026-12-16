@@ -42,6 +42,11 @@ export function isAristotleOfflineSimulationEnabled(): boolean {
   if (appUrl.includes('hottn.com') || (process.env.NODE_ENV === 'production' && appUrl.startsWith('https://'))) {
     return false
   }
+  // In production builds, require explicit non-production Playwright test harness flag
+  // so accidental MAKT_ARISTOTLE_OFFLINE_SIMULATION=true in prod .env cannot activate.
+  if (process.env.NODE_ENV === 'production' && process.env.PLAYWRIGHT_TEST !== '1') {
+    return false
+  }
   return true
 }
 

@@ -342,7 +342,14 @@ describe('V1.0.1–V1.0.3 Stabilization Regressions', () => {
     vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://staging.example.com')
     expect(isAristotleOfflineSimulationEnabled()).toBe(false)
 
+    // Even with empty/localhost URL, NODE_ENV=production must fail closed without PLAYWRIGHT_TEST=1
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', '')
+    expect(isAristotleOfflineSimulationEnabled()).toBe(false)
+
     vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://localhost:3000')
+    expect(isAristotleOfflineSimulationEnabled()).toBe(false)
+
+    vi.stubEnv('PLAYWRIGHT_TEST', '1')
     expect(isAristotleOfflineSimulationEnabled()).toBe(true)
 
     vi.unstubAllEnvs()
