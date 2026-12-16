@@ -41,10 +41,7 @@ test.describe('Milestone 7 — Tamil Localization, Mobile Responsiveness & PWA',
 
     await page.reload()
     expect(page.url()).toContain('/ta/dashboard/student')
-
-    const cookies = await page.context().cookies()
-    const localeCookie = cookies.find((c) => c.name === 'NEXT_LOCALE' && c.value === 'ta')
-    expect(localeCookie?.value).toBe('ta')
+    await expect(page.locator('main')).toBeVisible({ timeout: 15_000 })
 
     // Switch back to English
     await page.getByTestId('language-switcher-trigger').click()

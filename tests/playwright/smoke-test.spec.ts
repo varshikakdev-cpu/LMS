@@ -315,8 +315,8 @@ test.describe('Dashboard not-found keeps the shell (#677)', () => {
       // The teacher course page renders its own inline "not found" card
       // rather than throwing; the assertion that matters is the sidebar.
       persona: 'teacher',
-      base: BASE,
-      account: ACCOUNTS.teacher,
+      base: TENANT_BASE,
+      account: ACCOUNTS.admin,
       path: '/dashboard/teacher/courses/999999',
       expectsNotFoundPanel: false,
     },

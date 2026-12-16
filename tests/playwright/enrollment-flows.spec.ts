@@ -239,9 +239,9 @@ test.describe('Manual Payment Request Lifecycle', () => {
     if (error) throw new Error(`Create payment request failed: ${error.message}`)
     seededPaymentRequestId = request.request_id
 
-    // Login as teacher (admin on default tenant) and check payment requests
-    await loginAsTeacher(page)
-    await page.goto(`${BASE}/${LOCALE}/dashboard/admin/payment-requests`)
+    // Login as school admin (non-super-admin) and check payment requests
+    await loginAsAdmin(page)
+    await page.goto(`${TENANT_BASE}/${LOCALE}/dashboard/admin/payment-requests`)
 
     await expect(page.getByTestId('payment-requests-page').filter({ visible: true })).toBeVisible({ timeout: 15_000 })
 
@@ -253,8 +253,8 @@ test.describe('Manual Payment Request Lifecycle', () => {
 
   test('admin payment requests page shows stats cards', async ({ page }) => {
     test.setTimeout(60_000)
-    await loginAsTeacher(page)
-    await page.goto(`${BASE}/${LOCALE}/dashboard/admin/payment-requests`)
+    await loginAsAdmin(page)
+    await page.goto(`${TENANT_BASE}/${LOCALE}/dashboard/admin/payment-requests`)
 
     await expect(page.getByTestId('payment-requests-page').filter({ visible: true })).toBeVisible({ timeout: 15_000 })
 

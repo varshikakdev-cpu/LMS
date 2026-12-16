@@ -331,4 +331,20 @@ describe('V1.0.1–V1.0.3 Stabilization Regressions', () => {
     expect(res.transactionId).toBe(888)
     expect(assertSalesOpen).not.toHaveBeenCalled()
   })
+
+  it('Aristotle offline simulation cannot activate on production HTTPS or hottn.com', async () => {
+    const { isAristotleOfflineSimulationEnabled } = await import('@/lib/ai/aristotle-modes')
+    vi.stubEnv('MAKT_ARISTOTLE_OFFLINE_SIMULATION', 'true')
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://hottn.com')
+    expect(isAristotleOfflineSimulationEnabled()).toBe(false)
+
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://staging.example.com')
+    expect(isAristotleOfflineSimulationEnabled()).toBe(false)
+
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://localhost:3000')
+    expect(isAristotleOfflineSimulationEnabled()).toBe(true)
+
+    vi.unstubAllEnvs()
+  })
 })

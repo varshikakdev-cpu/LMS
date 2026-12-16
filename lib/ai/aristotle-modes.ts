@@ -37,7 +37,12 @@ export function isAristotleGuidedAction(value: unknown): value is AristotleGuide
  * as "Simulated Offline Tutor" in the UI.
  */
 export function isAristotleOfflineSimulationEnabled(): boolean {
-  return process.env.MAKT_ARISTOTLE_OFFLINE_SIMULATION === 'true'
+  if (process.env.MAKT_ARISTOTLE_OFFLINE_SIMULATION !== 'true') return false
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || '').toLowerCase()
+  if (appUrl.includes('hottn.com') || (process.env.NODE_ENV === 'production' && appUrl.startsWith('https://'))) {
+    return false
+  }
+  return true
 }
 
 /**

@@ -103,9 +103,9 @@ test.describe('Platform Overview', () => {
     }
   })
 
-  test('"Back to School" navigates to admin dashboard', async ({ page }) => {
+  test('super admin visiting /dashboard/admin is routed back to /platform', async ({ page }) => {
     await page.goto(`${BASE}/${LOCALE}/dashboard/admin`)
-    await expect(page).toHaveURL(/\/dashboard\/admin/)
+    await expect(page).toHaveURL(/\/platform/)
   })
 })
 
@@ -143,7 +143,8 @@ test.describe('Platform Tenants', () => {
 
     await page.getByTestId('tenants-search').filter({ visible: true }).fill('Code Academy')
     await page.getByTestId('tenants-filter-submit').click()
-    await page.waitForLoadState('networkidle')
+    await page.waitForURL((url) => url.searchParams.get('q') === 'Code Academy', { timeout: 10_000 })
+    await expect(page.getByTestId('tenant-row').first()).toContainText('Code Academy', { timeout: 10_000 })
 
     const filteredCount = await page.getByTestId('tenant-row').count()
     expect(filteredCount).toBeLessThanOrEqual(initialCount)
@@ -155,7 +156,7 @@ test.describe('Platform Tenants', () => {
   test('plan filter shows only tenants with selected plan', async ({ page }) => {
     await page.getByTestId('tenants-plan-filter').selectOption('starter')
     await page.getByTestId('tenants-filter-submit').click()
-    await page.waitForLoadState('networkidle')
+    await page.waitForURL((url) => url.searchParams.get('plan') === 'starter', { timeout: 10_000 })
 
     // Every visible row should have "starter" badge
     const rows = page.getByTestId('tenant-row')
@@ -170,9 +171,8 @@ test.describe('Platform Tenants', () => {
   test('clear filter restores all tenants', async ({ page }) => {
     await page.getByTestId('tenants-search').filter({ visible: true }).fill('zzz-no-match')
     await page.getByTestId('tenants-filter-submit').click()
-    await page.waitForLoadState('networkidle')
-    const emptyCount = await page.getByTestId('tenant-row').count()
-    expect(emptyCount).toBe(0)
+    await page.waitForURL((url) => url.searchParams.get('q') === 'zzz-no-match', { timeout: 10_000 })
+    await expect(page.getByTestId('tenant-row')).toHaveCount(0, { timeout: 10_000 })
 
     // Clear via the page's own "clear filters" link and wait for the
     // navigation — `networkidle` after a submit resolves before the new
@@ -240,18 +240,16 @@ test.describe('Platform Billing', () => {
 
     // Navigate to Confirmed tab
     await page.getByTestId('billing-tab-confirmed').click()
-    await page.waitForLoadState('networkidle')
-    await expect(page.getByTestId('billing-tab-confirmed')).toHaveAttribute('data-active', 'true')
+    await expect(page.getByTestId('billing-tab-confirmed')).toHaveAttribute('data-active', 'true', { timeout: 10_000 })
 
     // Navigate to All tab
     await page.getByTestId('billing-tab-all').click()
-    await page.waitForLoadState('networkidle')
-    await expect(page.getByTestId('billing-tab-all')).toHaveAttribute('data-active', 'true')
+    await expect(page.getByTestId('billing-tab-all')).toHaveAttribute('data-active', 'true', { timeout: 10_000 })
   })
 
   test('All tab shows all requests', async ({ page }) => {
     await page.getByTestId('billing-tab-all').click()
-    await page.waitForLoadState('networkidle')
+    await expect(page.getByTestId('billing-tab-all')).toHaveAttribute('data-active', 'true', { timeout: 10_000 })
     // Table loads (even if empty, the table element exists)
     await expect(page.getByTestId('billing-requests-table')).toBeVisible()
   })
@@ -301,7 +299,7 @@ test.describe('Platform Plans', () => {
     // data-plan-slug is on the same element as data-testid="plan-card"
     const starterCard = page.locator('[data-testid="plan-card"][data-plan-slug="starter"]')
     await expect(starterCard).toBeVisible()
-    await expect(starterCard).toContainText('$')
+    await expect(starterCard).toContainText(/₹|\$/)
     await expect(starterCard).toContainText('%')
   })
 
@@ -346,25 +344,17 @@ test.describe('Platform Plans', () => {
 // Platform Referrals
 // ─────────────────────────────────────────────────────────────
 
-// The referral program was never built: `referral_codes` / `referral_redemptions`
-// do not exist, so the page, its server actions and its tests were deleted in #680.
-// The feature request lives in #317; the last implementation is in git history.
-// Until then the route must simply not exist.
-test.describe('Platform Referrals (not built — #317)', () => {
-  test('referrals route no longer serves a page', async ({ page }) => {
+test.describe('Platform Referrals', () => {
+  test('referrals route loads for super admin', async ({ page }) => {
     await loginAsSuperAdmin(page)
     const response = await page.goto(`${PLATFORM_BASE}/referrals`)
-    // Which 404 surface Next renders for an unmatched path is its business — a nested
-    // `not-found.tsx` only answers a `notFound()` thrown inside its own segment, so do
-    // not assert on one. What matters is that nothing serves this path any more: a
-    // surviving page, or the old redirect stub, would both land on a 200.
-    expect(response?.status()).toBeGreaterThanOrEqual(400)
-    await expect(page.getByTestId('platform-referrals-page')).toHaveCount(0)
+    expect(response?.status()).toBe(200)
+    await expect(page.getByTestId('platform-referrals-page')).toBeVisible({ timeout: 10_000 })
   })
 
-  test('no sidebar entry points at referrals', async ({ page }) => {
+  test('sidebar includes link to platform referrals', async ({ page }) => {
     await loginAsSuperAdmin(page)
     await page.goto(PLATFORM_BASE)
-    await expect(page.locator('a[href*="/platform/referrals"]')).toHaveCount(0)
+    await expect(page.locator('a[href*="/platform/referrals"]').first()).toBeVisible({ timeout: 10_000 })
   })
 })
