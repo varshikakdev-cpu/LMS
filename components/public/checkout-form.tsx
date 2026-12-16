@@ -76,6 +76,7 @@ export function CheckoutForm({
     feeIncluded = false,
 }: CheckoutFormProps) {
     const [isPending, startTransition] = useTransition();
+    const [razorpayBusy, setRazorpayBusy] = useState(false);
     const [offlineData, setOfflineData] = useState({
         name: userName || '',
         email: userEmail || '',
@@ -863,8 +864,76 @@ export function CheckoutForm({
     // provider (returned earlier) or an offline payment request that staff
     // confirm. There is no client-reachable "mock" payment.
     const isStripe = paymentProvider === 'stripe';
+    const isRazorpay = paymentProvider === 'razorpay';
 
-    // Card payment panel: the real Stripe form, or an unavailable notice.
+    const handleRazorpayCheckout = async () => {
+        setRazorpayBusy(true);
+        try {
+            const orderRes = await fetch('/api/payments/razorpay/create-order', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ productId, planId }),
+            });
+            const orderData = await orderRes.json();
+            if (!orderRes.ok || !orderData?.orderId || !orderData?.keyId) {
+                throw new Error(orderData?.error || 'Unable to initialize Razorpay checkout');
+            }
+
+            await new Promise<void>((resolve, reject) => {
+                const existing = (window as unknown as { Razorpay?: unknown }).Razorpay;
+                if (existing) {
+                    resolve();
+                    return;
+                }
+                const script = document.createElement('script');
+                script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+                script.async = true;
+                script.onload = () => resolve();
+                script.onerror = () => reject(new Error('Failed to load Razorpay checkout script'));
+                document.body.appendChild(script);
+            });
+
+            const RazorpayCtor = (window as unknown as {
+                Razorpay: new (opts: Record<string, unknown>) => { open: () => void };
+            }).Razorpay;
+
+            const rzp = new RazorpayCtor({
+                key: orderData.keyId,
+                amount: orderData.amountPaise ?? orderData.amount,
+                currency: orderData.currency || 'INR',
+                name: title,
+                order_id: orderData.orderId,
+                prefill: { name: userName || undefined, email: userEmail || undefined },
+                handler: async (response: {
+                    razorpay_order_id: string;
+                    razorpay_payment_id: string;
+                    razorpay_signature: string;
+                }) => {
+                    const verifyRes = await fetch('/api/payments/razorpay/verify', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(response),
+                    });
+                    const verifyData = await verifyRes.json();
+                    if (!verifyRes.ok || !verifyData?.verified) {
+                        toast.error(verifyData?.error || 'Payment verification failed');
+                        setRazorpayBusy(false);
+                        return;
+                    }
+                    router.push('/checkout/success');
+                },
+                modal: {
+                    ondismiss: () => setRazorpayBusy(false),
+                },
+            });
+            rzp.open();
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : 'Razorpay checkout failed');
+            setRazorpayBusy(false);
+        }
+    };
+
+    // Card payment panel: Stripe, Razorpay, or an unavailable notice.
     const cardPanel = (
         <div className="space-y-4">
             {isStripe ? (
@@ -874,6 +943,26 @@ export function CheckoutForm({
                     price={price}
                     hasManualFallback={showOfflineTab}
                 />
+            ) : isRazorpay ? (
+                <Button
+                    type="button"
+                    className="w-full"
+                    onClick={handleRazorpayCheckout}
+                    disabled={razorpayBusy}
+                    data-testid="razorpay-checkout-button"
+                >
+                    {razorpayBusy ? (
+                        <>
+                            <IconLoader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Processing Razorpay...
+                        </>
+                    ) : (
+                        <>
+                            <IconCreditCard className="mr-2 h-4 w-4" />
+                            Pay with Razorpay ({formattedPrice || `₹${price}`})
+                        </>
+                    )}
+                </Button>
             ) : (
                 <p className="rounded-lg bg-muted/50 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
                     {t('payment.cardUnavailable')}

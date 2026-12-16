@@ -1,7 +1,8 @@
 import crypto from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { verifyRazorpayWebhookSignature } from '@/lib/payments/m9/razorpay-adapter'
+import { verifyRazorpayPaymentSignature, verifyRazorpayWebhookSignature } from '@/lib/payments/m9/razorpay-adapter'
+import { fulfillRazorpayOrchestrationOrder } from '@/lib/payments/m9/razorpay-fulfillment'
 
 export async function POST(req: Request) {
   const secrets = [
@@ -33,6 +34,14 @@ export async function POST(req: Request) {
           order_id?: string
           amount?: number
           currency?: string
+          notes?: { tenant_id?: string; orchestration_order_id?: string }
+        }
+      }
+      refund?: {
+        entity?: {
+          id?: string
+          payment_id?: string
+          amount?: number
           notes?: { tenant_id?: string; orchestration_order_id?: string }
         }
       }
@@ -92,6 +101,47 @@ export async function POST(req: Request) {
       _source_event_id: eventId,
       _refund_delta_minor_units: 0,
     })
+
+    await fulfillRazorpayOrchestrationOrder({
+      admin,
+      tenantId,
+      orderId,
+      providerPaymentId: entity?.id ?? null,
+    })
+  } else if (event.event === 'payment.failed' && tenantId && orderId) {
+    await admin.rpc('m9_transition_payment_order', {
+      _tenant_id: tenantId,
+      _order_id: orderId,
+      _next_status: 'FAILED',
+      _source_event_id: eventId,
+      _refund_delta_minor_units: 0,
+    })
+  } else if (event.event === 'refund.processed') {
+    const refundEntity = event.payload?.refund?.entity
+    const refundTenant = refundEntity?.notes?.tenant_id ?? tenantId
+    const refundOrder = refundEntity?.notes?.orchestration_order_id ?? orderId
+    const refundAmount = Number(refundEntity?.amount ?? 0)
+    if (refundTenant && refundOrder && refundAmount > 0) {
+      const { data: ord } = await admin
+        .from('payment_orchestration_orders')
+        .select('amount_minor_units, refunded_minor_units')
+        .eq('id', refundOrder)
+        .eq('tenant_id', refundTenant)
+        .maybeSingle()
+
+      if (ord) {
+        const nextRefunded = Number(ord.refunded_minor_units ?? 0) + refundAmount
+        const nextStatus =
+          nextRefunded >= Number(ord.amount_minor_units ?? 0) ? 'REFUNDED' : 'PARTIALLY_REFUNDED'
+        await admin.rpc('m9_transition_payment_order', {
+          _tenant_id: refundTenant,
+          _order_id: refundOrder,
+          _next_status: nextStatus,
+          _source_event_id: eventId,
+          _refund_delta_minor_units: refundAmount,
+        })
+      }
+    }
   }
 
   await admin

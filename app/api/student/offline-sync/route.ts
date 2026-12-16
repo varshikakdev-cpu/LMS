@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getApiAuthContext } from '@/lib/supabase/api-auth'
+import { paymentAuthLimiter } from '@/lib/rate-limit'
 
 const syncPayloadSchema = z.object({
   completions: z
@@ -21,6 +22,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
   const { supabase, user, tenantId } = auth
+
+  try {
+    await paymentAuthLimiter.check(30, user.id)
+  } catch {
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+  }
 
   const parsed = syncPayloadSchema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) {
@@ -43,7 +50,9 @@ export async function POST(req: NextRequest) {
     .from('lessons')
     .select('id, course_id, status, publish_at')
     .in('id', lessonIds)
+    .eq('tenant_id', tenantId)
     .eq('status', 'published')
+    .limit(50)
 
   const nowMs = Date.now()
   const validLessonMap = new Map<number, number>()

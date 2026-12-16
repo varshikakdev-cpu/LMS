@@ -28,9 +28,9 @@ export default async function OfflinePage({
           <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
         <CardContent className="flex justify-center gap-2">
-          <Link href={`/${locale}`}>
-            <Button variant="default">{t('backHome')}</Button>
-          </Link>
+          <Button variant="default" nativeButton={false} render={<Link href={`/${locale}`} />}>
+            {t('backHome')}
+          </Button>
         </CardContent>
       </Card>
       <OfflineLibraryClient />

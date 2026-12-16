@@ -63,7 +63,7 @@ export default async function AdminCoursesPage() {
   // falls back to "Unknown".
   const authorIds = [...new Set(courses.map((c) => c.author_id).filter((id): id is string => Boolean(id)))]
 
-  const [authors, enrollments, lessons] = await Promise.all([
+  const [authors, enrollments, lessons, instructorRows] = await Promise.all([
     fetchAllRowsIn('profiles', authorIds, (chunk, from, to) =>
       supabase
         .from('profiles')
@@ -74,7 +74,30 @@ export default async function AdminCoursesPage() {
     ),
     enrollmentsPromise,
     lessonsPromise,
+    supabase
+      .from('tenant_users')
+      .select('user_id, role')
+      .eq('tenant_id', tenantId)
+      .eq('status', 'active')
+      .in('role', ['teacher', 'admin'])
+      .limit(200),
   ])
+
+  const instructorIds = [...new Set((instructorRows.data ?? []).map((m) => m.user_id).filter(Boolean))]
+  const instructorProfiles = instructorIds.length > 0
+    ? await fetchAllRowsIn('profiles', instructorIds, (chunk, from, to) =>
+        supabase
+          .from('profiles')
+          .select('id, full_name, avatar_url', { count: 'exact' })
+          .in('id', chunk)
+          .order('id')
+          .range(from, to),
+      )
+    : []
+  const instructors = instructorProfiles.map((p) => ({
+    id: p.id,
+    full_name: p.full_name || p.id.slice(0, 8),
+  }))
 
   const authorsMap = new Map(authors.map((a) => [a.id, a]))
 
@@ -177,6 +200,7 @@ export default async function AdminCoursesPage() {
               authorsMap={authorsMap}
               lessonCounts={lessonCounts}
               enrollmentCounts={enrollmentCounts}
+              instructors={instructors}
             />
           </CardContent>
         </Card>

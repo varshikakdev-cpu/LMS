@@ -3,7 +3,8 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { MobileNavDrawer } from "@/components/public/mobile-nav-drawer";
 import { getCurrentTenant } from "@/lib/supabase/tenant";
 import { APP_NAME } from '@/lib/app-name';
 import { NavbarTenantSwitcher } from "@/components/tenant/navbar-tenant-switcher";
@@ -20,11 +21,18 @@ interface NavbarProps {
 }
 
 export async function Navbar({ headerSettings }: NavbarProps = {}) {
-    const [userId, t, tenant] = await Promise.all([
+    const [userId, locale, t, tenant] = await Promise.all([
         getCurrentUserId(),
+        getLocale(),
         getTranslations('navbar'),
         getCurrentTenant(),
     ]);
+
+    const lp = (href: string) => {
+        if (!href.startsWith('/')) return href;
+        if (href === `/${locale}` || href.startsWith(`/${locale}/`)) return href;
+        return `/${locale}${href === '/' ? '' : href}`;
+    };
 
     const isMainPlatform = !tenant || tenant.id === DEFAULT_TENANT_ID
 
@@ -76,19 +84,19 @@ export async function Navbar({ headerSettings }: NavbarProps = {}) {
             <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
 
                 {/* Logo + Tenant Branding */}
-                <div className="flex items-center gap-3">
-                    <Link href="/" className="flex items-center space-x-2">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                    <Link href={lp('/')} className="flex min-w-0 items-center space-x-2">
                         {logoUrl ? (
-                            <img src={logoUrl} alt={brandName} className="w-8 h-8 rounded-lg object-cover" />
+                            <img src={logoUrl} alt={brandName} className="w-8 h-8 shrink-0 rounded-lg object-cover" />
                         ) : isMainPlatform ? (
-                            <img src={platformLogo} alt={brandName} className="w-8 h-8" />
+                            <img src={platformLogo} alt={brandName} className="w-8 h-8 shrink-0" />
                         ) : (
                             // The school's theme colour, via the tokens the layout resolved (#763).
-                            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-primary">
+                            <div className="w-8 h-8 shrink-0 rounded-lg flex items-center justify-center bg-primary">
                                 <span className="font-bold text-primary-foreground">{brandName[0]?.toUpperCase()}</span>
                             </div>
                         )}
-                        <span className="font-bold text-lg text-foreground tracking-tight">
+                        <span className="truncate font-bold text-base sm:text-lg text-foreground tracking-tight">
                             {brandName}
                         </span>
                     </Link>
@@ -99,36 +107,36 @@ export async function Navbar({ headerSettings }: NavbarProps = {}) {
                 </div>
 
                 {/* Center Links */}
-                <div className="hidden md:flex items-center space-x-8">
+                <div className="hidden lg:flex items-center space-x-8">
                     {isMainPlatform ? (
                         <>
-                            <Link href="/courses" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+                            <Link href={lp('/courses')} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                                 {t('courses')}
                             </Link>
-                            <Link href="/features" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+                            <Link href={lp('/features')} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                                 {t('features')}
                             </Link>
-                            <Link href="/platform-pricing" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+                            <Link href={lp('/platform-pricing')} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                                 {t('pricing')}
                             </Link>
-                            <Link href="/creators" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+                            <Link href={lp('/creators')} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                                 {t('creators')}
                             </Link>
                         </>
                     ) : headerSettings?.navLinks && headerSettings.navLinks.length > 0 ? (
                         <>
                             {headerSettings.navLinks.map((link, idx) => (
-                                <Link key={idx} href={link.href} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+                                <Link key={idx} href={lp(link.href)} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                                     {link.label}
                                 </Link>
                             ))}
                         </>
                     ) : (
                         <>
-                            <Link href="/courses" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+                            <Link href={lp('/courses')} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                                 {t('courses')}
                             </Link>
-                            <Link href="/about" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+                            <Link href={lp('/about')} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                                 {t('about')}
                             </Link>
                         </>
@@ -136,12 +144,12 @@ export async function Navbar({ headerSettings }: NavbarProps = {}) {
                 </div>
 
                 {/* Right Actions */}
-                <div className="flex items-center space-x-4">
+                <div className="flex shrink-0 items-center space-x-2 sm:space-x-4">
                     <CartNavBadge />
                     {(headerSettings?.showLanguageSwitcher !== false) && <LanguageSwitcher />}
 
                     {userId ? (
-                        <Button nativeButton={false} variant="outline" render={<Link href={isSA ? "/platform" : "/dashboard"} />}>
+                        <Button nativeButton={false} variant="outline" className="hidden sm:inline-flex" render={<Link href={lp(isSA ? "/platform" : "/dashboard")} />}>
                             {t('dashboard')}
                         </Button>
                     ) : (
@@ -150,27 +158,64 @@ export async function Navbar({ headerSettings }: NavbarProps = {}) {
                                 <Button
                                     nativeButton={false}
                                     variant="ghost"
-                                    className="inline-flex px-2.5 sm:px-4 text-muted-foreground hover:text-foreground"
-                                    render={<Link href="/auth/login" />}
+                                    className="hidden sm:inline-flex px-2.5 sm:px-4 text-muted-foreground hover:text-foreground"
+                                    render={<Link href={lp('/auth/login')} />}
                                 >
                                     {t('login')}
                                 </Button>
                             )}
                             {headerSettings?.ctaText && headerSettings?.ctaLink ? (
-                                <Button nativeButton={false} className="font-medium" render={<Link href={headerSettings.ctaLink} />}>
+                                <Button nativeButton={false} className="hidden sm:inline-flex font-medium" render={<Link href={lp(headerSettings.ctaLink)} />}>
                                     {headerSettings.ctaText}
                                 </Button>
                             ) : isMainPlatform ? (
-                                <Button nativeButton={false} className="font-medium" render={<Link href="/create-school" />}>
+                                <Button nativeButton={false} className="hidden sm:inline-flex font-medium" render={<Link href={lp('/create-school')} />}>
                                     {t('startFree')} →
                                 </Button>
                             ) : (
-                                <Button nativeButton={false} className="font-medium" render={<Link href="/auth/sign-up?next=/join-school" />}>
+                                <Button nativeButton={false} className="hidden sm:inline-flex font-medium" render={<Link href={lp('/auth/sign-up?next=/join-school')} />}>
                                     {t('join')} {tenant?.name}
                                 </Button>
                             )}
                         </>
                     )}
+
+                    <MobileNavDrawer
+                        isLoggedIn={Boolean(userId)}
+                        dashboardHref={lp(isSA ? '/platform' : '/dashboard')}
+                        dashboardLabel={t('dashboard')}
+                        loginHref={headerSettings?.showLoginButton !== false ? lp('/auth/login') : undefined}
+                        loginLabel={t('login')}
+                        ctaHref={
+                            headerSettings?.ctaLink
+                                ? lp(headerSettings.ctaLink)
+                                : isMainPlatform
+                                  ? lp('/create-school')
+                                  : lp('/auth/sign-up?next=/join-school')
+                        }
+                        ctaLabel={
+                            headerSettings?.ctaText
+                                ? headerSettings.ctaText
+                                : isMainPlatform
+                                  ? `${t('startFree')} →`
+                                  : `${t('join')} ${tenant?.name}`
+                        }
+                        links={
+                            isMainPlatform
+                                ? [
+                                      { label: t('courses'), href: lp('/courses') },
+                                      { label: t('features'), href: lp('/features') },
+                                      { label: t('pricing'), href: lp('/platform-pricing') },
+                                      { label: t('creators'), href: lp('/creators') },
+                                  ]
+                                : headerSettings?.navLinks && headerSettings.navLinks.length > 0
+                                  ? headerSettings.navLinks.map((l) => ({ label: l.label, href: lp(l.href) }))
+                                  : [
+                                        { label: t('courses'), href: lp('/courses') },
+                                        { label: t('about'), href: lp('/about') },
+                                    ]
+                        }
+                    />
                 </div>
             </div>
         </nav>

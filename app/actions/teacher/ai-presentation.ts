@@ -143,13 +143,16 @@ export async function listCourseDraftLessonsAction(courseId: number): Promise<{
 
     const { data: course } = await admin
       .from('courses')
-      .select('course_id')
+      .select('course_id, author_id')
       .eq('course_id', courseId)
       .eq('tenant_id', tenantId)
       .maybeSingle()
 
     if (!course) {
       return { ok: false, error: 'Course not found in this organization.' }
+    }
+    if (role === 'teacher' && course.author_id !== userId) {
+      return { ok: false, error: 'Unauthorized: you can only access presentations for your own courses.' }
     }
 
     const { data: lessons, error } = await admin
@@ -185,13 +188,16 @@ export async function savePresentationToLessonAction(input: {
 
     const { data: course } = await admin
       .from('courses')
-      .select('course_id')
+      .select('course_id, author_id')
       .eq('course_id', input.courseId)
       .eq('tenant_id', tenantId)
       .maybeSingle()
 
     if (!course) {
       return { ok: false, error: 'Course not found in this organization.' }
+    }
+    if (role === 'teacher' && course.author_id !== userId) {
+      return { ok: false, error: 'Unauthorized: you can only save presentations to your own courses.' }
     }
 
     const { data: lesson } = await admin

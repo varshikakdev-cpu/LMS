@@ -13,6 +13,7 @@ import { ANALYTICS_EVENTS } from '@/lib/analytics/events'
 import { AI_CHAT_TURNS_PER_MINUTE, aiChatLimiter } from '@/lib/rate-limit'
 import { aiChatRateLimitedResponse, aiChatUsageLimitResponse, checkAiChatUsage } from '@/lib/ai/chat-usage'
 import { evaluateAiGovernancePolicy, recordGovernanceAuditEvent } from '@/lib/ai/governance/policy-engine'
+import { authorizeAristotleMode } from '@/lib/ai/aristotle-modes'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 
@@ -57,6 +58,19 @@ export async function POST(req: Request) {
     // Verify access (entitlements model)
     if (!(await hasCourseAccess(supabase, user.id, numericCourseId))) {
         return new Response('Not enrolled', { status: 403 })
+    }
+
+    const modeAuth = await authorizeAristotleMode({
+        supabase,
+        tenantId,
+        userId: user.id,
+        courseId: numericCourseId,
+        mode: 'tutor_assistance',
+        query: lastUserMessageText(messages) ?? '',
+        contextPage,
+    })
+    if (!modeAuth.allowed) {
+        return new Response(modeAuth.reason ?? 'Aristotle is unavailable during active assessments', { status: 403 })
     }
 
     const governance = await evaluateAiGovernancePolicy({

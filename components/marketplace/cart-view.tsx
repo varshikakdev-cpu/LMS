@@ -373,7 +373,7 @@ export function CartView({
                 </>
               ) : (
                 <>
-                  {isSimulatorAllowed ? `Simulate Payment ($${cart.total_amount.toFixed(2)})` : 'Checkout (Coming Soon)'}
+                  {isSimulatorAllowed ? `Simulate Payment ($${cart.total_amount.toFixed(2)})` : 'Gateway Required for Paid Cart'}
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}

@@ -248,3 +248,69 @@ export async function restoreCourse(courseId: number): Promise<ActionResult> {
     }
   }
 }
+
+/**
+ * Reassigns course primary author (`author_id`) to an active teacher or admin
+ * within the same organization without modifying course content or enrollments.
+ */
+export async function assignCourseAuthor(
+  courseId: number,
+  teacherUserId: string
+): Promise<ActionResult> {
+  try {
+    await verifyAdminAccess()
+
+    const tenantId = await getCurrentTenantId()
+    if (!courseId || !teacherUserId) {
+      return { success: false, error: 'Course ID and teacher user ID are required' }
+    }
+
+    const adminClient = createAdminClient()
+
+    const { data: course } = await adminClient
+      .from('courses')
+      .select('course_id, title, tenant_id')
+      .eq('course_id', courseId)
+      .eq('tenant_id', tenantId)
+      .maybeSingle()
+
+    if (!course) {
+      return { success: false, error: 'Course not found in this organization' }
+    }
+
+    const { data: member } = await adminClient
+      .from('tenant_users')
+      .select('user_id, role, status')
+      .eq('tenant_id', tenantId)
+      .eq('user_id', teacherUserId)
+      .eq('status', 'active')
+      .in('role', ['teacher', 'admin'])
+      .maybeSingle()
+
+    if (!member) {
+      return {
+        success: false,
+        error: 'Selected user is not an active teacher or admin in this organization',
+      }
+    }
+
+    const { error } = await adminClient
+      .from('courses')
+      .update({ author_id: teacherUserId })
+      .eq('course_id', courseId)
+      .eq('tenant_id', tenantId)
+
+    if (error) {
+      return { success: false, error: 'Failed to assign teacher to course' }
+    }
+
+    revalidatePath('/dashboard/admin/courses')
+    revalidatePath(`/dashboard/teacher/courses/${courseId}`)
+    return { success: true }
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to assign teacher',
+    }
+  }
+}

@@ -1,0 +1,253 @@
+import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fulfillRazorpayOrchestrationOrder } from '@/lib/payments/m9/razorpay-fulfillment'
+
+const mockGetCurrentUserId = vi.fn()
+const mockGetCurrentTenantId = vi.fn()
+const mockGetActiveMemberRole = vi.fn()
+const mockVerifyAdminAccess = vi.fn()
+const mockAdminFrom = vi.fn()
+
+vi.mock('@/lib/supabase/tenant', () => ({
+  getCurrentUserId: () => mockGetCurrentUserId(),
+  getCurrentTenantId: () => mockGetCurrentTenantId(),
+}))
+
+vi.mock('@/lib/supabase/get-user-role', () => ({
+  getActiveMemberRole: () => mockGetActiveMemberRole(),
+}))
+
+vi.mock('@/lib/supabase/admin', () => ({
+  verifyAdminAccess: () => mockVerifyAdminAccess(),
+  createAdminClient: () => ({
+    from: (...args: unknown[]) => mockAdminFrom(...args),
+  }),
+}))
+
+vi.mock('@/lib/billing/sales-gate', () => ({
+  assertSalesOpen: vi.fn().mockResolvedValue(undefined),
+}))
+
+vi.mock('next/cache', () => ({
+  revalidatePath: vi.fn(),
+}))
+
+describe('V1.0.1–V1.0.3 Stabilization Regressions', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('DEF-001: prevents SANDBOX Razorpay orders from granting production entitlements by default', async () => {
+    const prevEnv = process.env.NODE_ENV
+    vi.stubEnv('NODE_ENV', 'production')
+    delete process.env.RAZORPAY_SANDBOX_FULFILLMENT
+
+    const mockAdmin = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            eq: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({
+                  data: {
+                    id: 'ord-1',
+                    tenant_id: 't-1',
+                    buyer_id: 'u-1',
+                    course_id: 10,
+                    provider_id: 'razorpay',
+                    environment_mode: 'SANDBOX',
+                    status: 'CAPTURED',
+                    currency: 'INR',
+                    amount_minor_units: 299900,
+                    line_items: [{ type: 'product', product_id: 5 }],
+                  },
+                  error: null,
+                }),
+              }),
+            }),
+          }),
+        }),
+      }),
+    }
+
+    const res = await fulfillRazorpayOrchestrationOrder({
+      admin: mockAdmin as never,
+      tenantId: 't-1',
+      orderId: 'ord-1',
+    })
+
+    expect(res.fulfilled).toBe(false)
+    expect(res.sandboxGuarded).toBe(true)
+    vi.stubEnv('NODE_ENV', prevEnv || 'test')
+  })
+
+  it('DEF-001: fulfills Razorpay order idempotently into transactions when allowed', async () => {
+    const insertMock = vi.fn().mockReturnValue({
+      select: () => ({
+        single: async () => ({ data: { transaction_id: 777 }, error: null }),
+      }),
+    })
+
+    const mockAdmin = {
+      from: (table: string) => {
+        if (table === 'payment_orchestration_orders') {
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  eq: () => ({
+                    maybeSingle: async () => ({
+                      data: {
+                        id: 'ord-2',
+                        tenant_id: 't-1',
+                        buyer_id: 'u-1',
+                        course_id: 10,
+                        provider_id: 'razorpay',
+                        environment_mode: 'LIVE',
+                        status: 'CAPTURED',
+                        currency: 'INR',
+                        amount_minor_units: 299900,
+                        line_items: [{ type: 'product', product_id: 5 }],
+                      },
+                      error: null,
+                    }),
+                  }),
+                }),
+              }),
+            }),
+            update: () => ({
+              eq: () => ({
+                eq: async () => ({ error: null }),
+              }),
+            }),
+          }
+        }
+        if (table === 'transactions') {
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  eq: () => ({
+                    limit: () => ({
+                      maybeSingle: async () => ({ data: null }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+            insert: insertMock,
+          }
+        }
+        return {}
+      },
+    }
+
+    const res = await fulfillRazorpayOrchestrationOrder({
+      admin: mockAdmin as never,
+      tenantId: 't-1',
+      orderId: 'ord-2',
+      providerPaymentId: 'pay_123',
+    })
+
+    expect(res.fulfilled).toBe(true)
+    expect(res.transactionId).toBe(777)
+    expect(insertMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: 2999,
+        currency: 'INR',
+        payment_provider: 'razorpay',
+        payment_method: 'razorpay:ord-2',
+        status: 'successful',
+      }),
+    )
+  })
+
+  it('DEF-002: enforces authorizeAristotleMode in legacy /api/chat/aristotle route', () => {
+    const src = readFileSync(
+      path.resolve(process.cwd(), 'app/api/chat/aristotle/route.ts'),
+      'utf8',
+    )
+    expect(src).toContain('authorizeAristotleMode')
+  })
+
+  it('DEF-005: uses education_leads and converts major INR to minor units in reports/page.tsx', () => {
+    const src = readFileSync(
+      path.resolve(process.cwd(), 'app/[locale]/dashboard/admin/reports/page.tsx'),
+      'utf8',
+    )
+    expect(src).toContain(".from('education_leads')")
+    expect(src).not.toContain(".from('crm_leads')")
+    expect(src).toContain('Math.round(netRevenueMajor * 100)')
+  })
+
+  it('DEF-007: blocks a teacher from saving presentations to another teacher course in same tenant', async () => {
+    mockGetCurrentUserId.mockResolvedValueOnce('teacher-B')
+    mockGetCurrentTenantId.mockResolvedValueOnce('tenant-1')
+    mockGetActiveMemberRole.mockResolvedValueOnce('teacher')
+
+    mockAdminFrom.mockImplementation((table: string) => {
+      if (table === 'courses') {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({
+                  data: { course_id: 42, author_id: 'teacher-A' },
+                }),
+              }),
+            }),
+          }),
+        }
+      }
+      return {}
+    })
+
+    const { listCourseDraftLessonsAction } = await import('@/app/actions/teacher/ai-presentation')
+    const res = await listCourseDraftLessonsAction(42)
+    expect(res.ok).toBe(false)
+    expect(res.error).toMatch(/unauthorized/i)
+  })
+
+  it('DEF-006: rejects assigning a non-member or student as course author', async () => {
+    mockVerifyAdminAccess.mockResolvedValueOnce({ userId: 'admin-1', tenantId: 'tenant-1', role: 'admin' })
+    mockGetCurrentTenantId.mockResolvedValueOnce('tenant-1')
+
+    mockAdminFrom.mockImplementation((table: string) => {
+      if (table === 'courses') {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({
+                  data: { course_id: 10, title: 'Python', tenant_id: 'tenant-1' },
+                }),
+              }),
+            }),
+          }),
+        }
+      }
+      if (table === 'tenant_users') {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                eq: () => ({
+                  in: () => ({
+                    maybeSingle: async () => ({ data: null }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+        }
+      }
+      return {}
+    })
+
+    const { assignCourseAuthor } = await import('@/app/actions/admin/courses')
+    const res = await assignCourseAuthor(10, 'outsider-user')
+    expect(res.success).toBe(false)
+    expect(res.error).toMatch(/not an active teacher or admin/i)
+  })
+})

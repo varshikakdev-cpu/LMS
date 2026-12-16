@@ -1,7 +1,10 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { useMemo } from 'react'
+import { useMemo, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { assignCourseAuthor } from '@/app/actions/admin/courses'
 import { formatDate } from '@/lib/format-date'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -54,6 +57,7 @@ interface CoursesTableProps {
   authorsMap: Map<string, Author>
   lessonCounts: Map<number, number>
   enrollmentCounts: Map<number, number>
+  instructors?: Array<{ id: string; full_name: string }>
 }
 
 function getInitials(name: string | null | undefined) {
@@ -93,10 +97,13 @@ export function CoursesTable({
   courses,
   authorsMap,
   lessonCounts,
-  enrollmentCounts
+  enrollmentCounts,
+  instructors = [],
 }: CoursesTableProps) {
   const t = useTranslations('dashboard.admin.courses.table')
   const locale = useLocale()
+  const router = useRouter()
+  const [isAssigning, startAssign] = useTransition()
 
   const rows = useMemo<CourseRow[]>(
     () =>
@@ -168,6 +175,36 @@ export function CoursesTable({
         meta: { label: t('headers.author') },
         cell: ({ row }) => {
           const course = row.original
+          if (instructors.length > 0) {
+            return (
+              <select
+                aria-label={`Assign teacher for ${course.title}`}
+                value={course.authorId ?? ''}
+                disabled={isAssigning}
+                onChange={(e) => {
+                  const nextAuthorId = e.target.value
+                  if (!nextAuthorId || nextAuthorId === course.authorId) return
+                  startAssign(async () => {
+                    const res = await assignCourseAuthor(course.id, nextAuthorId)
+                    if (!res.success) {
+                      toast.error(res.error || 'Failed to assign teacher')
+                      return
+                    }
+                    toast.success('Course teacher updated')
+                    router.refresh()
+                  })
+                }}
+                className="h-8 max-w-[180px] rounded-md border border-input bg-background px-2 text-xs"
+              >
+                {!course.authorId && <option value="">{t('unknownAuthor')}</option>}
+                {instructors.map((inst) => (
+                  <option key={inst.id} value={inst.id}>
+                    {inst.full_name}
+                  </option>
+                ))}
+              </select>
+            )
+          }
           return course.authorName ? (
             <div className="flex items-center gap-2">
               <Avatar size="sm">
@@ -259,7 +296,7 @@ export function CoursesTable({
         ),
       },
     ],
-    [t, locale],
+    [t, locale, instructors, isAssigning, router],
   )
 
   const statusOptions = (['draft', 'published', 'archived'] as const).map((s) => ({

@@ -57,7 +57,7 @@ export default async function AdminReportsPage() {
       .eq('tenant_id', tenantId)
       .limit(5000),
     supabase
-      .from('crm_leads')
+      .from('education_leads')
       .select('status')
       .eq('tenant_id', tenantId)
       .limit(2000),
@@ -122,10 +122,11 @@ export default async function AdminReportsPage() {
 
   const totalLeads = (leads ?? []).length
   const convertedLeads = (leads ?? []).filter((l) => l.status === 'converted' || l.status === 'enrolled').length
-  const netRevenueCents = (transactions ?? []).reduce(
+  const netRevenueMajor = (transactions ?? []).reduce(
     (sum, t) => sum + netOfRefunds(Number(t.amount ?? 0), t.refunded_amount),
     0,
   )
+  const netRevenueCents = Math.round(netRevenueMajor * 100)
   const biMetrics = computeEducationBiMetrics({
     totalLeads,
     convertedLeads,

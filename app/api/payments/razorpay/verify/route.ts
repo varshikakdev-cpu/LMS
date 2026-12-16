@@ -62,11 +62,19 @@ export async function POST(req: NextRequest) {
       await admin
         .from('payment_orchestration_orders')
         .update({
-          status: 'AUTHORIZED',
           provider_payment_id: paymentId,
           updated_at: new Date().toISOString(),
         })
         .eq('id', order.id)
+        .eq('tenant_id', tenantId)
+
+      await admin.rpc('m9_transition_payment_order', {
+        _tenant_id: tenantId,
+        _order_id: order.id,
+        _next_status: 'AUTHORIZED',
+        _source_event_id: `verify:${paymentId}`,
+        _refund_delta_minor_units: 0,
+      })
     }
 
     return NextResponse.json({

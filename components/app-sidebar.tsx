@@ -271,6 +271,7 @@ export function AppSidebar({ userRole, challengesEnabled = false, ...props }: Ap
                     ],
                 },
                 { title: t('analytics'), href: "/dashboard/admin/analytics", icon: IconChartBar },
+                { title: 'Reports & BI', href: "/dashboard/admin/reports", icon: IconChartBar },
                 {
                     title: t('website'), href: "/dashboard/admin/landing-page", icon: IconLayout,
                     items: [

@@ -98,11 +98,15 @@ describe('Milestone 16 — Mobile & Offline Learning', () => {
             return {
               select: () => ({
                 in: () => ({
-                  eq: async () => ({
-                    data: [
-                      { id: 1, course_id: 10, status: 'published', publish_at: null },
-                      { id: 2, course_id: 99, status: 'published', publish_at: null }, // not enrolled
-                    ],
+                  eq: () => ({
+                    eq: () => ({
+                      limit: async () => ({
+                        data: [
+                          { id: 1, course_id: 10, status: 'published', publish_at: null },
+                          { id: 2, course_id: 99, status: 'published', publish_at: null }, // not enrolled
+                        ],
+                      }),
+                    }),
                   }),
                 }),
               }),

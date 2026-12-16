@@ -154,6 +154,28 @@ export function PlatformPricingDisplay({ plans }: { plans: PlanData[] }) {
 
       {/* === PLAN CARDS === */}
       <section className="relative px-4 sm:px-6 pb-24 max-w-[1440px] mx-auto">
+        {plans.length === 0 ? (
+          <div
+            data-testid="pricing-empty-state"
+            className="mx-auto max-w-xl rounded-2xl border border-border bg-card p-8 text-center shadow-sm"
+          >
+            <IconSchool className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
+            <h2 className="text-lg font-semibold text-foreground">
+              Plans are temporarily unavailable
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Please refresh in a moment or contact our team to start your academy.
+            </p>
+            <div className="mt-5 flex justify-center gap-3">
+              <Link href="/create-school">
+                <Button size="sm">Create Your School</Button>
+              </Link>
+              <Link href="/contact">
+                <Button size="sm" variant="outline">Contact Sales</Button>
+              </Link>
+            </div>
+          </div>
+        ) : (
         <div className={cn(
           'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5',
           plans.length >= 5 && 'xl:grid-cols-5',
@@ -304,9 +326,11 @@ export function PlatformPricingDisplay({ plans }: { plans: PlanData[] }) {
             )
           })}
         </div>
+        )}
       </section>
 
       {/* === COMPARISON TABLE (desktop) === */}
+      {plans.length > 0 && (
       <section className="relative px-6 pb-24 max-w-6xl mx-auto hidden lg:block">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-black text-foreground mb-3">{t('compare.title')}</h2>
@@ -380,6 +404,7 @@ export function PlatformPricingDisplay({ plans }: { plans: PlanData[] }) {
           </table>
         </div>
       </section>
+      )}
 
       {/* === BOTTOM CTA === */}
       <section className="relative border-t border-border bg-muted/20">
