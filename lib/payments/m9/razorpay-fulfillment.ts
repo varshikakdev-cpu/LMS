@@ -90,7 +90,7 @@ export async function fulfillRazorpayOrchestrationOrder(params: {
       product_id: productId,
       plan_id: planId,
       amount: majorAmount,
-      currency: String(order.currency || 'INR').toUpperCase(),
+      currency: String(order.currency || 'inr').toLowerCase(),
       payment_method: paymentMethodKey,
       status: 'successful',
       tenant_id: tenantId,
