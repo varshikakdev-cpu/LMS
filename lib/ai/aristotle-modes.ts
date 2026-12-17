@@ -120,16 +120,54 @@ export async function authorizeAristotleMode(params: {
     return { allowed: false, reason: 'Course enrollment is required for this tutor mode.' }
   }
 
-  // Block AI Tutor on active exam-taking routes (/exams/<id> excluding /result and /review).
-  const isExamRoute = Boolean(params.contextPage && /\/exams\/\d+/.test(params.contextPage))
+  // Block AI Tutor on active exam-taking routes (/exams/<id_or_slug> excluding /result and /review).
+  const isExamRoute = Boolean(params.contextPage && /\/exams\/[^/?#]+/.test(params.contextPage))
   const isExamReviewOrResult = Boolean(
-    params.contextPage && /\/exams\/\d+\/(?:result|review)/.test(params.contextPage),
+    params.contextPage && /\/exams\/[^/?#]+\/(?:result|review)(?:[/?#]|$)/.test(params.contextPage),
   )
 
   if (isExamRoute && !isExamReviewOrResult) {
     return {
       allowed: false,
       reason: 'AI Tutor assistance is disabled during active unsubmitted examinations.',
+    }
+  }
+
+  // Server-side active unsubmitted exam-attempt enforcement: prevents bypassing exam lock
+  // by omitting or spoofing contextPage when an in_progress attempt exists in this course.
+  const examsTable = params.supabase.from('exams')
+  const attemptsTable = params.supabase.from('exam_attempts')
+  if (
+    typeof examsTable?.select === 'function' &&
+    typeof attemptsTable?.select === 'function'
+  ) {
+    const { data: courseExams } = await examsTable
+      .select('exam_id')
+      .eq('course_id', params.courseId)
+      .eq('tenant_id', params.tenantId)
+      .eq('status', 'published')
+      .limit(50)
+
+    const courseExamIds = (courseExams ?? []).map((e: { exam_id: number }) => e.exam_id)
+    if (courseExamIds.length > 0) {
+      const { data: activeAttempt } = await attemptsTable
+        .select('id, exam_id, expires_at')
+        .in('exam_id', courseExamIds)
+        .eq('student_id', params.userId)
+        .eq('tenant_id', params.tenantId)
+        .eq('status', 'in_progress')
+        .limit(1)
+        .maybeSingle()
+
+      if (
+        activeAttempt &&
+        (!activeAttempt.expires_at || new Date(activeAttempt.expires_at).getTime() > Date.now())
+      ) {
+        return {
+          allowed: false,
+          reason: 'AI Tutor assistance is disabled during active unsubmitted examinations.',
+        }
+      }
     }
   }
 

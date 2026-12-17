@@ -25,6 +25,7 @@ const bodySchema = z.object({
     messages: z.array(z.any()),
     courseId: z.coerce.number().int().positive(),
     contextPage: z.string().optional(),
+    locale: z.enum(['en', 'es', 'ta']).optional(),
 })
 
 async function isTenantAdmin(
@@ -49,7 +50,15 @@ export async function POST(req: Request) {
 
     const parsed = bodySchema.safeParse(await req.json().catch(() => null))
     if (!parsed.success) return new Response('Invalid request body', { status: 400 })
-    const { messages: rawMessages, courseId, contextPage } = parsed.data
+    const { messages: rawMessages, courseId, contextPage, locale: bodyLocale } = parsed.data
+    const referer = req.headers.get('referer') ?? ''
+    const resolvedLocale =
+        bodyLocale ??
+        (contextPage?.startsWith('/ta/') || /\/ta(?:\/|$)/.test(referer)
+            ? 'ta'
+            : contextPage?.startsWith('/es/') || /\/es(?:\/|$)/.test(referer)
+              ? 'es'
+              : 'en')
     // Body is user-controlled: drop non-image / oversized file parts before they reach the model.
     const messages = sanitizeLastUserAttachments(rawMessages)
 
@@ -122,6 +131,31 @@ export async function POST(req: Request) {
             providerId: ai.lastProviderId(),
             actorId: user.id,
         })
+    }
+
+    const providerPolicy = await evaluateAiGovernancePolicy({
+        supabase,
+        tenantId,
+        courseId: numericCourseId,
+        mode: 'tutor_assistance',
+        providerId: resolved.providerId,
+        modelId: resolved.modelId,
+    })
+    if (!providerPolicy.allowed) {
+        await recordGovernanceAuditEvent(supabase, {
+            tenantId,
+            actorId: user.id,
+            actorRole: 'student',
+            action: 'access_denied',
+            targetResource: `course:${numericCourseId}:chat`,
+            afterState: {
+                reason: providerPolicy.reason,
+                providerId: resolved.providerId,
+                modelId: resolved.modelId,
+            },
+            outcome: 'denied',
+        })
+        return new Response('Selected AI provider or model is disabled by institution policy', { status: 403 })
     }
 
     // Was not covered by #804 — Aristotle gets the same burst brake every
@@ -313,6 +347,7 @@ export async function POST(req: Request) {
         })),
         contextPage,
         contextDetail,
+        locale: resolvedLocale,
     })
 
     // Save user message

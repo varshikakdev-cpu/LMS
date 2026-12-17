@@ -44,10 +44,11 @@ interface AristotlePromptInput {
     sessionSummaries: SessionSummary[]
     contextPage?: string | null
     contextDetail?: string | null
+    locale?: string | null
 }
 
 export function buildAristotlePrompt(input: AristotlePromptInput): string {
-    const { config, course, progress, sessionSummaries, contextPage, contextDetail } = input
+    const { config, course, progress, sessionSummaries, contextPage, contextDetail, locale } = input
 
     const sections: string[] = []
 
@@ -146,7 +147,13 @@ ${contextDetail || ''}`)
 - Reference specific lessons and course content when relevant ("In Lesson 3, you learned about...").
 - If the student asks about something outside the course scope, briefly acknowledge it but redirect to course topics.
 - Be encouraging but honest. If a student misunderstands something, correct them clearly.
-- Keep responses focused and concise. Avoid walls of text — use structure (lists, steps, examples).`)
+- Keep responses focused and concise. Avoid walls of text — use structure (lists, steps, examples).${
+      locale === 'ta'
+        ? '\n- Respond in Tamil (தமிழ்) while keeping code identifiers and technical terms clear.'
+        : locale === 'es'
+          ? '\n- Respond in Spanish (Español) while keeping code identifiers and technical terms clear.'
+          : ''
+    }`)
 
     return sections.join('\n\n')
 }

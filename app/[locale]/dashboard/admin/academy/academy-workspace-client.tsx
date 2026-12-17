@@ -72,6 +72,7 @@ export function AcademyWorkspaceClient({
         audience,
         durationDays: 30,
         priceInr,
+        language,
       })
       if (!res.ok || !res.blueprint) {
         toast.error(res.error || 'Could not generate academy blueprint.')
