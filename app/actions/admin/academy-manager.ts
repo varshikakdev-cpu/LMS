@@ -73,6 +73,7 @@ export async function proposeAcademyBlueprint(input: {
   audience: string
   durationDays: number
   priceInr: number
+  language?: 'en' | 'es' | 'ta'
 }): Promise<ProposeBlueprintResult> {
   const { userId, tenantId, schoolName } = await requireAdminContext()
   const topic = input.topic.trim()
@@ -83,6 +84,9 @@ export async function proposeAcademyBlueprint(input: {
   const days = Math.max(1, Math.min(365, Math.round(input.durationDays || 30)))
   const priceInr = Math.max(0, Math.round(input.priceInr || 0))
   const audience = input.audience.trim() || 'students'
+  const language = input.language ?? 'en'
+  const languageName =
+    language === 'ta' ? 'Tamil (தமிழ்)' : language === 'es' ? 'Spanish (Español)' : 'English'
 
   try {
     const ai = createTenantAi(tenantId, { actorId: userId })
@@ -91,9 +95,9 @@ export async function proposeAcademyBlueprint(input: {
       model,
       output: Output.object({ schema: blueprintSchema }),
       system:
-        'You design structured, approval-ready academy launch blueprints for educators. Never invent fake testimonials or student counts.',
-      prompt: `Design a ${days}-day "${topic}" program for ${audience} at "${schoolName}" priced at ₹${priceInr}.
-Provide a clear course title, 2-3 sentence catalog description, product name, 4-6 sequential lessons with Markdown stubs, and concise promo copy.`,
+        `You design structured, approval-ready academy launch blueprints for educators in ${languageName}. Never invent fake testimonials or student counts.`,
+      prompt: `Design a ${days}-day "${topic}" program for ${audience} at "${schoolName}" priced at ₹${priceInr} in ${languageName}.
+Provide a clear course title, 2-3 sentence catalog description, product name, 4-6 sequential lessons with Markdown stubs, and concise promo copy in ${languageName}.`,
     })
 
     return {

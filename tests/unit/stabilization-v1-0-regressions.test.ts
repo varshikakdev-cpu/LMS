@@ -354,4 +354,93 @@ describe('V1.0.1–V1.0.3 Stabilization Regressions', () => {
 
     vi.unstubAllEnvs()
   })
+
+  it('DEF-002: server-side exam_attempts lock blocks tutor_assistance even when contextPage is spoofed', async () => {
+    const { authorizeAristotleMode } = await import('@/lib/ai/aristotle-modes')
+    const futureExpiry = new Date(Date.now() + 30 * 60 * 1000).toISOString()
+    const mockSupabase = {
+      rpc: async () => ({ data: true, error: null }),
+      from: (table: string) => {
+        if (table === 'enrollments' || table === 'subscriptions' || table === 'course_access') {
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  maybeSingle: async () => ({ data: { id: 1, status: 'active' } }),
+                }),
+              }),
+            }),
+          }
+        }
+        if (table === 'exams') {
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  eq: () => ({
+                    limit: async () => ({ data: [{ exam_id: 501 }] }),
+                  }),
+                }),
+              }),
+            }),
+          }
+        }
+        if (table === 'exam_attempts') {
+          return {
+            select: () => ({
+              in: () => ({
+                eq: () => ({
+                  eq: () => ({
+                    eq: () => ({
+                      limit: () => ({
+                        maybeSingle: async () => ({
+                          data: { id: 'att-1', exam_id: 501, expires_at: futureExpiry },
+                        }),
+                      }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          }
+        }
+        return {}
+      },
+    }
+
+    // Spoofed lesson contextPage must still be blocked when an active in_progress exam attempt exists
+    const blocked = await authorizeAristotleMode({
+      supabase: mockSupabase as never,
+      tenantId: 'tenant-1',
+      userId: 'student-1',
+      courseId: 10,
+      mode: 'tutor_assistance',
+      query: 'Help me solve this problem',
+      contextPage: '/en/dashboard/student/courses/10/lessons/1',
+    })
+    expect(blocked.allowed).toBe(false)
+    expect(blocked.reason).toContain('active unsubmitted examinations')
+  })
+
+  it('Agent 06: forwards locale and providerId/modelId in /api/chat/aristotle and language in proposeAcademyBlueprint', () => {
+    const chatRouteSrc = readFileSync(
+      path.resolve(process.cwd(), 'app/api/chat/aristotle/route.ts'),
+      'utf8',
+    )
+    expect(chatRouteSrc).toContain('providerId: resolved.providerId')
+    expect(chatRouteSrc).toContain('modelId: resolved.modelId')
+    expect(chatRouteSrc).toContain('locale: resolvedLocale')
+
+    const academySrc = readFileSync(
+      path.resolve(process.cwd(), 'app/actions/admin/academy-manager.ts'),
+      'utf8',
+    )
+    expect(academySrc).toContain("language?: 'en' | 'es' | 'ta'")
+    const academyClientSrc = readFileSync(
+      path.resolve(process.cwd(), 'app/[locale]/dashboard/admin/academy/academy-workspace-client.tsx'),
+      'utf8',
+    )
+    expect(academyClientSrc).toContain('proposeAcademyBlueprint({')
+    expect(academyClientSrc).toContain('language,')
+  })
 })

@@ -23,7 +23,7 @@ import { Button } from '@/components/ui/button'
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params
   return buildPageMetadata({
-    title: `Features | ${APP_NAME}`,
+    title: 'Features',
     description: `Explore multi-tenant academies, BYOK AI, interactive courses, global payments, and verifiable certificates on ${APP_NAME}.`,
     path: '/features',
     locale,
