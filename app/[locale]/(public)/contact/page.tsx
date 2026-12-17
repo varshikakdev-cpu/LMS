@@ -11,7 +11,7 @@ import { ContactFormClient } from './contact-form-client'
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params
   return buildPageMetadata({
-    title: `Contact | ${APP_NAME}`,
+    title: 'Contact',
     description: `Get in touch with the ${APP_NAME} team for sales, enterprise plans, or support.`,
     path: '/contact',
     locale,

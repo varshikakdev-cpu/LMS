@@ -85,10 +85,11 @@ export async function POST(req: NextRequest) {
         .maybeSingle()
       courseId = pc?.course_id ?? null
     } else if (planId) {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(planId)
       const { data: plan } = await admin
         .from('platform_plans')
-        .select('id, slug, name, price_monthly, is_active')
-        .or(`slug.eq.${planId},id.eq.${planId}`)
+        .select('plan_id, slug, name, price_monthly, is_active')
+        .eq(isUuid ? 'plan_id' : 'slug', planId)
         .eq('is_active', true)
         .maybeSingle()
 
@@ -97,7 +98,7 @@ export async function POST(req: NextRequest) {
       }
       authoritativePrice = Number(plan.price_monthly ?? 0)
       currency = 'INR'
-      lineItems = [{ type: 'platform_plan', plan_id: plan.id, slug: plan.slug, name: plan.name, price: authoritativePrice }]
+      lineItems = [{ type: 'platform_plan', plan_id: plan.plan_id, slug: plan.slug, name: plan.name, price: authoritativePrice }]
     }
 
     const amountPaise = Math.round(authoritativePrice * 100)

@@ -251,7 +251,7 @@ export function PresentationStudioPanel({
               <div>
                 <CardTitle className="text-base">{deck.deckTitle}</CardTitle>
                 <CardDescription>
-                  {deck.slides.length} slides · ~{deck.totalMinutes} min narrated video
+                  {deck.slides.length} slides · ~{deck.totalMinutes} min narrated script
                 </CardDescription>
               </div>
               <div className="flex flex-wrap items-center gap-2">

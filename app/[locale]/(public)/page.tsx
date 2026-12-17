@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { PlatformLanding } from "@/components/public/platform-landing";
 import { SchoolLandingPage } from "@/components/public/school-landing-page";
 import type { Metadata } from "next";
+import { APP_NAME } from "@/lib/app-name";
 import { buildPageMetadata, getRequestBaseUrl } from "@/lib/seo";
 import { JsonLd, organizationJsonLd } from "@/lib/structured-data";
 import { PuckPageRenderer } from "@/components/public/landing-page/puck-page-renderer";
@@ -101,5 +102,15 @@ export default async function LandingPage() {
     }
   }
 
-  return <PlatformLanding />
+  const baseUrl = await getRequestBaseUrl()
+  const platformOrgData = organizationJsonLd({
+    name: APP_NAME,
+    url: baseUrl,
+  })
+  return (
+    <>
+      <JsonLd data={platformOrgData} />
+      <PlatformLanding />
+    </>
+  )
 }

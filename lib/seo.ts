@@ -130,6 +130,8 @@ export async function buildPageMetadata(input: PageMetaInput): Promise<Metadata>
       languages: {
         en: `/en${input.path === '/' ? '' : input.path}`,
         es: `/es${input.path === '/' ? '' : input.path}`,
+        ta: `/ta${input.path === '/' ? '' : input.path}`,
+        'x-default': `/en${input.path === '/' ? '' : input.path}`,
       },
     }
   }

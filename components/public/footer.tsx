@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getCurrentTenant } from "@/lib/supabase/tenant";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { APP_NAME } from '@/lib/app-name';
 import { IconBrandTwitter, IconBrandFacebook, IconBrandInstagram, IconBrandYoutube, IconBrandLinkedin, IconBrandTiktok, IconBrandGithub, IconBrandWhatsapp, IconBrandTelegram } from '@tabler/icons-react'
 import type { FooterSettings, SocialPlatform } from "@/lib/landing-pages/types";
@@ -24,6 +24,8 @@ interface FooterProps {
 
 export async function Footer({ footerSettings }: FooterProps = {}) {
     const tenant = await getCurrentTenant();
+    const locale = await getLocale();
+    const lp = (path: string) => `/${locale}${path}`;
     const t = await getTranslations('landingPageBuilder.footer');
     // Real product name (#730) when there's no tenant to brand this footer with
     // (the platform's own marketing pages).
@@ -214,10 +216,10 @@ export async function Footer({ footerSettings }: FooterProps = {}) {
                     <div>
                         <h4 className="font-semibold text-foreground mb-4">{t('platform')}</h4>
                         <ul className="space-y-2 text-sm text-muted-foreground">
-                            <li><Link href="/courses" className="hover:text-foreground transition-colors">{t('courses')}</Link></li>
+                            <li><Link href={lp('/courses')} className="hover:text-foreground transition-colors">{t('courses')}</Link></li>
                             <li>
                                 <Link
-                                    href={!tenant || tenant.id === DEFAULT_TENANT_ID ? '/platform-pricing' : '/pricing'}
+                                    href={lp(!tenant || tenant.id === DEFAULT_TENANT_ID ? '/platform-pricing' : '/pricing')}
                                     className="hover:text-foreground transition-colors"
                                 >
                                     {t('pricing')}
@@ -225,8 +227,8 @@ export async function Footer({ footerSettings }: FooterProps = {}) {
                             </li>
                             {(!tenant || tenant.id === DEFAULT_TENANT_ID) && (
                                 <>
-                                    <li><Link href="/features" className="hover:text-foreground transition-colors">Features</Link></li>
-                                    <li><Link href="/creators" className="hover:text-foreground transition-colors">For Creators</Link></li>
+                                    <li><Link href={lp('/features')} className="hover:text-foreground transition-colors">Features</Link></li>
+                                    <li><Link href={lp('/creators')} className="hover:text-foreground transition-colors">For Creators</Link></li>
                                 </>
                             )}
                         </ul>
@@ -235,8 +237,8 @@ export async function Footer({ footerSettings }: FooterProps = {}) {
                     <div>
                         <h4 className="font-semibold text-foreground mb-4">{t('company')}</h4>
                         <ul className="space-y-2 text-sm text-muted-foreground">
-                            <li><Link href="/about" className="hover:text-foreground transition-colors">{t('aboutUs')}</Link></li>
-                            <li><Link href="/contact" className="hover:text-foreground transition-colors">Contact</Link></li>
+                            <li><Link href={lp('/about')} className="hover:text-foreground transition-colors">{t('aboutUs')}</Link></li>
+                            <li><Link href={lp('/contact')} className="hover:text-foreground transition-colors">Contact</Link></li>
                         </ul>
                     </div>
                 </div>
