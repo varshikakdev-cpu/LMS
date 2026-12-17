@@ -9,6 +9,7 @@
 - **Target ICP:** Tech-literate independent educators, coding/AI bootcamps, and niche skill academies in India (and emerging markets) selling web/PWA cohorts (`₹1,500–₹15,000`).
 - **Positioning:** *"The AI-Native LMS with Zero Annual Lock-In — Built for Modern Skill Academies & Coding/Exam Educators."*
 - **Core Differentiators:** Monthly INR pricing (`₹799–₹2,499/mo` vs. `₹25k–₹50k/yr` lock-ins on Graphy/Classplus), exam-locked BYOK Aristotle AI tutor, AI auto-grading, coding exercises, gamification (XP/streaks/store), and Tamil/English/Spanish support.
+- **Disclosed Accepted Limitations:** Marketplace multi-item paid cart checkout (`DEF-008`, gated with clear notice; direct course/plan checkout is the supported paid path) and M18 Presentation Studio (`DEF-015`, outputs slides + narrated scripts/Web Speech rehearsal, not MP4 video export).
 
 ---
 

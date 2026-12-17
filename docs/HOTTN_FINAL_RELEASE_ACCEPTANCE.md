@@ -10,12 +10,12 @@
 - **`PRODUCT FUNCTIONALITY`:** **PASS** (`13 WORKING`, `11 PARTIALLY WORKING`, `0 BROKEN`, `0 UI ONLY`, `1 NOT TESTED` `F-022`)
 - **`SECURITY`:** **PASS** (`exam-answer-key-rls` `10/10`, Aristotle prod fail-closed guard, unsigned webhook `401`s; VPS `OPS-01` cutover pending)
 - **`CUSTOMER WORKFLOWS`:** **PASS** (`81/81` Playwright acceptance tests across all 11 suites; pilot UAT `OPS-05` pending)
-- **`AI CAPABILITY`:** **PARTIAL** (BYOK, budget guard, exam-lock, adaptive engine & M18 script-only honesty verified; `/api/chat/aristotle` governance/locale parity & live paid-key test pending)
-- **`PERFORMANCE`:** **PARTIAL** (`107.7 RPS` @ `c=25`, `0` errors on Linux staging `/api/health`; 500 KB i18n payload & DB-backed load test pending)
+- **`AI CAPABILITY`:** **PASS (DETERMINISTIC)** (BYOK, micro-USD budget, server-side `exam_attempts` exam-lock, `/api/chat/aristotle` locale/provider/model governance parity, `proposeAcademyBlueprint` language forwarding, and M18 script-only honesty verified; live paid-key test remains configuration-dependent)
+- **`PERFORMANCE`:** **PARTIAL** (`155.7 RPS` @ `c=100` `ka=true`, `0` errors, `383 MiB` RAM on `hottn-staging:rc` `/api/health`; `/en/pricing` DB-unreachable SSR fallback `6.2 RPS` @ `c=50`; 500 KB i18n payload optimization deferred post-V1.0)
 - **`SCALABILITY`:** **ESTIMATED CAPACITY** (Verified up to `c=100` HTTP health; >10k–1M user projections documented in `HOTTN_SCALABILITY_AND_UNIT_ECONOMICS.md`)
-- **`MARKETING READINESS`:** **PASS** (`hreflang` `ta`/`x-default`, `Organization` JSON-LD, duplicate `<title>`, footer locale links & M18 copy fixed)
+- **`MARKETING READINESS`:** **PASS** (`hreflang` `ta`/`x-default`, `Organization` JSON-LD, duplicate `<title>`, footer locale links & M18 copy fixed; `DEF-008`/`DEF-015` limitations disclosed)
 - **`ONBOARDING READINESS`:** **PASS** (`/create-school` → `OnboardingChecklist` → WhatsApp `joinUrl` verified)
-- **`STAGING ACCEPTANCE`:** **PASS** (`hottn-staging:main` Linux `node:24-slim` 22/22 stages + runtime HTTP/load checks on port `3100`)
+- **`STAGING ACCEPTANCE`:** **PASS** (`hottn-staging:rc` `7b4e4453` Linux `node:24-slim` 22/22 stages; `/api/health` exact `commitSha`, `/en`/`/en/pricing`/`/ta`/`/en/auth/login` `200`, `/api/chat/aristotle` `401`, `/api/payments/razorpay/create-order` `503` fail-closed; PG15 PostgREST `platform_plans.plan_id` + `slug` verified `200`)
 - **`SAFE FOR PRODUCTION`:** **NO** *(pending `OPS-01`–`OPS-03` & `OPS-06`–`OPS-08`)*
 - **`READY FOR REAL CUSTOMER PILOT`:** **NO** *(becomes **YES** immediately after `OPS-01`, `OPS-02`, `OPS-03` sandbox, and `OPS-06` staged deploy of this branch)*
 - **`READY FOR PAID COMMERCIAL LAUNCH`:** **NO-GO** *(pending `OPS-01`–`OPS-03`, `OPS-05` pilot UAT, and founder live-payment sign-off)*

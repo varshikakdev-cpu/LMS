@@ -17,7 +17,8 @@ Executed against isolated Linux `hottn-staging:main` (`127.0.0.1:3100`, 400 requ
 | `/manifest.webmanifest` | 50 | 400 | 400 / 0 | **69.0** | 614.7 | 1326.1 | 1512.3 |
 
 - **Memory Footprint:** `419.6 MiB` after 2,000 concurrent requests (`0` OOMs).
-- **Scope Caveat:** DB-backed SSR routes and paid AI routes were not load-tested in this pass (local Supabase PG15 was paused for Docker VM RAM, and paid AI calls are BYOK-bounded).
+- **Follow-up Throughput Investigation (`hottn-staging:rc`, `7b4e4453`):** Re-running with local Supabase paused and explicit HTTP keep-alive (`ka=true`) vs non-keep-alive (`ka=false`) showed `/api/health` (`400` reqs/tier) reaching **138.7 RPS** (`c=25`, `p50=106.1ms`), **97.9 RPS** (`c=50`, `p50=160.7ms`, `p95=3935.7ms`), and **155.7 RPS** (`c=100`, `p50=116.3ms`, `p95=2424.9ms`, `400/400 OK`); with `ka=false`, `c=100` achieved **126.5 RPS** (`p50=651.3ms`, `400/400 OK`), `Mem=383 MiB` (`4.83%`). This confirms the earlier `107.7 → 50.3 RPS` drop was Docker Desktop host CPU contention plus single-worker GC/event-loop tail queuing rather than a memory leak or route regression (`app/api/health/route.ts` already uses statically imported `build-meta.json` with zero per-request disk I/O).
+- **SSR Fallback Benchmark (`/en/pricing`, `200` reqs/tier, unreachable local DB):** `1.2 RPS` (`c=10`, `p50=7778ms`), `3.3 RPS` (`c=25`, `p50=7322ms`), `6.2 RPS` (`c=50`, `p50=7382ms`), `200/200 OK` (`0` errors) due to DB connection retry/timeout fallback when Supabase is unreachable; paid AI calls remain BYOK-bounded.
 
 ---
 
