@@ -12,7 +12,9 @@ export function buildDeploymentMetadata(options = {}) {
   const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
 
   let commitSha = null
-  const explicitSha = env.DEPLOY_COMMIT_SHA?.trim()
+  const sentrySha = env.SENTRY_RELEASE?.trim()
+  const explicitSha =
+    env.DEPLOY_COMMIT_SHA?.trim() || (sentrySha && FULL_SHA_RE.test(sentrySha) ? sentrySha : undefined)
   if (explicitSha) {
     if (!FULL_SHA_RE.test(explicitSha)) {
       throw new Error(`Invalid DEPLOY_COMMIT_SHA "${explicitSha}": expected 40-char hex Git SHA.`)

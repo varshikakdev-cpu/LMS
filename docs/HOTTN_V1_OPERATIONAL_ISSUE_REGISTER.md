@@ -10,12 +10,12 @@
 
 | ID | Severity | Area | Status |
 | :--- | :---: | :--- | :--- |
-| **OPS-01** | **P0** | Credential Security (Exposed Keys Rotation) | **PARTIALLY VERIFIED** (All 4 Keys Rotated on VPS & Live; Confirm Old Key Revocations in Dashboards) |
-| **OPS-02** | **P0** | Resend Webhook Genuine Signing Secret | **PARTIALLY VERIFIED** (Genuine `whsec_` Set & `401` Verified; Pending Signed Test Event `200`) |
-| **OPS-03** | **P0** | Razorpay INR Payment Readiness | **PARTIALLY VERIFIED** (Test Keys & Webhook Secret Active `401`; Pending Test Checkout Walkthrough) |
+| **OPS-01** | **P0** | Credential Security (Exposed Keys Rotation) | **PARTIALLY VERIFIED** (VPS `sb_publishable_` + `sb_secret_` Rebuild & Legacy JWT Key Revocation Pending Founder SSH/Dashboard) |
+| **OPS-02** | **P0** | Resend Webhook Genuine Signing Secret | **PARTIALLY VERIFIED** (Live `POST /api/webhooks/resend` Unsigned `401` Verified; Pending Signed Test Event `200`) |
+| **OPS-03** | **P0** | Razorpay INR Payment Readiness | **PARTIALLY VERIFIED** (Live Webhook `401` & Local PG15 Concurrency/Refund Verified; Pending Live Sandbox Checkout E2E) |
 | **OPS-04** | **P1** | Onboarding Cron Runtime Wrapper | **VERIFIED** (`chmod 700`, Live `status=200` Confirmed) |
-| **OPS-05** | **P1** | Authenticated E2E & Pilot Customer UAT | **DEFERRED** (Pending Seeded Staging Creds & Pilot Academy) |
-| **OPS-06** | **P2** | VPS Node 22 LTS & Staged Deployment | **PARTIALLY VERIFIED** (Node v24 Local Compatibility `VERIFIED`; VPS Upgrade Pending) |
+| **OPS-05** | **P1** | Authenticated E2E & Pilot Customer UAT | **PARTIALLY VERIFIED** (`81/81` Playwright + Browser QA Passed; Pending Real Pilot Academy UAT) |
+| **OPS-06** | **P2** | VPS Node 22/24 LTS & Staged Deployment | **PARTIALLY VERIFIED** (Linux `node:24-slim` Build & `scripts/deploy-staged.sh` Verified; VPS Currently on Node 20, Upgrade Pending) |
 | **OPS-07** | **P2** | Cloud Schema Diff (`npm run verify:cloud`) | **CONFIGURATION BLOCKED** (Read-Only Script Verified; `SUPABASE_ACCESS_TOKEN` Unset) |
 | **OPS-08** | **P3** | Nginx Duplicate Security Headers | **PARTIALLY VERIFIED** (Fix Already in `scripts/setup-vps-nginx.sh`; Needs Root Execution) |
 

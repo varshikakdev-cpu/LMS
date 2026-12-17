@@ -9,10 +9,10 @@
 ## 1. Final Release Decisions
 
 - **`LINUX BUILD`: `PASS`** (`hottn-staging:main`, `x86_64` `node:24-slim`, `537.5s` / `9m2s`, exit code `0` across all 22/22 `Dockerfile` stages)
-- **`STAGING RUNTIME`: `PASS`** *(Linux standalone container verified on port `3100`; DB-backed E2E reused verified `81/81` Playwright + local PG15 integration baseline)*
+- **`STAGING FUNCTIONAL ACCEPTANCE`: `PASS`** *(Linux standalone container verified on port `3100`; DB-backed E2E reused verified `81/81` Playwright + local PG15 integration baseline)*
 - **`SAFE FOR STAGING`: `YES`**
 - **`SAFE FOR PRODUCTION`: `NO`**  
-  - External operational gates `OPS-01` (`sb_publishable_` + `sb_secret_` VPS env rebuild), `OPS-02` (Resend genuine signed webhook `200 OK`), `OPS-03` (live Razorpay sandbox checkout/webhook/refund E2E), and `OPS-05`–`OPS-08` remain open.
+  - Live `https://hottn.com/` still serves pre-merge commit `8755de590deacd7429b09c013e15c554beeaeadf`; `OPS-01` (`sb_publishable_` + `sb_secret_` VPS rebuild + legacy key revocation), `OPS-02` (Resend signed webhook `200 OK`), `OPS-03` (live Razorpay sandbox checkout E2E), and `OPS-05`–`OPS-08` require founder SSH/dashboard execution.
 - **`COMMERCIAL LAUNCH`: `NO-GO`**  
   - Remains `NO-GO` until the founder completes `OPS-01`, `OPS-02`, `OPS-03`, and `OPS-05` (pilot academy UAT).
 
@@ -34,7 +34,11 @@
 - **Docker Memory Resolution (`16 GiB` Host / `7.75 GiB` Docker VM):** Stopping the 13 local Supabase containers with `npx supabase stop` (`"backup": true`, preserving `supabase_db_lms-front`, `supabase_edge_runtime_lms-front`, and `supabase_storage_lms-front` volumes) freed ~`1.7 GiB` inside the `7.75 GiB` (`8.32 GB`) `x86_64` Docker VM.
 - **Full Linux `Dockerfile` (`node:24-slim`) Build Result: `PASS` (`9m2s`, exit `0`, 22/22 stages):**
   - `npm ci --include=optional --legacy-peer-deps` (`199.5s`), Turbopack compilation, Sentry instrumentation (`./instrumentation.ts`), static page collection, build traces (`RUN npm run build`, `456.0s`), standalone `runner` packaging, and image export (`hottn-staging:main`) all completed with exit code `0`.
-  - *(Note: `commitSha` / `deploymentId` in `/api/health` were `null` in the Docker image because `.dockerignore` excludes `.git` and `Dockerfile` does not pass `DEPLOY_COMMIT_SHA`; VPS `rsync` deploy passes `STRICT_BUILD_META=1 DEPLOY_COMMIT_SHA=${FULL_SHA}` directly.)*
+  - *(Note: `commitSha` / `deploymentId` were `null` in `hottn-staging:main` because `.dockerignore` excludes `.git`; updated `scripts/write-build-meta.mjs` to fall back to `SENTRY_RELEASE` and added `ARG DEPLOY_COMMIT_SHA` to `Dockerfile` for future Docker builds. VPS `scripts/deploy-staged.sh` passes `STRICT_BUILD_META=1 DEPLOY_COMMIT_SHA=${FULL_SHA}` directly and retains `KEEP_RELEASES=3` for rollback.)*
+- **Live Production Probe (`https://hottn.com`):**
+  - `GET /api/health` → `200 OK` (`commitSha: 8755de590deacd7429b09c013e15c554beeaeadf`, `builtAt: 2026-12-15T04:49:37.142Z`).
+  - `POST /api/webhooks/resend` (unsigned) → `401`; `POST /api/payments/webhook/razorpay` (unsigned) → `401`.
+  - Non-interactive SSH (`ssh -o BatchMode=yes hottn@138.252.201.176`) returned `Permission denied (publickey,password)`, confirming VPS access requires the founder's interactive password.
 - **Linux Staging Runtime Verification (`hottn-staging-app` on `127.0.0.1:3100`):**
   - Booted `hottn-staging:main` with `NODE_ENV=production`, `PLAYWRIGHT_TEST=UNSET`, `MAKT_ARISTOTLE_OFFLINE_SIMULATION=UNSET`.
   - `GET /api/health` → `200 OK`; `GET /manifest.webmanifest` → `200 OK`; `POST /api/aristotle/tutor` → `401`; `POST /api/chat/aristotle` → `401`; `GET /en/platform` → `307 /en/auth/login?redirectTo=%2Fplatform`.

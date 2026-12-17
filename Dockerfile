@@ -79,6 +79,7 @@ ARG SENTRY_AUTH_TOKEN
 # release from the repo the way it does on a dev machine, and without one the
 # upload is skipped. deploy.yml passes github.sha.
 ARG SENTRY_RELEASE
+ARG DEPLOY_COMMIT_SHA
 
 # next.config.ts sets `silent: !process.env.CI`, and CI is a GitHub Actions
 # runner variable that does NOT cross into this container — so the plugin ran
@@ -113,6 +114,7 @@ ENV NEXT_PUBLIC_OPENPANEL_SCRIPT_ORIGIN=$NEXT_PUBLIC_OPENPANEL_SCRIPT_ORIGIN
 ENV NEXT_PUBLIC_OPENPANEL_REPLAY_SAMPLE_RATE=$NEXT_PUBLIC_OPENPANEL_REPLAY_SAMPLE_RATE
 ENV SENTRY_AUTH_TOKEN=$SENTRY_AUTH_TOKEN
 ENV SENTRY_RELEASE=$SENTRY_RELEASE
+ENV DEPLOY_COMMIT_SHA=$DEPLOY_COMMIT_SHA
 
 RUN npm run build
 
