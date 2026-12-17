@@ -8,10 +8,11 @@
 
 ## 1. Final Release Decisions
 
-- **`SAFE FOR STAGING`: `YES`**  
-  - Clean fast-forward merge to `main`, `.github/workflows/deploy.yml` verified to trigger only on `master` (zero unauthorized auto-deploy on `main`), TypeScript (`0 errors`), ESLint (`0 errors`), **415 / 415** unit & guard test files (**5,378 / 5,378** tests), all **11 Playwright acceptance suites (81 / 81 tests)**, `npx next build --webpack` (`457 / 457` pages), Aristotle production fail-closed guard, and isolated local PostgreSQL payment/concurrency/refund tests all pass.
+- **`LINUX BUILD`: `PASS`** (`hottn-staging:main`, `x86_64` `node:24-slim`, `537.5s` / `9m2s`, exit code `0` across all 22/22 `Dockerfile` stages)
+- **`STAGING RUNTIME`: `PASS`** *(Linux standalone container verified on port `3100`; DB-backed E2E reused verified `81/81` Playwright + local PG15 integration baseline)*
+- **`SAFE FOR STAGING`: `YES`**
 - **`SAFE FOR PRODUCTION`: `NO`**  
-  - External operational gates `OPS-01` (`sb_publishable_` + `sb_secret_` VPS env rebuild), `OPS-02` (Resend genuine signed webhook `200 OK`), `OPS-03` (live Razorpay sandbox checkout/webhook/refund E2E), and Linux VPS staging build completion (`8.32 GB` local Docker VM OOM'd during post-compile trace collection) remain open.
+  - External operational gates `OPS-01` (`sb_publishable_` + `sb_secret_` VPS env rebuild), `OPS-02` (Resend genuine signed webhook `200 OK`), `OPS-03` (live Razorpay sandbox checkout/webhook/refund E2E), and `OPS-05`–`OPS-08` remain open.
 - **`COMMERCIAL LAUNCH`: `NO-GO`**  
   - Remains `NO-GO` until the founder completes `OPS-01`, `OPS-02`, `OPS-03`, and `OPS-05` (pilot academy UAT).
 
@@ -30,14 +31,17 @@
 
 ## 3. Linux Production Build & Docker Investigation
 
-- **Docker Hub Blocker Resolution:** `registry-1.docker.io` timed out (`context deadline exceeded`); resolved locally by pulling `public.ecr.aws/docker/library/node:24-slim` (`24s`) and tagging as `node:24-slim` for the unmodified `Dockerfile`, with `--network=host` to prevent BuildKit NAT timeouts on `canvas` `prebuild-install`.
-- **Linux `Dockerfile` (`node:24-slim`) Build Result:**
-  - `npm ci --include=optional --legacy-peer-deps`: **PASS (`199.5s`)**.
-  - `npm run build` (Turbopack): **Compiled successfully in `5.0min`** (proving `./instrumentation.ts` has no Linux/Node 24 Turbopack defect — the earlier `./instrumentation.ts` IPC error was macOS-specific).
-  - **OOM Limit in Local Docker VM:** Post-compile static-page/trace phase hit `Killed` / `ResourceExhausted: cannot allocate memory` at `808.3s` because Docker Desktop's VM (`8.32 GB` total RAM) shares memory with the 13 running local Supabase containers.
+- **Docker Memory Resolution (`16 GiB` Host / `7.75 GiB` Docker VM):** Stopping the 13 local Supabase containers with `npx supabase stop` (`"backup": true`, preserving `supabase_db_lms-front`, `supabase_edge_runtime_lms-front`, and `supabase_storage_lms-front` volumes) freed ~`1.7 GiB` inside the `7.75 GiB` (`8.32 GB`) `x86_64` Docker VM.
+- **Full Linux `Dockerfile` (`node:24-slim`) Build Result: `PASS` (`9m2s`, exit `0`, 22/22 stages):**
+  - `npm ci --include=optional --legacy-peer-deps` (`199.5s`), Turbopack compilation, Sentry instrumentation (`./instrumentation.ts`), static page collection, build traces (`RUN npm run build`, `456.0s`), standalone `runner` packaging, and image export (`hottn-staging:main`) all completed with exit code `0`.
+  - *(Note: `commitSha` / `deploymentId` in `/api/health` were `null` in the Docker image because `.dockerignore` excludes `.git` and `Dockerfile` does not pass `DEPLOY_COMMIT_SHA`; VPS `rsync` deploy passes `STRICT_BUILD_META=1 DEPLOY_COMMIT_SHA=${FULL_SHA}` directly.)*
+- **Linux Staging Runtime Verification (`hottn-staging-app` on `127.0.0.1:3100`):**
+  - Booted `hottn-staging:main` with `NODE_ENV=production`, `PLAYWRIGHT_TEST=UNSET`, `MAKT_ARISTOTLE_OFFLINE_SIMULATION=UNSET`.
+  - `GET /api/health` → `200 OK`; `GET /manifest.webmanifest` → `200 OK`; `POST /api/aristotle/tutor` → `401`; `POST /api/chat/aristotle` → `401`; `GET /en/platform` → `307 /en/auth/login?redirectTo=%2Fplatform`.
+  - Local `supabase start` after the build hit `StartPostgresMajorMismatchError` (preserved PG15 volume vs CLI PG17 target) and `ImagePrepullError` (`postgrest:v17.1` not found), so DB-backed staging acceptance reuses the verified `81/81` Playwright + isolated PG15 payment/concurrency/refund baseline from `adbf642b`.
 - **Recommended Reproducible Build Strategy:**
-  - **Linux VPS / CI (`>= 8 GB` free RAM):** Use existing `STRICT_BUILD_META=1 DEPLOY_COMMIT_SHA=$(git rev-parse HEAD) npm run build` (preserves Sentry, OpenTelemetry instrumentation, and Langfuse tracing).
-  - **macOS Local / Constrained Environments:** Use `npx next build --webpack` (`exit 0`, `457 / 457` pages, `8m1s`).
+  - **Linux VPS / CI:** Use existing `STRICT_BUILD_META=1 DEPLOY_COMMIT_SHA=$(git rev-parse HEAD) npm run build` (preserves Sentry, OpenTelemetry instrumentation, and Langfuse tracing).
+  - **macOS Local:** Use `npx next build --webpack` (`exit 0`, `457 / 457` pages).
 
 ---
 
