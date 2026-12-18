@@ -168,6 +168,27 @@ export default async function RootLayout({
   // <AnalyticsUserBinder> then adds name/email and follows sign-in/sign-out.
   const analyticsProfileId = analyticsUserId ?? undefined;
 
+  // Strip dashboard/platform/builder-only namespaces (~250+ KB) from the root
+  // client bundle; nested dashboard/platform layouts provide them via their own
+  // NextIntlClientProvider.
+  const HEAVY_NON_PUBLIC_NAMESPACES = new Set([
+    'dashboard',
+    'platform',
+    'platformFees',
+    'landingPageBuilder',
+    'puck',
+    'aiSettings',
+    'courseArchitect',
+    'pageArchitect',
+    'webhooks',
+    'themeKit',
+  ]);
+  const publicMessages = Object.fromEntries(
+    Object.entries(messages as Record<string, unknown>).filter(
+      ([ns]) => !HEAVY_NON_PUBLIC_NAMESPACES.has(ns)
+    )
+  );
+
   return (
     <html lang={locale} className={fontVariables} suppressHydrationWarning>
       <head>
@@ -176,7 +197,7 @@ export default async function RootLayout({
         <TenantCssVarsServer theme={tenantInfo?.theme} />
       </head>
       <body className="antialiased">
-        <NextIntlClientProvider messages={messages}>
+        <NextIntlClientProvider messages={publicMessages}>
           <ThemeProvider
             attribute="class"
             defaultTheme={defaultTheme}

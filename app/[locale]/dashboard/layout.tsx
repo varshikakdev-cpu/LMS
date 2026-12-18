@@ -1,4 +1,6 @@
 import { Suspense } from "react"
+import { NextIntlClientProvider } from "next-intl"
+import { getMessages } from "next-intl/server"
 import { unstable_cache } from "next/cache"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -40,7 +42,7 @@ export default async function DashboardLayout({
     const userId = await getCurrentUserId()
 
     // Per-school switch for the Retos nav item (F2). Unknown = hidden.
-    const [role, user, challengesEnabled, displayName] = await Promise.all([
+    const [role, user, challengesEnabled, displayName, allMessages] = await Promise.all([
         getUserRole(),
         getSessionUser(),
         getCurrentTenantId()
@@ -58,11 +60,29 @@ export default async function DashboardLayout({
                 .then(({ data }) => data?.full_name ?? null)
                 .catch(() => null)
             : Promise.resolve(null),
+        getMessages(),
     ])
+    const dashboardNamespaces = [
+        'dashboard',
+        'landingPageBuilder',
+        'puck',
+        'aiSettings',
+        'platformFees',
+        'courseArchitect',
+        'pageArchitect',
+        'webhooks',
+        'themeKit',
+    ] as const
+    const dashboardMessages = Object.fromEntries(
+        dashboardNamespaces
+            .filter((ns) => ns in (allMessages as Record<string, unknown>))
+            .map((ns) => [ns, (allMessages as Record<string, unknown>)[ns]])
+    )
 
     return (
-        // One unread-count poll for the sidebar Community badge and the
-        // header bell (#870).
+        <NextIntlClientProvider messages={dashboardMessages}>
+        {/* One unread-count poll for the sidebar Community badge and the
+            header bell (#870). */}
         <NotificationCountsProvider userId={user?.id ?? null}>
             <SidebarProvider>
                 <AppSidebar userRole={role} challengesEnabled={challengesEnabled} />
@@ -119,5 +139,6 @@ export default async function DashboardLayout({
                 </SidebarInset>
             </SidebarProvider>
         </NotificationCountsProvider>
+        </NextIntlClientProvider>
     )
 }

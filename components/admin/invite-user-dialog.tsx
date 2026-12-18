@@ -122,22 +122,34 @@ export function InviteUserDialog({ joinUrl }: InviteUserDialogProps) {
   }
 
   const handleWhatsApp = async () => {
-    const url = await recordInvitationForLink()
-    if (!url) return
-    const roleLabel = role === 'teacher' ? t('roleTeacher') : t('roleStudent')
-    const message = t('whatsappMessage', { url, role: roleLabel })
-    window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank')
+    if (sending) return
+    setSending(true)
+    try {
+      const url = await recordInvitationForLink()
+      if (!url) return
+      const roleLabel = role === 'teacher' ? t('roleTeacher') : t('roleStudent')
+      const message = t('whatsappMessage', { url, role: roleLabel })
+      window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank')
+    } finally {
+      setSending(false)
+    }
   }
 
   const handleCopyLink = async () => {
-    const url = await recordInvitationForLink()
-    if (!url) return
+    if (sending) return
+    setSending(true)
     try {
-      await copyToClipboard(url)
-    } catch {
-      // Clipboard access refused (insecure context, no focus): show the link
-      // instead of pretending it was copied.
-      setResult({ emailSent: false, joinUrl: url })
+      const url = await recordInvitationForLink()
+      if (!url) return
+      try {
+        await copyToClipboard(url)
+      } catch {
+        // Clipboard access refused (insecure context, no focus): show the link
+        // instead of pretending it was copied.
+        setResult({ emailSent: false, joinUrl: url })
+      }
+    } finally {
+      setSending(false)
     }
   }
 

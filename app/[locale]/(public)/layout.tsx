@@ -1,4 +1,5 @@
 import Script from "next/script";
+import { unstable_cache } from "next/cache";
 import { Navbar } from "@/components/public/navbar";
 import { Footer } from "@/components/public/footer";
 import { PoweredByBanner } from "@/components/public/powered-by-banner";
@@ -8,47 +9,55 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 const DEFAULT_TENANT_ID = '00000000-0000-0000-0000-000000000001';
 
+const getCachedTenantMarketingRuntime = unstable_cache(
+    async (tenantId: string) => {
+        try {
+            const admin = createAdminClient();
+            const { data: rows } = await admin
+                .from('tenant_settings')
+                .select('setting_key, setting_value')
+                .eq('tenant_id', tenantId)
+                .in('setting_key', [
+                    'marketing_meta_pixel_id',
+                    'marketing_ga_measurement_id',
+                    'marketing_promo_enabled',
+                    'marketing_promo_text',
+                    'marketing_promo_link',
+                ]);
+            const m = new Map<string, { value?: string; enabled?: boolean }>();
+            for (const r of rows ?? []) {
+                m.set(r.setting_key, (r.setting_value ?? {}) as { value?: string; enabled?: boolean });
+            }
+
+            const rawPixel = String(m.get('marketing_meta_pixel_id')?.value ?? '').trim();
+            const rawGa = String(m.get('marketing_ga_measurement_id')?.value ?? '').trim();
+            const metaPixelId = /^\d{5,25}$/.test(rawPixel) ? rawPixel : null;
+            const gaMeasurementId = /^G-[A-Z0-9]{4,25}$/i.test(rawGa) ? rawGa.toUpperCase() : null;
+
+            const promoEnabled = Boolean(m.get('marketing_promo_enabled')?.enabled);
+            const promoText = String(m.get('marketing_promo_text')?.value ?? '').trim();
+            const rawPromoLink = String(m.get('marketing_promo_link')?.value ?? '').trim();
+            const promoLink = /^(\/|https?:\/\/)/i.test(rawPromoLink) ? rawPromoLink : null;
+
+            return {
+                metaPixelId,
+                gaMeasurementId,
+                promoBanner: promoEnabled && promoText ? { text: promoText, link: promoLink } : null,
+            };
+        } catch {
+            return { metaPixelId: null, gaMeasurementId: null, promoBanner: null };
+        }
+    },
+    ['tenant-marketing-runtime'],
+    { revalidate: 60 },
+);
+
 async function getTenantMarketingRuntime() {
     const tenant = await getCurrentTenant();
     if (!tenant || tenant.id === DEFAULT_TENANT_ID) {
         return { metaPixelId: null, gaMeasurementId: null, promoBanner: null };
     }
-    try {
-        const admin = createAdminClient();
-        const { data: rows } = await admin
-            .from('tenant_settings')
-            .select('setting_key, setting_value')
-            .eq('tenant_id', tenant.id)
-            .in('setting_key', [
-                'marketing_meta_pixel_id',
-                'marketing_ga_measurement_id',
-                'marketing_promo_enabled',
-                'marketing_promo_text',
-                'marketing_promo_link',
-            ]);
-        const m = new Map<string, { value?: string; enabled?: boolean }>();
-        for (const r of rows ?? []) {
-            m.set(r.setting_key, (r.setting_value ?? {}) as { value?: string; enabled?: boolean });
-        }
-
-        const rawPixel = String(m.get('marketing_meta_pixel_id')?.value ?? '').trim();
-        const rawGa = String(m.get('marketing_ga_measurement_id')?.value ?? '').trim();
-        const metaPixelId = /^\d{5,25}$/.test(rawPixel) ? rawPixel : null;
-        const gaMeasurementId = /^G-[A-Z0-9]{4,25}$/i.test(rawGa) ? rawGa.toUpperCase() : null;
-
-        const promoEnabled = Boolean(m.get('marketing_promo_enabled')?.enabled);
-        const promoText = String(m.get('marketing_promo_text')?.value ?? '').trim();
-        const rawPromoLink = String(m.get('marketing_promo_link')?.value ?? '').trim();
-        const promoLink = /^(\/|https?:\/\/)/i.test(rawPromoLink) ? rawPromoLink : null;
-
-        return {
-            metaPixelId,
-            gaMeasurementId,
-            promoBanner: promoEnabled && promoText ? { text: promoText, link: promoLink } : null,
-        };
-    } catch {
-        return { metaPixelId: null, gaMeasurementId: null, promoBanner: null };
-    }
+    return getCachedTenantMarketingRuntime(tenant.id);
 }
 
 export default async function PublicLayout({

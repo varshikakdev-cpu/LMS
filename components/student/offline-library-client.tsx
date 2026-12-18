@@ -58,19 +58,34 @@ export function OfflineLibraryClient() {
       for (const b of buckets) {
         const queued = listQueuedCompletions(b.tenantId, b.userId)
         if (queued.length === 0) continue
-        const res = await fetch('/api/student/offline-sync', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ completions: queued }),
-        })
-        if (!res.ok) continue
-        const data = (await res.json()) as { syncedLessonIds?: number[] }
-        if (Array.isArray(data.syncedLessonIds) && data.syncedLessonIds.length > 0) {
-          clearSyncedCompletions(b.tenantId, b.userId, data.syncedLessonIds)
-          toast.success(`Synced ${data.syncedLessonIds.length} offline completion(s)`)
+        for (let i = 0; i < queued.length; i += 50) {
+          const batch = queued.slice(i, i + 50)
+          const res = await fetch('/api/student/offline-sync', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ completions: batch }),
+          })
+          if (!res.ok) {
+            toast.error('Failed to sync offline completions. Please try again.')
+            continue
+          }
+          const data = (await res.json()) as {
+            syncedLessonIds?: number[]
+            rejectedLessonIds?: number[]
+          }
+          if (Array.isArray(data.syncedLessonIds) && data.syncedLessonIds.length > 0) {
+            clearSyncedCompletions(b.tenantId, b.userId, data.syncedLessonIds)
+            toast.success(`Synced ${data.syncedLessonIds.length} offline completion(s)`)
+          }
+          if (Array.isArray(data.rejectedLessonIds) && data.rejectedLessonIds.length > 0) {
+            clearSyncedCompletions(b.tenantId, b.userId, data.rejectedLessonIds)
+            toast.error(`${data.rejectedLessonIds.length} offline completion(s) could not be synced and were cleared.`)
+          }
         }
       }
       reload()
+    } catch {
+      toast.error('Network error while syncing offline completions.')
     } finally {
       setSyncing(false)
     }

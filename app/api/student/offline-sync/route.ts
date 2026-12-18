@@ -9,7 +9,7 @@ const syncPayloadSchema = z.object({
       z.object({
         lessonId: z.number().int().positive(),
         courseId: z.number().int().positive(),
-        completedAt: z.string().optional(),
+        completedAt: z.string().datetime().optional(),
       }),
     )
     .min(1)

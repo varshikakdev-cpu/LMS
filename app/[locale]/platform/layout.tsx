@@ -1,4 +1,6 @@
 import { Suspense } from 'react'
+import { NextIntlClientProvider } from 'next-intl'
+import { getMessages } from 'next-intl/server'
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
 import { PlatformSidebar } from "@/components/platform-sidebar"
@@ -121,19 +123,28 @@ export default async function PlatformLayout({
   const { locale } = await params
   const userId = await getCurrentUserId()
   const supabase = await createClient()
-  const [user, isSA, { data: profile }] = await Promise.all([
+  const [user, isSA, { data: profile }, allMessages] = await Promise.all([
     getSessionUser(),
     isSuperAdmin(),
     userId
       ? supabase.from('profiles').select('full_name').eq('id', userId).maybeSingle()
       : Promise.resolve({ data: null }),
+    getMessages(),
   ])
 
   if (!user || !isSA) {
     redirect(`/${locale}/auth/login`)
   }
 
+  const platformNamespaces = ['platform', 'platformFees', 'webhooks', 'dashboard'] as const
+  const platformMessages = Object.fromEntries(
+    platformNamespaces
+      .filter((ns) => ns in (allMessages as Record<string, unknown>))
+      .map((ns) => [ns, (allMessages as Record<string, unknown>)[ns]])
+  )
+
   return (
+    <NextIntlClientProvider messages={platformMessages}>
     <SidebarProvider>
       <Suspense fallback={<PlatformSidebar pendingBillingCount={0} />}>
         <PlatformSidebarWithCount userId={user.id} />
@@ -161,5 +172,6 @@ export default async function PlatformLayout({
         </div>
       </SidebarInset>
     </SidebarProvider>
+    </NextIntlClientProvider>
   )
 }

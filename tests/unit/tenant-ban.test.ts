@@ -73,7 +73,7 @@ describe('ban enforcement sits on every join path', () => {
   })
 
   it('proxy and the join page treat banned as a dead end, not a redirect loop', () => {
-    expect(read('proxy.ts')).toMatch(/eq\('status', 'banned'\)/)
+    expect(read('proxy.ts')).toMatch(/(?:eq\('status', 'banned'\)|in\('status', \['active', 'banned'\]\))/)
     expect(read('app/[locale]/join-school/page.tsx')).toMatch(/join-school-banned/)
   })
 })

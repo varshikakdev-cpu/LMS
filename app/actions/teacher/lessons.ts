@@ -123,13 +123,16 @@ export async function updateLesson(
       updatePayload.module_id = data.module_id || null
     }
 
-    const { error } = await ctx.supabase
+    const { data: updatedLesson, error } = await ctx.supabase
       .from('lessons')
       .update(updatePayload)
       .eq('id', lessonId)
+      .eq('course_id', courseId)
       .eq('tenant_id', ctx.tenantId)
+      .select('id')
+      .single()
 
-    if (error) throw error
+    if (error || !updatedLesson) throw error ?? new Error('Lesson not found in course')
 
     if (data.ai_task_description?.trim() || data.ai_task_instructions?.trim() || data.ai_task_requirements) {
       // The structured form takes over the whole prompt (#806): validated

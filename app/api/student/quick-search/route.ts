@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentTenantId, getCurrentUserId } from '@/lib/supabase/tenant'
 import { fetchAccessibleCourseIds } from '@/lib/services/course-access'
+import { paymentAuthLimiter } from '@/lib/rate-limit'
 import { withSlug } from '@/lib/slug'
 
 export async function GET(request: NextRequest) {
@@ -17,7 +18,13 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const q = (request.nextUrl.searchParams.get('q') || '').trim().toLowerCase()
+    try {
+      await paymentAuthLimiter.check(60, userId)
+    } catch {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+    }
+
+    const q = (request.nextUrl.searchParams.get('q') || '').trim().slice(0, 100).toLowerCase()
     const accessibleIds = await fetchAccessibleCourseIds(supabase, userId, tenantId)
     const courseIds = Array.from(accessibleIds)
 
@@ -34,7 +41,7 @@ export async function GET(request: NextRequest) {
         .is('deleted_at', null),
       supabase
         .from('lessons')
-        .select('id, title, sequence, course_id')
+        .select('id, title, sequence, course_id, publish_at')
         .in('course_id', courseIds)
         .eq('tenant_id', tenantId)
         .eq('status', 'published')
@@ -55,7 +62,9 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    const nowMs = Date.now()
     for (const l of lessons ?? []) {
+      if (l.publish_at && new Date(l.publish_at).getTime() > nowMs) continue
       const courseTitle = courseMap.get(l.course_id) || 'Course'
       if (!q || l.title.toLowerCase().includes(q) || courseTitle.toLowerCase().includes(q)) {
         items.push({
@@ -68,10 +77,7 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({ items: items.slice(0, 15) })
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Search failed' },
-      { status: 500 }
-    )
+  } catch {
+    return NextResponse.json({ error: 'Search failed' }, { status: 500 })
   }
 }

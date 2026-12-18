@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentTenantId } from "@/lib/supabase/tenant";
+import { getCurrentTenantId, getCurrentUserId } from "@/lib/supabase/tenant";
 import { getPublicPlatformPlans } from "@/lib/plans/public-plans";
 import { HelpCircle, PackageSearch, ArrowRight } from "lucide-react";
 import { PROVIDER_CAPABILITIES, type PaymentProvider } from "@/lib/payments/types";
@@ -36,40 +36,41 @@ export default async function PricingPage({
         return <PlatformPricingDisplay plans={platformPlans} />;
     }
 
-    const t = await getTranslations('pricing');
-    const { subscribe } = await searchParams;
+    const [t, { subscribe }, userId] = await Promise.all([
+        getTranslations('pricing'),
+        searchParams,
+        getCurrentUserId(),
+    ]);
 
-    const { data: { user } } = await supabase.auth.getUser();
+    // Current subscription + tenant plans fetched concurrently (#463).
+    const [{ data: currentSub }, { data: plans, error }] = await Promise.all([
+        userId
+            ? supabase
+                .from('subscriptions')
+                .select('plan_id, payment_provider')
+                .eq('user_id', userId)
+                .eq('tenant_id', tenantId)
+                .in('subscription_status', ['active', 'renewed', 'past_due'])
+                .order('created', { ascending: false })
+                .limit(1)
+                .maybeSingle()
+            : Promise.resolve({ data: null }),
+        supabase
+            .from('plans')
+            .select('plan_id, plan_name, price, currency, duration_in_days, description, features, payment_provider')
+            .eq('tenant_id', tenantId)
+            .order('price', { ascending: true }),
+    ]);
 
-    // Current subscription → drives "Current plan" / "Switch" CTAs instead of a
-    // fresh checkout when the student is already subscribed (#463).
     let currentPlanId: number | null = null;
     let currentProvider = 'manual';
     let canSwitchPlan = false;
-    if (user) {
-        const { data: currentSub } = await supabase
-            .from('subscriptions')
-            .select('plan_id, payment_provider')
-            .eq('user_id', user.id)
-            .eq('tenant_id', tenantId)
-            .in('subscription_status', ['active', 'renewed', 'past_due'])
-            .order('created', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-        if (currentSub) {
-            currentPlanId = currentSub.plan_id;
-            currentProvider = currentSub.payment_provider ?? 'manual';
-            const caps = PROVIDER_CAPABILITIES[currentProvider as PaymentProvider];
-            canSwitchPlan = !!caps && (caps.supportsPlanChange || !caps.supportsNativeSubscriptions);
-        }
+    if (currentSub) {
+        currentPlanId = currentSub.plan_id;
+        currentProvider = currentSub.payment_provider ?? 'manual';
+        const caps = PROVIDER_CAPABILITIES[currentProvider as PaymentProvider];
+        canSwitchPlan = !!caps && (caps.supportsPlanChange || !caps.supportsNativeSubscriptions);
     }
-
-    // Fetch plans from database - filtered by tenant
-    const { data: plans, error } = await supabase
-        .from('plans')
-        .select('plan_id, plan_name, price, currency, duration_in_days, description, features, payment_provider')
-        .eq('tenant_id', tenantId)
-        .order('price', { ascending: true });
 
     if (error) {
         console.error('Error fetching plans:', error);
@@ -147,7 +148,7 @@ export default async function PricingPage({
                     <PricingClient
                         monthlyPlans={monthlyPlans}
                         yearlyPlans={yearlyPlans}
-                        isAuthenticated={!!user}
+                        isAuthenticated={!!userId}
                         subscribePlanId={subscribe ? Number(subscribe) : null}
                         currentPlanId={currentPlanId}
                         currentProvider={currentProvider}

@@ -35,48 +35,63 @@ export function CourseStatusActions({
   const router = useRouter()
 
   const handleApprove = async () => {
+    if (loading) return
     setLoading(true)
-    const result = await approveCourse(courseId)
+    try {
+      const result = await approveCourse(courseId)
 
-    if (result.success) {
-      toast.success(t('toasts.approveSuccess', { title: courseTitle }))
-      setShowApproveDialog(false)
-      router.refresh()
-    } else {
-      toast.error(result.error || t('toasts.approveError'))
+      if (result.success) {
+        toast.success(t('toasts.approveSuccess', { title: courseTitle }))
+        setShowApproveDialog(false)
+        router.refresh()
+      } else {
+        toast.error(result.error || t('toasts.approveError'))
+      }
+    } catch {
+      toast.error(t('toasts.approveError'))
+    } finally {
+      setLoading(false)
     }
-
-    setLoading(false)
   }
 
   const handleArchive = async () => {
+    if (loading) return
     setLoading(true)
-    const result = await archiveCourse(courseId)
+    try {
+      const result = await archiveCourse(courseId)
 
-    if (result.success) {
-      toast.success(t('toasts.archiveSuccess', { title: courseTitle }))
-      setShowArchiveDialog(false)
-      router.refresh()
-    } else {
-      toast.error(result.error || t('toasts.archiveError'))
+      if (result.success) {
+        toast.success(t('toasts.archiveSuccess', { title: courseTitle }))
+        setShowArchiveDialog(false)
+        router.refresh()
+      } else {
+        toast.error(result.error || t('toasts.archiveError'))
+      }
+    } catch {
+      toast.error(t('toasts.archiveError'))
+    } finally {
+      setLoading(false)
     }
-
-    setLoading(false)
   }
 
   const handleRestore = async () => {
+    if (loading) return
     setLoading(true)
-    const result = await restoreCourse(courseId)
+    try {
+      const result = await restoreCourse(courseId)
 
-    if (result.success) {
-      toast.success(t('toasts.restoreSuccess', { title: courseTitle }))
-      setShowRestoreDialog(false)
-      router.refresh()
-    } else {
-      toast.error(result.error || t('toasts.restoreError'))
+      if (result.success) {
+        toast.success(t('toasts.restoreSuccess', { title: courseTitle }))
+        setShowRestoreDialog(false)
+        router.refresh()
+      } else {
+        toast.error(result.error || t('toasts.restoreError'))
+      }
+    } catch {
+      toast.error(t('toasts.restoreError'))
+    } finally {
+      setLoading(false)
     }
-
-    setLoading(false)
   }
 
   return (

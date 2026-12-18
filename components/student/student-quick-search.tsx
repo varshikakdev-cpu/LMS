@@ -20,6 +20,7 @@ export function StudentQuickSearch() {
   const [query, setQuery] = useState('')
   const [items, setItems] = useState<QuickSearchItem[]>([])
   const [loading, setLoading] = useState(false)
+  const [searchError, setSearchError] = useState(false)
   const router = useRouter()
   const locale = useLocale()
 
@@ -39,14 +40,17 @@ export function StudentQuickSearch() {
     let active = true
     const timer = setTimeout(async () => {
       setLoading(true)
+      setSearchError(false)
       try {
         const res = await fetch(`/api/student/quick-search?q=${encodeURIComponent(query)}`)
         if (res.ok && active) {
           const json = await res.json()
           setItems(json.items || [])
+        } else if (active) {
+          setSearchError(true)
         }
       } catch {
-        // ignore transient errors
+        if (active) setSearchError(true)
       } finally {
         if (active) setLoading(false)
       }
@@ -96,7 +100,11 @@ export function StudentQuickSearch() {
             {loading && <IconLoader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />}
           </div>
           <div className="max-h-80 overflow-y-auto p-2">
-            {items.length === 0 ? (
+            {searchError ? (
+              <p className="py-8 text-center text-sm text-destructive">
+                Search failed. Please try again.
+              </p>
+            ) : items.length === 0 ? (
               <p className="py-8 text-center text-sm text-muted-foreground">
                 {loading ? 'Searching...' : 'No matching courses or lessons found.'}
               </p>

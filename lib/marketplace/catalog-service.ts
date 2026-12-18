@@ -6,6 +6,7 @@
  * Strictly queries approved and published marketplace listings only.
  */
 
+import { unstable_cache } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type {
@@ -163,10 +164,7 @@ export async function getMarketplaceListing(
   return data as unknown as MarketplaceListing
 }
 
-/**
- * Returns distinct category counts across all approved marketplace listings.
- */
-export async function getMarketplaceCategories(): Promise<MarketplaceCategoryCount[]> {
+async function fetchMarketplaceCategories(): Promise<MarketplaceCategoryCount[]> {
   const supabase = await createClient()
 
   const { data, error } = await supabase
@@ -191,6 +189,48 @@ export async function getMarketplaceCategories(): Promise<MarketplaceCategoryCou
   return Object.entries(counts)
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count)
+}
+
+const getCachedMarketplaceCategories = unstable_cache(
+  async (): Promise<MarketplaceCategoryCount[]> => {
+    const supabase = createAdminClient()
+
+    const { data, error } = await supabase
+      .from('marketplace_listings')
+      .select('category_name')
+      .eq('status', 'approved')
+      .eq('is_published', true)
+      .not('category_name', 'is', null)
+
+    if (error || !data) {
+      return []
+    }
+
+    const counts: Record<string, number> = {}
+    for (const row of data) {
+      const name = row.category_name
+      if (name) {
+        counts[name] = (counts[name] || 0) + 1
+      }
+    }
+
+    return Object.entries(counts)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+  },
+  ['marketplace-categories'],
+  { revalidate: 300 },
+)
+
+/**
+ * Returns distinct category counts across all approved marketplace listings.
+ */
+export async function getMarketplaceCategories(): Promise<MarketplaceCategoryCount[]> {
+  try {
+    return await getCachedMarketplaceCategories()
+  } catch {
+    return fetchMarketplaceCategories()
+  }
 }
 
 /**

@@ -52,7 +52,7 @@ export async function getLessonVideoPlayback(
     // 2. Fetch lesson details
     const { data: lesson, error: lessonError } = await ctx.supabase
       .from('lessons')
-      .select('id, course_id, module_id, title, status, is_preview, video_url, video_asset_id, sequence')
+      .select('id, course_id, module_id, title, status, publish_at, is_preview, video_url, video_asset_id, sequence')
       .eq('id', lessonId)
       .eq('course_id', courseId)
       .eq('tenant_id', ctx.tenantId)
@@ -64,12 +64,13 @@ export async function getLessonVideoPlayback(
 
     const isAuthorOrAdmin = ctx.role === 'admin' || course.author_id === ctx.userId
 
-    // 3. Visibility check: unpublished lessons can only be viewed by author or admin
+    // 3. Visibility check: unpublished or future-scheduled lessons can only be viewed by author or admin
     if (!isAuthorOrAdmin) {
       if (course.status !== 'published') {
         throw new Error('Course is not published')
       }
-      if (lesson.status !== 'published' && !lesson.is_preview) {
+      const isFutureScheduled = Boolean(lesson.publish_at && new Date(lesson.publish_at).getTime() > Date.now())
+      if (lesson.status !== 'published' || isFutureScheduled) {
         throw new Error('Lesson is not available')
       }
     }

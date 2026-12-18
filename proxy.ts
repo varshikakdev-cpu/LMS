@@ -50,6 +50,19 @@ const DEFAULT_TENANT_ID = '00000000-0000-0000-0000-000000000001'
 const TENANT_LOOKUP_TTL_MS = 60_000
 const tenantLookupCache = new Map<string, { tenant: { id: string; status: string } | null; expiresAt: number }>()
 
+const MEMBERSHIP_TTL_MS = 15_000
+const membershipCache = new Map<string, { role: string | null; status: 'active' | 'banned' | 'none'; expiresAt: number }>()
+
+function getCachedMembership(userId: string, tenantId: string) {
+  const entry = membershipCache.get(`${userId}:${tenantId}`)
+  if (entry && entry.expiresAt > Date.now()) return entry
+  return undefined
+}
+
+function setCachedMembership(userId: string, tenantId: string, role: string | null, status: 'active' | 'banned' | 'none') {
+  membershipCache.set(`${userId}:${tenantId}`, { role, status, expiresAt: Date.now() + MEMBERSHIP_TTL_MS })
+}
+
 function getCachedTenantLookup(slug: string) {
   const entry = tenantLookupCache.get(slug)
   if (entry && entry.expiresAt > Date.now()) return entry.tenant
@@ -563,19 +576,21 @@ export default async function proxy(request: NextRequest) {
 
   const isDashboardPath = normalizedPath.startsWith('/dashboard')
   const needsMembershipCheck = !normalizedPath.startsWith('/join-school') && !normalizedPath.startsWith('/platform')
+  const cachedMembership = needsMembershipCheck ? getCachedMembership(user.id, tenantId) : undefined
 
   // Run super-admin routing check and tenant_users membership query concurrently
   // on /dashboard* requests instead of blocking sequentially.
   const [isDashboardSuperAdmin, membershipRes] = await Promise.all([
     isDashboardPath ? checkSuperAdmin(user.id) : Promise.resolve(false),
-    needsMembershipCheck
+    needsMembershipCheck && !cachedMembership
       ? supabase
           .from('tenant_users')
-          .select('id, role')
+          .select('id, role, status')
           .eq('user_id', user.id)
           .eq('tenant_id', tenantId)
-          .eq('status', 'active')
-          .single()
+          .in('status', ['active', 'banned'])
+          .limit(1)
+          .maybeSingle()
       : Promise.resolve({ data: null }),
   ])
 
@@ -584,34 +599,40 @@ export default async function proxy(request: NextRequest) {
   }
 
   if (needsMembershipCheck) {
-    const membership = membershipRes.data
+    let resolvedStatus: 'active' | 'banned' | 'none'
+    let resolvedRole: string | null
 
-    if (!membership) {
+    if (cachedMembership) {
+      resolvedStatus = cachedMembership.status
+      resolvedRole = cachedMembership.role
+    } else {
+      const row = membershipRes.data as { id?: string; role?: string; status?: string } | null
+      if (row?.status === 'active') {
+        resolvedStatus = 'active'
+        resolvedRole = row.role ?? null
+      } else if (row?.status === 'banned') {
+        resolvedStatus = 'banned'
+        resolvedRole = null
+      } else {
+        resolvedStatus = 'none'
+        resolvedRole = null
+      }
+      setCachedMembership(user.id, tenantId, resolvedRole, resolvedStatus)
+    }
+
+    if (resolvedStatus !== 'active') {
       const joinUrl = publicRedirectUrl(request, `/${locale}/join-school`)
-      // A banned user is not a non-member to bounce around (#892): the join page
-      // itself renders the "you were removed" notice and offers no way back in.
-      // Send them there once, with no `next` — they have nowhere to continue to.
-      const { data: banned } = await supabase
-        .from('tenant_users')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('tenant_id', tenantId)
-        .eq('status', 'banned')
-        .maybeSingle()
-      if (banned) {
+      if (resolvedStatus === 'banned') {
         return NextResponse.redirect(joinUrl)
       }
-      // Keep the destination so a purchase or enroll intent survives the join
-      // step (#684): a first-time visitor who clicked a paid CTA arrives here
-      // as a member of no school, and without `next` the join form could only
-      // send them to an empty dashboard. Sanitised again by the join page and
-      // form; skipped for `/` so the plain case keeps a clean URL.
       const intended = getSafeNextPath(normalizedPath + request.nextUrl.search, '/')
       if (intended !== '/') {
         joinUrl.searchParams.set('next', intended)
       }
       return NextResponse.redirect(joinUrl)
     }
+
+    const membership = { role: resolvedRole }
 
     // Use tenant_users role (authoritative) over JWT claim for routing
     if (membership?.role) {
