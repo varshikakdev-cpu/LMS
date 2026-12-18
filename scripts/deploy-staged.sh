@@ -38,7 +38,7 @@ if [ "$action" = "remote-deploy" ]; then
   echo "Running mandatory local TypeScript check..."
   ./node_modules/.bin/tsc -p tsconfig.app.json --noEmit
   echo "Syncing source to ${TARGET_HOST}:${APP_ROOT}/..."
-  rsync -avz --exclude node_modules --exclude .next --exclude .git --exclude '.env*' --exclude releases --exclude current --exclude shared . "${TARGET_HOST}:${APP_ROOT}/"
+  rsync -avz --exclude '/node_modules' --exclude '/.next' --exclude '/.git' --exclude '/.env*' --exclude '/releases' --exclude '/current' --exclude '/shared' . "${TARGET_HOST}:${APP_ROOT}/"
   echo "Executing staged build and switch on ${TARGET_HOST}..."
   ssh "$TARGET_HOST" "cd ${APP_ROOT} && DEPLOY_COMMIT_SHA=${FULL_SHA} bash scripts/deploy-staged.sh deploy"
   exit 0
@@ -72,7 +72,7 @@ if [ "$action" = "stage-only" ] || [ "$action" = "deploy" ]; then
   mkdir -p "$RELEASE_DIR" "$SHARED_DIR"
 
   echo "Staging release ${RELEASE_ID} in ${RELEASE_DIR} (Node $(node -v))..."
-  rsync -a --exclude node_modules --exclude .next --exclude releases --exclude current --exclude shared "${APP_ROOT}/" "${RELEASE_DIR}/"
+  rsync -a --exclude '/node_modules' --exclude '/.next' --exclude '/releases' --exclude '/current' --exclude '/shared' "${APP_ROOT}/" "${RELEASE_DIR}/"
   [ -f "$SHARED_ENV" ] && ln -sfn "$SHARED_ENV" "${RELEASE_DIR}/.env.local"
   [ -d "${SHARED_DIR}/uploads" ] && ln -sfn "${SHARED_DIR}/uploads" "${RELEASE_DIR}/public/uploads"
 
