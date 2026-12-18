@@ -36,7 +36,7 @@ export interface GamificationSummary {
         recent: unknown[];
         newly_earned: string[];
     };
-    recent_xp: unknown[];
+    recent_xp: { action_type?: string; xp_amount?: number; reference_type?: string; created_at?: string }[];
     features: GamificationFeatures;
 }
 

@@ -18,10 +18,17 @@ export function StreakCalendar() {
     const today = new Date();
     const days = Array.from({ length: 7 }, (_, i) => subDays(today, 6 - i));
 
-    // In a real app, we'd fetch actual activity dates. 
-    // For now, we'll simulate based on last_activity and current_streak
+    // Derive active days from real XP activity timestamps, with last_activity fallback if recent_xp is empty
+    const xpActivityDates = (summary.recent_xp ?? [])
+        .map((entry) => (entry?.created_at ? new Date(entry.created_at) : null))
+        .filter((d): d is Date => d !== null && !Number.isNaN(d.getTime()));
     const lastActivity = summary.streak.last_activity ? new Date(summary.streak.last_activity) : null;
-    const activeDays = summary.streak.current > 0 ? Array.from({ length: summary.streak.current }, (_, i) => subDays(lastActivity || today, i)) : [];
+    const activeDays =
+        xpActivityDates.length > 0
+            ? xpActivityDates
+            : summary.streak.current > 0
+              ? Array.from({ length: summary.streak.current }, (_, i) => subDays(lastActivity || today, i))
+              : [];
 
     return (
         <div className="bg-card border border-border rounded-2xl p-4 shadow-sm">
