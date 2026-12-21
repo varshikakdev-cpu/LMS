@@ -4,7 +4,7 @@ import { getCurrentTenant, type Tenant } from '@/lib/supabase/tenant'
 import { normalizeLogoUrl } from '@/lib/themes/brand-outputs'
 import { APP_NAME } from '@/lib/app-name'
 
-const FALLBACK_SITE_NAME = APP_NAME
+const FALLBACK_SITE_NAME = APP_NAME === 'LMS Platform' ? 'HOTTN' : APP_NAME
 const DEFAULT_TENANT_ID = '00000000-0000-0000-0000-000000000001'
 
 /**

@@ -2,9 +2,12 @@
 
 import Link from 'next/link'
 import { ShoppingCart } from 'lucide-react'
+import { useLocale } from 'next-intl'
 import { useEffect, useState } from 'react'
 
-export function CartNavBadge({ initialCount = 0 }: { initialCount?: number }) {
+export function CartNavBadge({ initialCount = 0, href }: { initialCount?: number; href?: string }) {
+  const locale = useLocale()
+  const cartHref = href ?? `/${locale}/cart`
   const [count, setCount] = useState(initialCount)
 
   useEffect(() => {
@@ -26,7 +29,7 @@ export function CartNavBadge({ initialCount = 0 }: { initialCount?: number }) {
 
   return (
     <Link
-      href="/cart"
+      href={cartHref}
       className="relative p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors inline-flex items-center justify-center"
       aria-label="View Shopping Cart"
     >

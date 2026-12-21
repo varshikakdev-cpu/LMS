@@ -3,7 +3,8 @@ import crypto from 'node:crypto'
 export function isRazorpayConfigured(): boolean {
   const keyId = process.env.RAZORPAY_KEY_ID?.trim() ?? ''
   const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim() ?? ''
-  return keyId.length > 0 && keySecret.length > 0
+  const hasValidPrefix = keyId.startsWith('rzp_test_') || keyId.startsWith('rzp_live_')
+  return hasValidPrefix && keySecret.length > 0
 }
 
 export function isRazorpaySandboxConfigured(): boolean {

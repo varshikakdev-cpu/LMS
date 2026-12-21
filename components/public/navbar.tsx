@@ -145,7 +145,7 @@ export async function Navbar({ headerSettings }: NavbarProps = {}) {
 
                 {/* Right Actions */}
                 <div className="flex shrink-0 items-center space-x-2 sm:space-x-4">
-                    <CartNavBadge />
+                    <CartNavBadge href={lp('/cart')} />
                     {(headerSettings?.showLanguageSwitcher !== false) && <LanguageSwitcher />}
 
                     {userId ? (

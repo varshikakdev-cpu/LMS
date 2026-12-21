@@ -1,8 +1,8 @@
 {
   "seo": {
-    "defaultDescription": "Online courses, exams, and verified certificates — learn at your own pace.",
+    "defaultDescription": "ஆன்லைன் பாடங்கள், தேர்வுகள் மற்றும் சரிபார்க்கப்பட்ட சான்றிதழ்கள் — உங்கள் வேகத்தில் கற்றுக்கொள்ளுங்கள்.",
     "home": {
-      "title": "Online Courses & Certificates"
+      "title": "ஆன்லைன் பாடங்கள் & சான்றிதழ்கள்"
     },
     "courses": {
       "title": "Courses",
@@ -6677,7 +6677,7 @@
     "title": "Built for learning, by educators",
     "description": "{appName} is a modern learning platform that helps teachers create courses and students learn with clarity. We focus on speed, accessibility, and delightful UX.",
     "visitHome": "Back to Home",
-    "contact": "Contact",
+    "contact": "தொடர்பு",
     "missionTitle": "Our mission",
     "missionDescription": "Make high-quality learning accessible. We build tools that empower teachers and keep students engaged through clear content, progressive feedback, and reliable assessments.",
     "whatWeBuild": "What we build",
@@ -8105,13 +8105,13 @@
       "createSchool": "Create your own organization"
     },
     "footer": {
-      "allRightsReserved": "All rights reserved.",
-      "defaultDescription": "Empowering the next generation of learners with cutting-edge technology.",
-      "platform": "Platform",
-      "courses": "Courses",
-      "pricing": "Pricing",
-      "company": "Company",
-      "aboutUs": "About Us"
+      "allRightsReserved": "அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.",
+      "defaultDescription": "நவீன தொழில்நுட்பத்தின் மூலம் அடுத்த தலைமுறை கற்போருக்கு வலிமையூட்டுதல்.",
+      "platform": "தளம்",
+      "courses": "பாடங்கள்",
+      "pricing": "விலை",
+      "company": "நிறுவனம்",
+      "aboutUs": "எங்களைப் பற்றி"
     },
     "templates": {
       "blank": {

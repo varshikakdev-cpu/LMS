@@ -1,7 +1,7 @@
 import type React from "react"
 import Link from "next/link"
 import { Bricolage_Grotesque } from "next/font/google"
-import { getTranslations } from "next-intl/server"
+import { getLocale, getTranslations } from "next-intl/server"
 import { ArrowRight } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { getFeaturedMarketplaceListings } from "@/lib/marketplace/catalog-service"
@@ -28,11 +28,13 @@ const PLANS = [
 ] as const
 
 /** Platform (root domain) home. Schools on subdomains render their own page instead. */
-export async function PlatformLanding() {
-  const [t, featuredListings] = await Promise.all([
+export async function PlatformLanding({ locale }: { locale?: string } = {}) {
+  const [t, featuredListings, activeLocale] = await Promise.all([
     getTranslations("home"),
     getFeaturedMarketplaceListings(4),
+    locale ? Promise.resolve(locale) : getLocale(),
   ])
+  const lp = (path: string) => `/${activeLocale}${path}`
   const pill = "inline-flex min-h-14 items-center gap-2.5 rounded-full px-7 text-base font-semibold transition-colors"
 
   return (
@@ -58,7 +60,7 @@ export async function PlatformLanding() {
           </h1>
           <p className="mt-7 max-w-[520px] text-xl leading-relaxed text-muted-foreground">{t("hero.subtitle")}</p>
           <div className="mt-9 flex flex-wrap gap-3">
-            <Link href="/create-school" className={cn(pill, "bg-primary text-primary-foreground hover:bg-primary/90")}>
+            <Link href={lp("/create-school")} className={cn(pill, "bg-primary text-primary-foreground hover:bg-primary/90")}>
               {t("hero.cta")}
               <ArrowRight className="size-[18px]" aria-hidden="true" />
             </Link>
@@ -170,7 +172,7 @@ export async function PlatformLanding() {
               </h2>
             </div>
             <Link
-              href="/courses"
+              href={lp("/courses")}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
             >
               {t("featured.exploreCta")}
@@ -231,7 +233,7 @@ export async function PlatformLanding() {
                 ))}
               </ul>
               <Link
-                href={plan.key === 'free' ? '/create-school' : `/create-school?plan=${plan.key}`}
+                href={lp(plan.key === 'free' ? '/create-school' : `/create-school?plan=${plan.key}`)}
                 className={cn(
                   "mt-6 inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors",
                   plan.featured
@@ -245,7 +247,7 @@ export async function PlatformLanding() {
             </article>
           ))}
         </div>
-        <Link href="/platform-pricing" className="mt-8 inline-flex items-center gap-2 font-semibold text-primary hover:underline">
+        <Link href={lp("/platform-pricing")} className="mt-8 inline-flex items-center gap-2 font-semibold text-primary hover:underline">
           {t("pricing.seeAll")}
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
@@ -261,7 +263,7 @@ export async function PlatformLanding() {
             {t("cta.title")}
           </h2>
           <p className="mt-5 text-lg opacity-85">{t("cta.subtitle")}</p>
-          <Link href="/create-school" className={cn(pill, "mt-9 bg-[var(--sun)] text-[var(--sun-ink)] hover:brightness-95")}>
+          <Link href={lp("/create-school")} className={cn(pill, "mt-9 bg-[var(--sun)] text-[var(--sun-ink)] hover:brightness-95")}>
             {t("cta.primary")}
             <ArrowRight className="size-[18px]" aria-hidden="true" />
           </Link>

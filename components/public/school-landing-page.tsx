@@ -3,7 +3,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, BookOpen, CheckCircle2, GraduationCap } from "lucide-react"
 import { type Tenant } from "@/lib/supabase/tenant"
-import { getTranslations } from "next-intl/server"
+import { getLocale, getTranslations } from "next-intl/server"
 import { LeadEnquiryForm } from "@/components/public/lead-enquiry-form"
 
 interface Product {
@@ -26,11 +26,16 @@ interface Props {
   tenant: Tenant
   products: Product[]
   courses?: CourseItem[]
+  locale?: string
 }
 
-export async function SchoolLandingPage({ tenant, products, courses = [] }: Props) {
-  const t = await getTranslations('schoolLanding')
-  const tCourses = await getTranslations('themeKit.preview.school')
+export async function SchoolLandingPage({ tenant, products, courses = [], locale }: Props) {
+  const [t, tCourses, activeLocale] = await Promise.all([
+    getTranslations('schoolLanding'),
+    getTranslations('themeKit.preview.school'),
+    locale ? Promise.resolve(locale) : getLocale(),
+  ])
+  const lp = (path: string) => `/${activeLocale}${path}`
   const accentColor = 'var(--primary)'
 
   const catalogItems = products.length > 0
@@ -39,7 +44,7 @@ export async function SchoolLandingPage({ tenant, products, courses = [] }: Prop
         title: product.name,
         description: product.description,
         image: product.image,
-        href: `/products/${withSlug(product.product_id, product.name)}`,
+        href: lp(`/products/${withSlug(product.product_id, product.name)}`),
         badge:
           product.price === 0 || product.price === null
             ? t('free')
@@ -50,7 +55,7 @@ export async function SchoolLandingPage({ tenant, products, courses = [] }: Prop
         title: course.title,
         description: course.description,
         image: course.thumbnail_url,
-        href: `/courses/${withSlug(course.course_id, course.title)}`,
+        href: lp(`/courses/${withSlug(course.course_id, course.title)}`),
         badge: tCourses('navCourses'),
       }))
 
@@ -105,7 +110,7 @@ export async function SchoolLandingPage({ tenant, products, courses = [] }: Prop
                   nativeButton={false}
                   className="h-12 px-7 rounded-button text-primary-foreground font-semibold text-base transition-all duration-200 active:scale-95 border-0"
                   style={{ backgroundColor: accentColor }}
-                  render={<Link href="/auth/sign-up?next=/join-school" />}
+                  render={<Link href={lp("/auth/sign-up?next=/join-school")} />}
                 >
                   {t('join', { name: tenant.name })}
                   <ArrowRight className="ml-2 w-4 h-4" aria-hidden="true" />
@@ -115,12 +120,12 @@ export async function SchoolLandingPage({ tenant, products, courses = [] }: Prop
                   variant="outline"
                   nativeButton={false}
                   className="h-12 px-6 rounded-button text-base backdrop-blur-sm transition-all duration-200"
-                  render={<Link href="/courses" />}
+                  render={<Link href={lp("/courses")} />}
                 >
                   {tCourses('navCta')}
                 </Button>
                 <Link
-                  href="/auth/login"
+                  href={lp("/auth/login")}
                   className="px-2 text-sm font-semibold text-brand-text underline underline-offset-4 hover:opacity-80 transition-opacity"
                 >
                   {t('alreadyMember')}
@@ -180,7 +185,7 @@ export async function SchoolLandingPage({ tenant, products, courses = [] }: Prop
                   {tCourses('footerCertificate')}
                 </span>
                 <Link
-                  href={featuredItem ? featuredItem.href : "/courses"}
+                  href={featuredItem ? featuredItem.href : lp("/courses")}
                   className="font-semibold text-brand-text hover:underline"
                 >
                   {tCourses('seeAll')}
@@ -198,7 +203,7 @@ export async function SchoolLandingPage({ tenant, products, courses = [] }: Prop
             <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
               {t('availableCourses')}
             </h2>
-            <Link href="/courses" className="text-sm font-semibold text-brand-text hover:underline">
+            <Link href={lp("/courses")} className="text-sm font-semibold text-brand-text hover:underline">
               {tCourses('seeAll')}
             </Link>
           </div>

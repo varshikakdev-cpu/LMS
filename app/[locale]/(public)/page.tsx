@@ -44,7 +44,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return buildPageMetadata({ title: t('home.title'), description: t('defaultDescription'), path: '/', locale })
 }
 
-export default async function LandingPage() {
+export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params
   // Branch to school landing page on subdomains
   const tenantId = await getCurrentTenantId()
   if (tenantId !== DEFAULT_TENANT_ID) {
@@ -96,7 +97,7 @@ export default async function LandingPage() {
       return (
         <>
           <JsonLd data={orgStructuredData} />
-          <SchoolLandingPage tenant={tenant} products={products ?? []} courses={courses ?? []} />
+          <SchoolLandingPage tenant={tenant} products={products ?? []} courses={courses ?? []} locale={locale} />
         </>
       )
     }
@@ -110,7 +111,7 @@ export default async function LandingPage() {
   return (
     <>
       <JsonLd data={platformOrgData} />
-      <PlatformLanding />
+      <PlatformLanding locale={locale} />
     </>
   )
 }

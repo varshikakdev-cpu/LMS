@@ -443,4 +443,30 @@ describe('V1.0.1–V1.0.3 Stabilization Regressions', () => {
     expect(academyClientSrc).toContain('proposeAcademyBlueprint({')
     expect(academyClientSrc).toContain('language,')
   })
+
+  it('isRazorpayConfigured rejects corrupted or placeholder key IDs and accepts rzp_test_ / rzp_live_', async () => {
+    const { isRazorpayConfigured } = await import('@/lib/payments/m9/razorpay-adapter')
+
+    vi.stubEnv('RAZORPAY_KEY_SECRET', 'secret_123')
+
+    vi.stubEnv('RAZORPAY_KEY_ID', 'read -s RAZORPAY_KEY_ID')
+    expect(isRazorpayConfigured()).toBe(false)
+
+    vi.stubEnv('RAZORPAY_KEY_ID', 'placeholder_key')
+    expect(isRazorpayConfigured()).toBe(false)
+
+    vi.stubEnv('RAZORPAY_KEY_ID', '')
+    expect(isRazorpayConfigured()).toBe(false)
+
+    vi.stubEnv('RAZORPAY_KEY_ID', 'rzp_test_123456')
+    expect(isRazorpayConfigured()).toBe(true)
+
+    vi.stubEnv('RAZORPAY_KEY_ID', 'rzp_live_123456')
+    expect(isRazorpayConfigured()).toBe(true)
+
+    vi.stubEnv('RAZORPAY_KEY_SECRET', '   ')
+    expect(isRazorpayConfigured()).toBe(false)
+
+    vi.unstubAllEnvs()
+  })
 })

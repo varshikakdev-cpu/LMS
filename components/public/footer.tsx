@@ -23,10 +23,14 @@ interface FooterProps {
 }
 
 export async function Footer({ footerSettings }: FooterProps = {}) {
-    const tenant = await getCurrentTenant();
-    const locale = await getLocale();
+    const [tenant, locale, t, tNav, tAbout] = await Promise.all([
+        getCurrentTenant(),
+        getLocale(),
+        getTranslations('landingPageBuilder.footer'),
+        getTranslations('navbar'),
+        getTranslations('about'),
+    ]);
     const lp = (path: string) => `/${locale}${path}`;
-    const t = await getTranslations('landingPageBuilder.footer');
     // Real product name (#730) when there's no tenant to brand this footer with
     // (the platform's own marketing pages).
     const platformName = APP_NAME;
@@ -227,8 +231,8 @@ export async function Footer({ footerSettings }: FooterProps = {}) {
                             </li>
                             {(!tenant || tenant.id === DEFAULT_TENANT_ID) && (
                                 <>
-                                    <li><Link href={lp('/features')} className="hover:text-foreground transition-colors">Features</Link></li>
-                                    <li><Link href={lp('/creators')} className="hover:text-foreground transition-colors">For Creators</Link></li>
+                                    <li><Link href={lp('/features')} className="hover:text-foreground transition-colors">{tNav('features')}</Link></li>
+                                    <li><Link href={lp('/creators')} className="hover:text-foreground transition-colors">{tNav('creators')}</Link></li>
                                 </>
                             )}
                         </ul>
@@ -238,7 +242,7 @@ export async function Footer({ footerSettings }: FooterProps = {}) {
                         <h4 className="font-semibold text-foreground mb-4">{t('company')}</h4>
                         <ul className="space-y-2 text-sm text-muted-foreground">
                             <li><Link href={lp('/about')} className="hover:text-foreground transition-colors">{t('aboutUs')}</Link></li>
-                            <li><Link href={lp('/contact')} className="hover:text-foreground transition-colors">Contact</Link></li>
+                            <li><Link href={lp('/contact')} className="hover:text-foreground transition-colors">{tAbout('contact')}</Link></li>
                         </ul>
                     </div>
                 </div>
