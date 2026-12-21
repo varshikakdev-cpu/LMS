@@ -46,6 +46,7 @@ interface LoginFormProps extends React.ComponentPropsWithoutRef<'div'> {
 export function LoginForm({ className, tenantId, supportEmail = 'littlemelody0000@gmail.com', ...props }: LoginFormProps) {
   const locale = useLocale()
   const t = useTranslations('auth.login')
+  const tCommon = useTranslations('common')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -166,7 +167,7 @@ export function LoginForm({ className, tenantId, supportEmail = 'littlemelody000
         }
       }
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : t('common.error')
+      const message = error instanceof Error ? error.message : tCommon('error')
       setError(message)
       // The CODE, never `message`. GoTrue strings can interpolate the submitted
       // address, and the no-such-user/wrong-password split is account
@@ -198,7 +199,7 @@ export function LoginForm({ className, tenantId, supportEmail = 'littlemelody000
       // /api/auth/callback, so the browser never gets to fire one. The
       // redirect back is a fresh page load.
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : t('common.error')
+      const message = error instanceof Error ? error.message : tCommon('error')
       setError(message)
       analytics.track(ANALYTICS_EVENTS.LOGIN_FAILED, {
         method: 'google',
@@ -238,7 +239,7 @@ export function LoginForm({ className, tenantId, supportEmail = 'littlemelody000
       }
       window.location.href = data.url
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t('common.error')
+      const message = err instanceof Error ? err.message : tCommon('error')
       setError(message)
       setIsSsoLoading(false)
     }

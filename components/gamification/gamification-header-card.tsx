@@ -46,10 +46,10 @@ export function GamificationHeaderCard() {
                         {summary.level}
                     </div>
                 </div>
-                <div className="hidden sm:flex flex-col gap-0.5 w-20 md:w-24">
-                    <div className="flex justify-between items-end">
-                        <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">{t('level')} {summary.level}</span>
-                        <span className="text-[10px] text-muted-foreground">{summary.xp_progress.percentage}%</span>
+                <div className="hidden sm:flex flex-col gap-0.5 min-w-20 md:min-w-24">
+                    <div className="flex justify-between items-end gap-1.5">
+                        <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider whitespace-nowrap">{t('level')} {summary.level}</span>
+                        <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0">{summary.xp_progress.percentage}%</span>
                     </div>
                     <Progress value={summary.xp_progress.percentage} className="w-full gap-0">
                         <ProgressTrack className="h-1.5 bg-muted">
@@ -57,35 +57,35 @@ export function GamificationHeaderCard() {
                         </ProgressTrack>
                     </Progress>
                 </div>
-                <span className="sm:hidden text-[10px] font-bold leading-none">Lvl {summary.level}</span>
+                <span className="sm:hidden text-[10px] font-bold leading-none whitespace-nowrap">Lvl {summary.level}</span>
             </div>
 
             <div className="w-px h-5 bg-border shrink-0" />
 
             {/* Streak */}
-            <div className="flex items-center gap-1.5 px-2 md:px-2.5 py-1 rounded-lg hover:bg-accent/50 transition-colors">
+            <div className="flex items-center gap-1.5 px-2 md:px-2.5 py-1 rounded-lg hover:bg-accent/50 transition-colors shrink-0">
                 <div className={cn(
-                    "p-1 rounded-md transition-colors",
+                    "p-1 rounded-md transition-colors shrink-0",
                     summary.streak.current > 0 ? "bg-brand-tint text-brand-text" : "bg-muted text-muted-foreground"
                 )}>
                     <IconFlame className="size-3.5 md:size-4" />
                 </div>
-                <div className="flex flex-col">
-                    <span className="text-xs font-bold leading-none">{summary.streak.current}</span>
-                    <span className="text-[9px] md:text-[10px] text-muted-foreground uppercase tracking-tight hidden sm:block">{t('streak')}</span>
+                <div className="flex flex-col min-w-0">
+                    <span className="text-xs font-bold leading-none whitespace-nowrap">{summary.streak.current}</span>
+                    <span className="text-[9px] md:text-[10px] text-muted-foreground uppercase tracking-tight whitespace-nowrap hidden sm:block">{t('streak')}</span>
                 </div>
             </div>
 
             <div className="w-px h-5 bg-border shrink-0" />
 
             {/* Coins */}
-            <div className="flex items-center gap-1.5 px-2 md:px-2.5 py-1 rounded-lg hover:bg-accent/50 transition-colors">
-                <div className="p-1 rounded-md bg-brand-tint text-brand-text transition-colors">
+            <div className="flex items-center gap-1.5 px-2 md:px-2.5 py-1 rounded-lg hover:bg-accent/50 transition-colors shrink-0">
+                <div className="p-1 rounded-md bg-brand-tint text-brand-text transition-colors shrink-0">
                     <IconCoin className="size-3.5 md:size-4" />
                 </div>
-                <div className="flex flex-col">
-                    <span className="text-xs font-bold leading-none">{summary.coins}</span>
-                    <span className="text-[9px] md:text-[10px] text-muted-foreground uppercase tracking-tight hidden sm:block">{t('coins')}</span>
+                <div className="flex flex-col min-w-0">
+                    <span className="text-xs font-bold leading-none whitespace-nowrap">{summary.coins}</span>
+                    <span className="text-[9px] md:text-[10px] text-muted-foreground uppercase tracking-tight whitespace-nowrap hidden sm:block">{t('coins')}</span>
                 </div>
             </div>
 

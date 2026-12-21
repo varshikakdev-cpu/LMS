@@ -20,6 +20,7 @@ interface NotificationsSummaryProps {
 
 export function NotificationsSummary({ notifications }: NotificationsSummaryProps) {
     const t = useTranslations('components.notifications');
+    const tCommon = useTranslations('common');
 
     if (!notifications || notifications.length === 0) {
         return (
@@ -28,7 +29,7 @@ export function NotificationsSummary({ notifications }: NotificationsSummaryProp
                     <IconBell size={40} />
                 </div>
                 <h3 className="font-bold text-lg">{t('empty.title')}</h3>
-                <p className="text-sm text-muted-foreground">{t('empty.description')}</p>
+                <p className="text-sm text-muted-foreground">{t('empty.caughtUp')}</p>
             </Card>
         );
     }
@@ -61,7 +62,7 @@ export function NotificationsSummary({ notifications }: NotificationsSummaryProp
                     </div>
                     {notifications.length > 5 && (
                         <Button variant="link" size="sm" className="text-brand-text font-bold">
-                            {t('viewAll')}
+                            {tCommon('viewAll')}
                         </Button>
                     )}
                 </div>
@@ -105,7 +106,7 @@ export function NotificationsSummary({ notifications }: NotificationsSummaryProp
             {notifications.length > 0 && (
                 <div className="p-4 bg-muted/10 border-t border-muted/30">
                     <Button variant="outline" className="w-full gap-2 font-bold h-11">
-                        {t('markAllAsRead')}
+                        {t('actions.markAllAsRead')}
                     </Button>
                 </div>
             )}

@@ -136,15 +136,8 @@ export default async function PlatformLayout({
     redirect(`/${locale}/auth/login`)
   }
 
-  const platformNamespaces = ['platform', 'platformFees', 'webhooks', 'dashboard'] as const
-  const platformMessages = Object.fromEntries(
-    platformNamespaces
-      .filter((ns) => ns in (allMessages as Record<string, unknown>))
-      .map((ns) => [ns, (allMessages as Record<string, unknown>)[ns]])
-  )
-
   return (
-    <NextIntlClientProvider messages={platformMessages}>
+    <NextIntlClientProvider messages={allMessages}>
     <SidebarProvider>
       <Suspense fallback={<PlatformSidebar pendingBillingCount={0} />}>
         <PlatformSidebarWithCount userId={user.id} />

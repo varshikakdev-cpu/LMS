@@ -296,7 +296,7 @@ export async function SchoolLandingPage({ tenant, products, courses = [], locale
                 nativeButton={false}
                 className="h-12 px-8 rounded-button bg-primary-foreground hover:bg-primary-foreground/90 font-semibold text-base shadow-lg shadow-black/15 active:scale-95 transition-all duration-200 border-0"
                 style={{ color: accentColor }}
-                render={<Link href="/auth/sign-up?next=/join-school" />}
+                render={<Link href={lp("/auth/sign-up?next=/join-school")} />}
               >
                 {t('ctaButton', { name: tenant.name })}
                 <ArrowRight className="ml-2 w-4 h-4" aria-hidden="true" />

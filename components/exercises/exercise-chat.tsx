@@ -62,7 +62,7 @@ function InnerExerciseChat({
     isExerciseCompleted: initialCompleted,
 }: ExerciseChatProps) {
     const router = useRouter();
-    const tGamification = useTranslations("gamification");
+    const tGamification = useTranslations("components.gamification");
     const t = useTranslations("exercises.coach");
     const onChatError = useAiChatErrorToast({ audience: 'student', genericMessage: t('error') })
     const suggestions = SUGGESTION_KEYS.map((key) => t(`suggestions.${key}`));

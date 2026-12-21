@@ -282,7 +282,7 @@ export default async function CertificatesPage({ params }: PageProps) {
                                     <IconUsers className="h-3.5 w-3.5 text-muted-foreground" />
                                   )}
                                 </div>
-                                <span className="font-medium text-sm">{cert.profiles?.full_name || t('manageCourse.studentList.unknownStudent')}</span>
+                                <span className="font-medium text-sm">{cert.profiles?.full_name || t('studentList.unknownStudent')}</span>
                               </div>
                             </td>
                             <td className="px-4 py-3 text-muted-foreground text-xs tabular-nums">
@@ -349,7 +349,7 @@ export default async function CertificatesPage({ params }: PageProps) {
                                 <IconUsers className="h-3.5 w-3.5 text-muted-foreground" />
                               )}
                             </div>
-                            <span className="text-sm font-medium">{profile?.full_name || t('manageCourse.studentList.unknownStudent')}</span>
+                            <span className="text-sm font-medium">{profile?.full_name || t('studentList.unknownStudent')}</span>
                           </div>
                           <IssueCertificateButton
                             courseId={parseInt(courseId)}

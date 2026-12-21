@@ -3879,7 +3879,8 @@
           "checkoutError": "Error al crear la sesión de pago",
           "checkoutFailed": "Error al iniciar el pago. Por favor, inténtalo de nuevo.",
           "title": "Mejora tu plan",
-          "subtitle": "Elige el plan que mejor se adapte a las necesidades de tu organización"
+          "subtitle": "Elige el plan que mejor se adapte a las necesidades de tu organización",
+          "submitError": "Error al enviar la solicitud de mejora. Por favor, inténtalo de nuevo."
         },
         "changePlan": {
           "upgradeTitle": "Mejorar a {plan}",
@@ -4533,6 +4534,10 @@
             "description": "¿Estás seguro de que deseas eliminar \"{name}\"? Esta acción no se puede deshacer.",
             "cannotDelete": "No se puede eliminar \"{name}\" porque {count} {count, plural, one {curso lo está} other {cursos lo están}} usando. Por favor, reasigna o elimina esos cursos primero."
           }
+        },
+        "toasts": {
+          "deleteSuccess": "Categoría \"{name}\" eliminada correctamente",
+          "deleteError": "Error al eliminar la categoría"
         }
       },
       "courses": {

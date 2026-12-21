@@ -55,7 +55,7 @@ export default function ArtifactExercise({
 }: ArtifactExerciseProps) {
   const t = useTranslations('exercises.artifact')
   const tWorkspace = useTranslations('exercises.workspace')
-  const tGamification = useTranslations('gamification')
+  const tGamification = useTranslations('components.gamification')
 
   const config = exercise.exercise_config ?? {}
   const artifactHtml = config.artifact_html ?? ''

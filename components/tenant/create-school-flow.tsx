@@ -165,7 +165,7 @@ export function CreateSchoolFlow({ user, plan, interval, initialCountry = null }
       email: email.trim(),
       password,
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/confirm?next=/create-school`,
+        emailRedirectTo: `${window.location.origin}/${locale}/auth/confirm?next=${encodeURIComponent(`/${locale}/create-school${planQuery}`)}`,
         // handle_new_user() copies full_name into profiles; without it the owner
         // shows up as "Unknown" in every people list.
         data: { full_name: name },
@@ -258,9 +258,7 @@ export function CreateSchoolFlow({ user, plan, interval, initialCountry = null }
 
       // Land directly on the dashboard (subdomain if configured), carrying a
       // paid plan choice from /platform-pricing into the upgrade page.
-      const destination = planQuery
-        ? `/dashboard/admin/billing/upgrade${planQuery}`
-        : '/dashboard/admin'
+      const destination = `/${locale}${planQuery ? `/dashboard/admin/billing/upgrade${planQuery}` : '/dashboard/admin'}`
       const platformDomain = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN
       const { protocol, hostname, port } = window.location
       const portSuffix = port ? `:${port}` : ''
@@ -439,7 +437,7 @@ export function CreateSchoolFlow({ user, plan, interval, initialCountry = null }
 
               <p className="text-center text-sm text-muted-foreground">
                 {t('haveAccount')}{' '}
-                <Link href={`/auth/login?redirectTo=${encodeURIComponent(`/create-school${planQuery}`)}`} className="text-brand-text hover:text-foreground underline underline-offset-4">
+                <Link href={`/${locale}/auth/login?redirectTo=${encodeURIComponent(`/${locale}/create-school${planQuery}`)}`} className="text-brand-text hover:text-foreground underline underline-offset-4">
                   {t('logIn')}
                 </Link>
               </p>
@@ -465,7 +463,7 @@ export function CreateSchoolFlow({ user, plan, interval, initialCountry = null }
                 </p>
               </div>
               <div className="w-full pt-2 space-y-3">
-                <Link href={`/auth/login?redirectTo=${encodeURIComponent(`/create-school${planQuery}`)}`}>
+                <Link href={`/${locale}/auth/login?redirectTo=${encodeURIComponent(`/${locale}/create-school${planQuery}`)}`}>
                   <Button className="w-full">
                     {t('goToLogin')}
                     <ArrowRight className="ml-2 w-4 h-4" />
@@ -529,7 +527,7 @@ export function CreateSchoolFlow({ user, plan, interval, initialCountry = null }
                     disabled={loading}
                   />
                   <span className="px-3 py-2 bg-muted border border-l-0 border-input rounded-r-input text-foreground text-sm whitespace-nowrap">
-                    .{process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || 'lmsplatform.com'}
+                    .{process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || 'hottn.com'}
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground">{t('slugHint')}</p>

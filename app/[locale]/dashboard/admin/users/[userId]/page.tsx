@@ -105,9 +105,9 @@ export default async function UserDetailPage({ params }: PageProps) {
           <div className="mb-4">
             <AdminBreadcrumb
               items={[
-                { label: t('breadcrumbs.admin'), href: '/dashboard/admin' },
-                { label: t('breadcrumbs.users'), href: '/dashboard/admin/users' },
-                { label: t('breadcrumbs.userDetails') },
+                { label: tBreadcrumbs('admin'), href: '/dashboard/admin' },
+                { label: tBreadcrumbs('users'), href: '/dashboard/admin/users' },
+                { label: tBreadcrumbs('userDetails') },
               ]}
             />
           </div>

@@ -1,4 +1,5 @@
 import { headers } from 'next/headers'
+import { getLocale } from 'next-intl/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { loadScopedReferrals } from '@/lib/referrals/load-referrals'
 import type { SaasProductRecord } from '@/app/actions/platform/saas-products'
@@ -11,7 +12,8 @@ export default async function PlatformReferralsPage() {
   const host = hdrs.get('x-forwarded-host') || hdrs.get('host') || 'localhost:3000'
   const isLocal = host.includes('localhost') || host.includes('lvh.me') || host.startsWith('127.')
   const protocol = isLocal ? 'http' : (hdrs.get('x-forwarded-proto') || 'https')
-  const baseShareUrl = `${protocol}://${host}/en/create-school`
+  const locale = await getLocale()
+  const baseShareUrl = `${protocol}://${host}/${locale}/create-school`
 
   const admin = createAdminClient()
   const [{ codes, redemptions }, { data: productsRaw }] = await Promise.all([

@@ -3879,7 +3879,8 @@
           "checkoutError": "Failed to create checkout session",
           "checkoutFailed": "Failed to start checkout. Please try again.",
           "title": "Upgrade Your Plan",
-          "subtitle": "Choose the plan that best fits your organization's needs"
+          "subtitle": "Choose the plan that best fits your organization's needs",
+          "submitError": "Failed to submit upgrade request. Please try again."
         },
         "changePlan": {
           "upgradeTitle": "Upgrade to {plan}",
@@ -4533,6 +4534,10 @@
             "description": "Are you sure you want to delete \"{name}\"? This action cannot be undone.",
             "cannotDelete": "Cannot delete \"{name}\" because {count} {count, plural, one {course is} other {courses are}} using it. Please reassign or delete those courses first."
           }
+        },
+        "toasts": {
+          "deleteSuccess": "Category \"{name}\" deleted successfully",
+          "deleteError": "Failed to delete category"
         }
       },
       "courses": {

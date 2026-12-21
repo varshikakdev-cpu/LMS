@@ -62,25 +62,8 @@ export default async function DashboardLayout({
             : Promise.resolve(null),
         getMessages(),
     ])
-    const dashboardNamespaces = [
-        'dashboard',
-        'landingPageBuilder',
-        'puck',
-        'aiSettings',
-        'platformFees',
-        'courseArchitect',
-        'pageArchitect',
-        'webhooks',
-        'themeKit',
-    ] as const
-    const dashboardMessages = Object.fromEntries(
-        dashboardNamespaces
-            .filter((ns) => ns in (allMessages as Record<string, unknown>))
-            .map((ns) => [ns, (allMessages as Record<string, unknown>)[ns]])
-    )
-
     return (
-        <NextIntlClientProvider messages={dashboardMessages}>
+        <NextIntlClientProvider messages={allMessages}>
         {/* One unread-count poll for the sidebar Community badge and the
             header bell (#870). */}
         <NotificationCountsProvider userId={user?.id ?? null}>
