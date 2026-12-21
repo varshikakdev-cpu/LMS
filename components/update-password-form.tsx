@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useAnalytics } from '@/lib/analytics/client'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/events'
@@ -18,9 +18,10 @@ import { passwordResetErrorKey } from '@/lib/auth/password-reset-errors'
 
 interface UpdatePasswordFormProps extends React.ComponentPropsWithoutRef<'div'> {
   hasSession: boolean
+  code?: string
 }
 
-export function UpdatePasswordForm({ hasSession, className, ...props }: UpdatePasswordFormProps) {
+export function UpdatePasswordForm({ hasSession, code, className, ...props }: UpdatePasswordFormProps) {
   const t = useTranslations('auth.updatePassword')
   const locale = useLocale()
   const analytics = useAnalytics()
@@ -28,10 +29,37 @@ export function UpdatePasswordForm({ hasSession, className, ...props }: UpdatePa
   const [confirmation, setConfirmation] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [sessionReady, setSessionReady] = useState(hasSession)
+  const [exchanging, setExchanging] = useState(Boolean(code && !hasSession))
   const [sessionExpired, setSessionExpired] = useState(false)
-  const invalidLink = !hasSession || sessionExpired
+  const invalidLink = !exchanging && (!sessionReady || sessionExpired)
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
+
+  useEffect(() => {
+    if (!code || hasSession) return
+    let active = true
+    const supabase = createClient()
+    supabase.auth
+      .exchangeCodeForSession(code)
+      .then(({ error: exchangeError }) => {
+        if (!active) return
+        if (exchangeError) {
+          setSessionExpired(true)
+        } else {
+          setSessionReady(true)
+        }
+      })
+      .catch(() => {
+        if (active) setSessionExpired(true)
+      })
+      .finally(() => {
+        if (active) setExchanging(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [code, hasSession])
 
   async function handleUpdatePassword(event: React.FormEvent) {
     event.preventDefault()
@@ -64,7 +92,9 @@ export function UpdatePasswordForm({ hasSession, className, ...props }: UpdatePa
           <CardDescription>{t(invalidLink ? 'invalidLink.description' : 'description')}</CardDescription>
         </CardHeader>
         <CardContent>
-          {invalidLink ? (
+          {exchanging ? (
+            <p className="text-sm text-muted-foreground">{t('submitting')}</p>
+          ) : invalidLink ? (
             <Link href={localizePath('/auth/forgot-password', locale)} className={cn(buttonVariants(), 'w-full')}>
               {t('invalidLink.requestNew')}
             </Link>

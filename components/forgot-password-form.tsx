@@ -79,7 +79,7 @@ export function ForgotPasswordForm({ className, ...props }: React.ComponentProps
                 <Field data-disabled={isLoading}>
                   <FieldLabel htmlFor="email">{t('email')}</FieldLabel>
                   <Input id="email" name="email" data-testid="forgot-password-email" type="email"
-                    autoComplete="email" placeholder="nombre@ejemplo.com" required
+                    autoComplete="email" placeholder="name@example.com" required
                     disabled={isLoading} value={email} onChange={(event) => setEmail(event.target.value)} />
                 </Field>
                 {error ? <FieldError>{error}</FieldError> : null}
