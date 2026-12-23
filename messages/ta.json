@@ -6746,7 +6746,7 @@
     },
     "courseCard": {
       "free": "இலவசம்",
-      "lessons": "{count} பாடங்கள்",
+      "lessons": "{count, plural, one {# பாடம்} other {# பாடங்கள்}}",
       "viewCourse": "பாடத்தைப் பார்",
       "noCategory": "பொது",
       "startFree": "இலவசப் பாடம்"
@@ -6808,7 +6808,7 @@
       "courses": "Courses"
     },
     "hero": {
-      "lessons": "{count} lessons",
+      "lessons": "{count, plural, one {# lesson} other {# lessons}}",
       "duration": "{h}h {m}m",
       "published": "Published {date}",
       "language": "English",
@@ -6821,7 +6821,7 @@
       "about": "About This Course",
       "content": {
         "title": "Course Content",
-        "lectures": "{count} lectures",
+        "lectures": "{count, plural, one {# lecture} other {# lectures}}",
         "totalLength": "{h}h {m}m total length",
         "allLessons": "All Lessons",
         "noLessons": "No lessons available yet.",
@@ -6866,7 +6866,7 @@
       "subscription": "Get access via Subscription",
       "includes": {
         "title": "This course includes:",
-        "lessons": "{count} lessons",
+        "lessons": "{count, plural, one {# lesson} other {# lessons}}",
         "duration": "{h}h {m}m of content",
         "lifetime": "Full lifetime access",
         "mobile": "Access on mobile and desktop",

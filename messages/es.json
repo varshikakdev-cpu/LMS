@@ -6746,7 +6746,7 @@
     },
     "courseCard": {
       "free": "Gratis",
-      "lessons": "{count} lecciones",
+      "lessons": "{count, plural, one {# lección} other {# lecciones}}",
       "viewCourse": "Ver Curso",
       "noCategory": "General",
       "startFree": "Lección gratis"
@@ -6808,7 +6808,7 @@
       "courses": "Cursos"
     },
     "hero": {
-      "lessons": "{count} lecciones",
+      "lessons": "{count, plural, one {# lección} other {# lecciones}}",
       "duration": "{h}h {m}m",
       "published": "Publicado el {date}",
       "language": "Español",
@@ -6821,7 +6821,7 @@
       "about": "Sobre este curso",
       "content": {
         "title": "Contenido del Curso",
-        "lectures": "{count} clases",
+        "lectures": "{count, plural, one {# clase} other {# clases}}",
         "totalLength": "{h}h {m}m de duración total",
         "allLessons": "Todas las Lecciones",
         "noLessons": "No hay lecciones disponibles todavía.",
@@ -6866,7 +6866,7 @@
       "subscription": "Obtén acceso mediante Suscripción",
       "includes": {
         "title": "Este curso incluye:",
-        "lessons": "{count} lecciones",
+        "lessons": "{count, plural, one {# lección} other {# lecciones}}",
         "duration": "{h}h {m}m de contenido",
         "lifetime": "Acceso de por vida",
         "mobile": "Acceso en móvil y escritorio",

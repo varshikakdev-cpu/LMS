@@ -45,16 +45,30 @@ function formatFileSize(bytes: number) {
 export function LessonResources({ resources }: LessonResourcesProps) {
   const t = useTranslations('components.lessons')
   const [downloadingId, setDownloadingId] = useState<number | null>(null)
+  const [downloadError, setDownloadError] = useState<string | null>(null)
 
   if (!resources.length) return null
 
   async function handleDownload(resourceId: number) {
     setDownloadingId(resourceId)
-    const result = await getResourceDownloadUrl(resourceId)
-    if (result.success && result.data) {
-      window.open(result.data.url, '_blank')
+    setDownloadError(null)
+    try {
+      const result = await getResourceDownloadUrl(resourceId)
+      if (result.success && result.data) {
+        const link = document.createElement('a')
+        link.href = result.data.url
+        link.rel = 'noopener noreferrer'
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+      } else {
+        setDownloadError(result.success ? 'Failed to download file' : result.error)
+      }
+    } catch {
+      setDownloadError('Failed to download file')
+    } finally {
+      setDownloadingId(null)
     }
-    setDownloadingId(null)
   }
 
   return (
@@ -63,6 +77,10 @@ export function LessonResources({ resources }: LessonResourcesProps) {
         <IconPaperclip className="h-4 w-4 text-muted-foreground" />
         <h3 className="text-sm font-semibold">{t('resources')}</h3>
       </div>
+
+      {downloadError && (
+        <p className="mb-3 text-xs text-destructive">{downloadError}</p>
+      )}
 
       <div className="space-y-1.5">
         {resources.map((resource) => (

@@ -92,6 +92,8 @@ export function MarketplaceFilterBar({
         <form onSubmit={handleSearchSubmit} className="relative flex-1 w-full max-w-xl">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
+            id="marketplace-search-input"
+            name="q"
             type="text"
             placeholder="Search courses, skills, topics, or institutions..."
             value={searchTerm}

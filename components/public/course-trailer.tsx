@@ -8,6 +8,7 @@ import { CourseCover } from '@/components/public/course-cover'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { resolveVideoEmbed, VIDEO_IFRAME_ALLOW } from '@/lib/video/embed'
 import { lessonThumbnail } from '@/lib/lessons/video-thumbnail'
+import { isDirectVideoUrl } from '@/lib/storage/lesson-video-upload'
 
 interface CourseTrailerProps {
   title: string
@@ -15,8 +16,6 @@ interface CourseTrailerProps {
   thumbnailUrl: string | null
   category?: string | null
 }
-
-const DIRECT_VIDEO = /\.(mp4|webm|ogg|mov)(\?|#|$)/i
 
 /**
  * Course cover that doubles as the trailer: a play button over the cover opens
@@ -28,7 +27,7 @@ export function CourseTrailer({ title, trailerUrl, thumbnailUrl, category }: Cou
   const [open, setOpen] = useState(false)
 
   const embed = resolveVideoEmbed(trailerUrl)
-  const isDirect = !embed && /^https?:\/\//i.test(trailerUrl) && DIRECT_VIDEO.test(trailerUrl)
+  const isDirect = !embed && isDirectVideoUrl(trailerUrl)
   const cover =
     thumbnailUrl ?? lessonThumbnail({ image: null, video_url: trailerUrl })
 

@@ -21,7 +21,9 @@ export function VideoBlockEditor({ block, onChange }: VideoBlockEditorProps) {
   const tl = useTranslations('dashboard.teacher.lessonEditor')
   const tenant = useTenant()
   const inputRef = useRef<HTMLInputElement>(null)
+  const abortRef = useRef<AbortController | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const embedUrl = getEmbedUrl(block.url)
   const isDirectVideo = !embedUrl && isDirectVideoUrl(block.url)
@@ -31,16 +33,24 @@ export function VideoBlockEditor({ block, onChange }: VideoBlockEditorProps) {
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file || !tenant?.id) return
+    const controller = new AbortController()
+    abortRef.current = controller
     setUploading(true)
+    setUploadProgress(0)
     setUploadError(null)
     try {
-      const res = await uploadCourseVideo(file, tenant.id)
+      const res = await uploadCourseVideo(file, tenant.id, {
+        signal: controller.signal,
+        onProgress: (pct) => setUploadProgress(pct),
+      })
       if (res.success) onChange({ url: res.url })
       else setUploadError(res.error)
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : tl('videoUploadError'))
     } finally {
+      abortRef.current = null
       setUploading(false)
+      setUploadProgress(null)
       if (inputRef.current) inputRef.current.value = ''
     }
   }
@@ -72,9 +82,21 @@ export function VideoBlockEditor({ block, onChange }: VideoBlockEditorProps) {
             ) : (
               <IconUpload className="mr-1.5 h-3.5 w-3.5" />
             )}
-            {uploading ? tl('videoUploading') : tl('videoUpload')}
+            {uploading
+              ? `${tl('videoUploading')}${uploadProgress !== null ? ` ${uploadProgress}%` : ''}`
+              : tl('videoUpload')}
           </Button>
-          {hasUrl && (
+          {uploading && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => abortRef.current?.abort()}
+            >
+              <IconX className="h-3.5 w-3.5" />
+            </Button>
+          )}
+          {hasUrl && !uploading && (
             <Button
               type="button"
               variant="ghost"

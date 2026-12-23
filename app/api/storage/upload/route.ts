@@ -148,7 +148,7 @@ export async function POST(request: NextRequest) {
           mime_type: file.type || (isVideo ? 'video/mp4' : 'image/png'),
           size_bytes: file.size,
           kind: isVideo ? 'video' : 'image',
-          source: 'upload',
+          source: bucket === 'course-images' ? 'course' : 'other',
           uploaded_by: user.id,
         })
       } catch (err) {

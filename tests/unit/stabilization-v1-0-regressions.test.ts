@@ -510,5 +510,29 @@ describe('V1.0.1–V1.0.3 Stabilization Regressions', () => {
       'utf8',
     )
     expect(lessonCtxSrc).toContain('stripStarterPlaceholders(formData.content).trim().length > 0')
+
+    const trailerSrc = readFileSync(path.resolve(process.cwd(), 'components/public/course-trailer.tsx'), 'utf8')
+    expect(trailerSrc).toContain('isDirectVideoUrl(trailerUrl)')
+
+    const uploadRouteSrc = readFileSync(path.resolve(process.cwd(), 'app/api/storage/upload/route.ts'), 'utf8')
+    expect(uploadRouteSrc).not.toContain("source: 'upload'")
+
+    const puckContactSrc = readFileSync(
+      path.resolve(process.cwd(), 'lib/puck/components/lms/contact-form.tsx'),
+      'utf8',
+    )
+    expect(puckContactSrc).toContain("fetch('/api/leads'")
+
+    const platformContactSrc = readFileSync(
+      path.resolve(process.cwd(), 'app/[locale]/(public)/contact/contact-form-client.tsx'),
+      'utf8',
+    )
+    expect(platformContactSrc).toContain("fetch('/api/contact'")
+
+    const browseSrc = readFileSync(
+      path.resolve(process.cwd(), 'app/[locale]/dashboard/student/browse/page.tsx'),
+      'utf8',
+    )
+    expect(browseSrc).not.toContain('RecommendedToolsShelf')
   })
 })

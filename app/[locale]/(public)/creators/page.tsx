@@ -319,8 +319,8 @@ export default async function CreatorsPage() {
                                     {t('pricing.free.f4')}
                                 </li>
                             </ul>
-                            <Link href="/auth/sign-up">
-                                <Button variant="outline" className="w-full border-zinc-700 text-foreground/85 hover:bg-zinc-800 rounded-xl">
+                            <Link href="/create-school">
+                                <Button variant="outline" className="w-full rounded-xl">
                                     {t('pricing.getStarted')}
                                 </Button>
                             </Link>
@@ -355,16 +355,16 @@ export default async function CreatorsPage() {
                                     {t('pricing.creator.f5')}
                                 </li>
                             </ul>
-                            <Link href="/auth/sign-up">
-                                <Button variant="outline" className="w-full border-zinc-700 text-foreground/85 hover:bg-zinc-800 rounded-xl">
+                            <Link href="/create-school?plan=starter">
+                                <Button variant="outline" className="w-full rounded-xl">
                                     {t('pricing.getStarted')}
                                 </Button>
                             </Link>
                         </div>
 
                         {/* Pro - Highlighted */}
-                        <div className="bg-zinc-900/50 border-2 border-blue-600/50 p-8 rounded-3xl flex flex-col relative">
-                            <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-blue-600 text-foreground border-0 rounded-full px-4 py-1 text-xs">
+                        <div className="bg-card border-2 border-primary p-8 rounded-3xl flex flex-col relative shadow-lg">
+                            <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground border-0 rounded-full px-4 py-1 text-xs">
                                 {t('pricing.popular')}
                             </Badge>
                             <h3 className="text-lg font-bold text-foreground mb-2">{t('pricing.pro.name')}</h3>
@@ -398,8 +398,8 @@ export default async function CreatorsPage() {
                                     {t('pricing.pro.f6')}
                                 </li>
                             </ul>
-                            <Link href="/auth/sign-up">
-                                <Button className="w-full bg-blue-600 hover:bg-blue-500 text-foreground font-bold rounded-xl shadow-[0_0_25px_rgba(37,99,235,0.25)]">
+                            <Link href="/create-school?plan=pro">
+                                <Button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl shadow-md">
                                     {t('pricing.getStarted')}
                                 </Button>
                             </Link>
@@ -438,8 +438,8 @@ export default async function CreatorsPage() {
                                     {t('pricing.business.f6')}
                                 </li>
                             </ul>
-                            <Link href="/auth/sign-up">
-                                <Button variant="outline" className="w-full border-zinc-700 text-foreground/85 hover:bg-zinc-800 rounded-xl">
+                            <Link href="/contact?plan=enterprise">
+                                <Button variant="outline" className="w-full rounded-xl">
                                     {t('pricing.contactSales')}
                                 </Button>
                             </Link>
@@ -456,13 +456,13 @@ export default async function CreatorsPage() {
                         <div className="absolute bottom-0 left-0 w-64 h-64 bg-black/10 rounded-full blur-2xl translate-y-1/2 -translate-x-1/2" />
 
                         <div className="max-w-3xl mx-auto space-y-8 relative z-10">
-                            <h2 className="text-4xl md:text-6xl font-bold text-foreground tracking-tight">
+                            <h2 className="text-4xl md:text-6xl font-bold text-white tracking-tight">
                                 {t('cta.title')}
                             </h2>
                             <p className="text-blue-100 text-xl max-w-2xl mx-auto font-medium">
                                 {t('cta.subtitle')}
                             </p>
-                            <Link href="/auth/sign-up">
+                            <Link href="/create-school">
                                 <Button size="lg" className="h-14 px-10 bg-white text-blue-600 hover:bg-blue-50 font-bold rounded-xl text-lg transition-all active:scale-95 shadow-xl shadow-black/10">
                                     {t('cta.button')}
                                     <ArrowRight className="ml-2 w-5 h-5" />

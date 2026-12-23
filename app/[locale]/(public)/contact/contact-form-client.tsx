@@ -14,13 +14,37 @@ export function ContactFormClient({ initialTopic = '' }: { initialTopic?: string
   const [email, setEmail] = useState('')
   const [subject, setSubject] = useState(initialTopic)
   const [message, setMessage] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!name.trim() || !email.trim() || !message.trim()) return
-    setSubmitted(true)
-    toast.success('Thanks! Your message has been received.')
+    if (!name.trim() || !email.trim() || !message.trim() || submitting) return
+    setSubmitting(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, subject, message }),
+      })
+      const data = (await res.json().catch(() => ({}))) as { error?: string }
+      if (!res.ok) {
+        const msg = data.error || 'Failed to send message. Please try again.'
+        setError(msg)
+        toast.error(msg)
+        return
+      }
+      setSubmitted(true)
+      toast.success('Thanks! Your message has been received.')
+    } catch {
+      const msg = 'Network error sending your message. Please try again.'
+      setError(msg)
+      toast.error(msg)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   if (submitted) {
@@ -56,7 +80,12 @@ export function ContactFormClient({ initialTopic = '' }: { initialTopic?: string
         <CardDescription>We typically respond within one business day.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {error}
+              </p>
+            )}
           <div className="space-y-1.5">
             <Label htmlFor="contact-name">Your name</Label>
             <Input
@@ -98,9 +127,9 @@ export function ContactFormClient({ initialTopic = '' }: { initialTopic?: string
               required
             />
           </div>
-          <Button type="submit" className="w-full gap-2">
+          <Button type="submit" className="w-full gap-2" disabled={submitting}>
             <IconSend className="h-4 w-4" />
-            Send Message
+            {submitting ? 'Sending...' : 'Send Message'}
           </Button>
         </form>
       </CardContent>

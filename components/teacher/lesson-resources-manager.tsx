@@ -148,23 +148,31 @@ export function LessonResourcesManager({
       if (!files || files.length === 0) return
       setUploading(true)
       setError(null)
+      const errors: string[] = []
 
-      for (const file of Array.from(files)) {
-        const formData = new FormData()
-        formData.append('file', file)
+      try {
+        for (const file of Array.from(files)) {
+          const formData = new FormData()
+          formData.append('file', file)
 
-        const result = await uploadLessonResource(lessonId, formData)
-
-        if (result.success && result.data) {
-          setResources((prev) => [...prev, result.data!])
-        } else if (!result.success) {
-          setError(result.error)
-          break
+          try {
+            const result = await uploadLessonResource(lessonId, formData)
+            if (result.success && result.data) {
+              setResources((prev) => [...prev, result.data!])
+            } else if (!result.success) {
+              errors.push(`${file.name}: ${result.error}`)
+            }
+          } catch (err) {
+            errors.push(`${file.name}: ${err instanceof Error ? err.message : 'Upload failed'}`)
+          }
         }
+        if (errors.length > 0) {
+          setError(errors.join(' · '))
+        }
+      } finally {
+        setUploading(false)
+        if (fileInputRef.current) fileInputRef.current.value = ''
       }
-
-      setUploading(false)
-      if (fileInputRef.current) fileInputRef.current.value = ''
     },
     [lessonId]
   )

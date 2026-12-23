@@ -106,7 +106,7 @@ export default async function ProductDetailPage({
   }
 
   return (
-    <div className="container mx-auto py-12">
+    <div className="container mx-auto px-4 pt-24 pb-12">
       <div className="max-w-2xl mx-auto">
         <Card>
           <CardHeader>

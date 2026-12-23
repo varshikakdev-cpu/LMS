@@ -106,6 +106,21 @@ export async function generateAiImageAction(rawPrompt: string): Promise<Generate
           const filePath = `${tenantId}/ai-${Date.now()}.${ext}`
           const { saveLocalFile } = await import('@/lib/storage/local-storage')
           const localUrl = await saveLocalFile('course-images', filePath, Buffer.from(bytes))
+          try {
+            await admin.from('tenant_assets').insert({
+              tenant_id: tenantId,
+              bucket: 'course-images',
+              path: filePath,
+              name: parsed.data.slice(0, 80),
+              mime_type: mediaType,
+              size_bytes: bytes.byteLength,
+              kind: 'image',
+              source: 'ai_generated',
+              uploaded_by: userId,
+            })
+          } catch {
+            /* best effort so asset generation still succeeds */
+          }
           return Response.json({ ok: true, url: localUrl })
         } catch (err) {
           await giveSlotBack()
