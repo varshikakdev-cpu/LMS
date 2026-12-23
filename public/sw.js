@@ -76,6 +76,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return
+  if (isLocalDevHost(url.hostname)) return
   if (isPrivateOrDynamicPath(url.pathname)) return
 
   // Navigation requests: network-first, fallback to locale-matched offline page
@@ -89,7 +90,7 @@ self.addEventListener('fetch', (event) => {
             : 'en'
         const cache = await caches.open(CACHE_VERSION)
         const cached = await cache.match(`/${locale}/offline`)
-        return cached || cache.match('/en/offline') || Response.error()
+        return cached || (await cache.match('/en/offline')) || Response.error()
       })
     )
     return
@@ -98,7 +99,6 @@ self.addEventListener('fetch', (event) => {
   // Only cache immutable Next.js static bundles and public icons in non-dev environments.
   // Next dev reuses unhashed /_next/static/chunks/* URLs across edits, so caching them
   // causes stale client bundles and React hydration mismatches.
-  if (isLocalDevHost(url.hostname)) return
 
   const isStaticAsset =
     url.pathname.startsWith('/_next/static/') ||

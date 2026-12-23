@@ -65,5 +65,6 @@ describe('M7 Full Tamil Localization & PWA Security', () => {
     expect(sw).toContain("caches.delete")
     expect(sw).toContain('/ta/offline')
     expect(sw).toContain('/en/offline')
+    expect(sw).toContain("(await cache.match('/en/offline')) || Response.error()")
   })
 })
