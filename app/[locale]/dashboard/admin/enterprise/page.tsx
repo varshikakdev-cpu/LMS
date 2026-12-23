@@ -12,7 +12,6 @@ import type { InstitutionDepartment } from '@/lib/institution/types'
 import { AdminBreadcrumb } from '@/components/admin/admin-breadcrumb'
 import { PageHeader, PageShell } from '@/components/dashboard/page-shell'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { buttonVariants } from '@/components/ui/button'
 import { SeatUtilizationWidget } from '@/components/institution/seat-utilization-widget'
 import { DepartmentsManager } from '@/components/institution/departments-manager'
 import { InstitutionAuditLogViewer } from '@/components/institution/institution-audit-log-viewer'
@@ -96,11 +95,7 @@ export default async function AdminEnterprisePage() {
                 <CardContent>
                   <Link
                     href={item.href}
-                    className={buttonVariants({
-                      size: 'sm',
-                      variant: 'outline',
-                      className: 'w-full justify-between',
-                    })}
+                    className="inline-flex h-7 w-full items-center justify-between rounded-button border border-border bg-input/20 px-2.5 text-xs font-medium transition-all hover:bg-input/50 hover:text-foreground"
                   >
                     Open <ArrowRight className="h-3.5 w-3.5" />
                   </Link>

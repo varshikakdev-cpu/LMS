@@ -607,5 +607,11 @@ describe('V1.0.1–V1.0.3 Stabilization Regressions', () => {
       'utf8',
     )
     expect(crmClientSrc).toContain('/dashboard/admin/settings/webhooks')
+
+    const enterprisePageSrc = readFileSync(
+      path.resolve(process.cwd(), 'app/[locale]/dashboard/admin/enterprise/page.tsx'),
+      'utf8',
+    )
+    expect(enterprisePageSrc).not.toContain('buttonVariants(')
   })
 })
