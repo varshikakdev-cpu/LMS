@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
 import { CheckoutForm } from "@/components/public/checkout-form";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -279,6 +280,9 @@ export default async function CheckoutPage(props: { params: Promise<{ locale: st
           ] as ('usdc' | 'sol')[])
         : undefined;
 
+    const cookieStore = await cookies();
+    const initialReferralCode = cookieStore.get('hottn_ref')?.value?.trim() || undefined;
+
     return (
         <div className="min-h-screen bg-background">
             <div className="mx-auto max-w-xl px-4 py-12 sm:py-20">
@@ -304,6 +308,7 @@ export default async function CheckoutPage(props: { params: Promise<{ locale: st
                     paymentProvider={paymentProvider}
                     solanaCurrencies={solanaCurrencies}
                     feeIncluded={feeIncluded}
+                    initialReferralCode={initialReferralCode}
                 />
             </div>
         </div>

@@ -113,6 +113,8 @@ export function MarketplaceFilterBar({
         <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
           {/* Sort Dropdown */}
           <select
+            id="marketplace-sort-select"
+            name="sort"
             value={selectedSort}
             onChange={(e) => {
               const sort = e.target.value as MarketplaceSortOption

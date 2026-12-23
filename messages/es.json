@@ -9695,7 +9695,7 @@
       },
       "build": {
         "title": "Agrega tus cursos",
-        "body": "Escribe lecciones, añade ejercicios, fija un precio."
+        "body": "Crea lecciones interactivas, sube videos de hasta 500MB y documentos de 50MB, ejercicios y precio."
       },
       "share": {
         "title": "Comparte tu enlace",
@@ -9712,14 +9712,14 @@
           "price": "$0",
           "f1": "5 cursos",
           "f2": "50 estudiantes",
-          "f3": "Pagos manuales"
+          "f3": "Pagos manuales (10% comisión)"
         },
         "starter": {
           "name": "Starter",
           "price": "$9",
           "f1": "15 cursos",
           "f2": "200 estudiantes",
-          "f3": "Pagos con tarjeta"
+          "f3": "Pagos con tarjeta (5% comisión)"
         },
         "pro": {
           "name": "Pro",

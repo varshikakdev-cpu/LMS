@@ -276,18 +276,18 @@ export function PlatformPricingDisplay({ plans }: { plans: PlanData[] }) {
                     <div className="h-px bg-border mb-5" />
 
                     {/* Limits */}
-                    <div className="grid grid-cols-3 gap-1.5 mb-5">
-                      <div className="min-w-0 text-center px-1.5 py-2 rounded-xl bg-muted/50 border border-border">
-                        <div className="text-xs font-extrabold text-foreground truncate" title={formatLimit(plan.limits.max_courses)}>{formatLimit(plan.limits.max_courses)}</div>
-                        <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mt-0.5 truncate">{t('card.courses')}</div>
+                    <div className="grid grid-cols-3 gap-1 mb-5">
+                      <div className="min-w-0 text-center px-1 py-2 rounded-xl bg-muted/50 border border-border">
+                        <div className="text-[11px] font-extrabold text-foreground leading-tight" title={formatLimit(plan.limits.max_courses)}>{formatLimit(plan.limits.max_courses)}</div>
+                        <div className="text-[9px] text-muted-foreground font-medium uppercase tracking-wider mt-0.5">{t('card.courses')}</div>
                       </div>
-                      <div className="min-w-0 text-center px-1.5 py-2 rounded-xl bg-muted/50 border border-border">
-                        <div className="text-xs font-extrabold text-foreground truncate" title={formatLimit(plan.limits.max_students)}>{formatLimit(plan.limits.max_students)}</div>
-                        <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mt-0.5 truncate">{t('card.students')}</div>
+                      <div className="min-w-0 text-center px-1 py-2 rounded-xl bg-muted/50 border border-border">
+                        <div className="text-[11px] font-extrabold text-foreground leading-tight" title={formatLimit(plan.limits.max_students)}>{formatLimit(plan.limits.max_students)}</div>
+                        <div className="text-[9px] text-muted-foreground font-medium uppercase tracking-wider mt-0.5">{t('card.students')}</div>
                       </div>
-                      <div className="min-w-0 text-center px-1.5 py-2 rounded-xl bg-muted/50 border border-border">
-                        <div className="text-xs font-extrabold text-foreground truncate">{plan.transaction_fee_percent}%</div>
-                        <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mt-0.5 truncate">{t('card.txFee')}</div>
+                      <div className="min-w-0 text-center px-1 py-2 rounded-xl bg-muted/50 border border-border">
+                        <div className="text-[11px] font-extrabold text-foreground leading-tight">{plan.transaction_fee_percent}%</div>
+                        <div className="text-[9px] text-muted-foreground font-medium uppercase tracking-wider mt-0.5">{t('card.txFee')}</div>
                       </div>
                     </div>
 

@@ -18,9 +18,10 @@ function positiveInt(raw: string): number | null {
   return Number.isSafeInteger(n) && n > 0 ? n : null
 }
 
-function contentDispositionHeader(fileName: string): string {
+function contentDispositionHeader(fileName: string, inline = false): string {
   const safeAscii = fileName.replace(/["\\\r\n]/g, '_').replace(/[^\x20-\x7E]/g, '_') || 'download'
-  return `attachment; filename="${safeAscii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`
+  const mode = inline ? 'inline' : 'attachment'
+  return `${mode}; filename="${safeAscii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`
 }
 
 export async function GET(
@@ -34,7 +35,9 @@ export async function GET(
     return new Response('Invalid resource', { status: 400, headers: NO_STORE })
   }
 
-  const token = new URL(request.url).searchParams.get('token')?.trim()
+  const reqUrl = new URL(request.url)
+  const token = reqUrl.searchParams.get('token')?.trim()
+  const wantsInline = reqUrl.searchParams.get('disposition') === 'inline'
   if (!token) {
     return new Response('Unauthorized', { status: 401, headers: NO_STORE })
   }
@@ -74,12 +77,15 @@ export async function GET(
   const nodeStream = fs.createReadStream(targetPath)
   const webStream = Readable.toWeb(nodeStream) as ReadableStream
 
+  const mime = resource.mime_type || 'application/octet-stream'
+  const allowInline = wantsInline && (mime === 'application/pdf' || mime.startsWith('image/'))
+
   return new Response(webStream, {
     status: 200,
     headers: {
-      'Content-Type': resource.mime_type || 'application/octet-stream',
+      'Content-Type': mime,
       'Content-Length': String(stat.size),
-      'Content-Disposition': contentDispositionHeader(resource.file_name || 'resource'),
+      'Content-Disposition': contentDispositionHeader(resource.file_name || 'resource', allowInline),
       'X-Content-Type-Options': 'nosniff',
       ...NO_STORE,
     },

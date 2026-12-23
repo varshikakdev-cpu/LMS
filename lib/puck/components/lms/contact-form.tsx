@@ -4,6 +4,7 @@ import { useId, useState } from 'react'
 import type { ComponentConfig } from '@measured/puck'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { trackMarketingEvent } from '@/lib/marketing/pixel-events'
 import { type SectionSpacingProps, sectionSpacingFields, sectionSpacingDefaults, sectionOuterProps, sectionInnerProps } from '../../utils/section-spacing'
 
 export type ContactFormProps = {
@@ -79,6 +80,7 @@ export const ContactForm: ComponentConfig<ContactFormProps> = {
           return
         }
         setStatus('sent')
+        trackMarketingEvent('Lead', { content_name: title || 'Puck Contact Form' })
         setFullName('')
         setContactEmail('')
         setPhone('')

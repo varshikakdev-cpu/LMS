@@ -42,8 +42,10 @@ export function SecureVideoPlayer({
 
   const containerRef = useRef<HTMLDivElement>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
+  const nativeVideoRef = useRef<HTMLVideoElement>(null)
   const lastProgressRef = useRef<number>(0)
   const hasTriggeredCompleteRef = useRef<boolean>(false)
+  const nativePosSavedRef = useRef<number>(0)
 
   // Fetch signed playback authorization token from server
   useEffect(() => {
@@ -228,6 +230,7 @@ export function SecureVideoPlayer({
           />
         ) : isDirectVideo && playbackData.playbackUrl ? (
           <video
+            ref={nativeVideoRef}
             src={playbackData.playbackUrl}
             controls
             playsInline
@@ -235,6 +238,31 @@ export function SecureVideoPlayer({
             controlsList="nodownload"
             data-testid="lesson-native-video-player"
             className="h-full w-full bg-black object-contain"
+            onLoadedMetadata={() => {
+              const videoEl = nativeVideoRef.current
+              if (!videoEl || typeof window === 'undefined') return
+              const saved = parseFloat(localStorage.getItem(`video_time_${lessonId}`) || '0')
+              if (saved > 5 && Number.isFinite(videoEl.duration) && saved < videoEl.duration - 5) {
+                videoEl.currentTime = saved
+              }
+            }}
+            onTimeUpdate={() => {
+              const videoEl = nativeVideoRef.current
+              if (!videoEl || !videoEl.duration || !Number.isFinite(videoEl.duration)) return
+              const now = Date.now()
+              if (now - nativePosSavedRef.current > 4000 && typeof window !== 'undefined') {
+                nativePosSavedRef.current = now
+                localStorage.setItem(`video_time_${lessonId}`, Math.floor(videoEl.currentTime).toString())
+              }
+              const pct = Math.min(100, Math.round((videoEl.currentTime / videoEl.duration) * 100))
+              if (pct >= 85) void handleProgress(pct)
+            }}
+            onEnded={() => {
+              if (typeof window !== 'undefined') {
+                localStorage.removeItem(`video_time_${lessonId}`)
+              }
+              void handleProgress(100)
+            }}
           />
         ) : (
           <div className="flex flex-col items-center justify-center h-full p-4 text-center">

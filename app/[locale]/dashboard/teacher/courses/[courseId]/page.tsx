@@ -241,6 +241,7 @@ export default async function CourseManagementPage({ params, searchParams }: Pag
     .map((l) => ({
       id: l.id, course_id: l.course_id, module_id: l.module_id,
       title: l.title ?? '', sequence: l.sequence, status: l.status, is_preview: Boolean(l.is_preview),
+      video_url: l.video_url, content: l.content,
     }))
   const modulesWithLessons = courseModules.map((m) => ({
     ...m,
@@ -249,6 +250,7 @@ export default async function CourseManagementPage({ params, searchParams }: Pag
       .map((l) => ({
         id: l.id, course_id: l.course_id, module_id: l.module_id,
         title: l.title ?? '', sequence: l.sequence, status: l.status, is_preview: Boolean(l.is_preview),
+        video_url: l.video_url, content: l.content,
       })),
   }))
   // Fetch profiles, checkpoint-linked exercises, and live entitlements concurrently

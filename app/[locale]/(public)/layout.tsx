@@ -1,5 +1,7 @@
 import Script from "next/script";
+import { Suspense } from "react";
 import { unstable_cache } from "next/cache";
+import { ReferralTracker } from "@/components/public/referral-tracker";
 import { Navbar } from "@/components/public/navbar";
 import { Footer } from "@/components/public/footer";
 import { PoweredByBanner } from "@/components/public/powered-by-banner";
@@ -72,6 +74,9 @@ export default async function PublicLayout({
 
     const trackingScripts = (
         <>
+            <Suspense fallback={null}>
+                <ReferralTracker />
+            </Suspense>
             {marketing.gaMeasurementId && (
                 <>
                     <Script

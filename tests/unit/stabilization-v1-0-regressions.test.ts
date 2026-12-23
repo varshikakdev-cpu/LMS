@@ -535,4 +535,77 @@ describe('V1.0.1–V1.0.3 Stabilization Regressions', () => {
     )
     expect(browseSrc).not.toContain('RecommendedToolsShelf')
   })
+
+  it('wires VPS asset uploads, bulk import, preview toggle, video resume, resource preview, referral promo & pixel conversion tracking', () => {
+    const assetUploaderSrc = readFileSync(
+      path.resolve(process.cwd(), 'components/assets/asset-uploader.tsx'),
+      'utf8',
+    )
+    expect(assetUploaderSrc).toContain('/api/storage/upload')
+    expect(assetUploaderSrc).not.toContain('storage.from(')
+
+    const curriculumBuilderSrc = readFileSync(
+      path.resolve(process.cwd(), 'components/teacher/curriculum-builder/curriculum-builder.tsx'),
+      'utf8',
+    )
+    expect(curriculumBuilderSrc).toContain('LessonPreviewToggle')
+    expect(curriculumBuilderSrc).toContain('BulkImportModal')
+
+    const newLessonPageSrc = readFileSync(
+      path.resolve(process.cwd(), 'app/[locale]/dashboard/teacher/courses/[courseId]/lessons/new/page.tsx'),
+      'utf8',
+    )
+    expect(newLessonPageSrc).toContain('initialModuleId')
+
+    const playerSrc = readFileSync(
+      path.resolve(process.cwd(), 'components/lesson/secure-video-player.tsx'),
+      'utf8',
+    )
+    expect(playerSrc).toContain('onTimeUpdate')
+    expect(playerSrc).toContain('video_time_')
+
+    const resourcesSrc = readFileSync(
+      path.resolve(process.cwd(), 'components/student/lesson-resources.tsx'),
+      'utf8',
+    )
+    expect(resourcesSrc).toContain('preview-resource-')
+
+    const checkoutFormSrc = readFileSync(
+      path.resolve(process.cwd(), 'components/public/checkout-form.tsx'),
+      'utf8',
+    )
+    expect(checkoutFormSrc).toContain('redeemReferralCode')
+    expect(checkoutFormSrc).toContain('InitiateCheckout')
+
+    const checkoutSuccessSrc = readFileSync(
+      path.resolve(process.cwd(), 'app/[locale]/(public)/checkout/success/page.tsx'),
+      'utf8',
+    )
+    expect(checkoutSuccessSrc).toContain('CheckoutConversionTracker')
+
+    const leadFormSrc = readFileSync(
+      path.resolve(process.cwd(), 'components/public/lead-enquiry-form.tsx'),
+      'utf8',
+    )
+    expect(leadFormSrc).toContain('trackMarketingEvent')
+
+    const filterBarSrc = readFileSync(
+      path.resolve(process.cwd(), 'components/marketplace/marketplace-filter-bar.tsx'),
+      'utf8',
+    )
+    expect(filterBarSrc).toContain('id="marketplace-sort-select"')
+    expect(filterBarSrc).toContain('name="sort"')
+
+    const courseDetailsSrc = readFileSync(
+      path.resolve(process.cwd(), 'app/[locale]/(public)/courses/[id]/page.tsx'),
+      'utf8',
+    )
+    expect(courseDetailsSrc).toContain("from('course_modules')")
+
+    const crmClientSrc = readFileSync(
+      path.resolve(process.cwd(), 'app/[locale]/dashboard/admin/crm/crm-client.tsx'),
+      'utf8',
+    )
+    expect(crmClientSrc).toContain('/dashboard/admin/settings/webhooks')
+  })
 })

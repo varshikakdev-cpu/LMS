@@ -18,6 +18,7 @@ export interface LessonEditorProps {
   courseId: number
   courseTitle: string
   initialSequence: number
+  initialModuleId?: string | null
   initialData?: {
     id: number
     title: string
@@ -113,6 +114,7 @@ export function LessonEditorProvider({
   courseId,
   courseTitle,
   initialSequence,
+  initialModuleId = null,
   initialData,
   children,
 }: LessonEditorProps & { children: React.ReactNode }) {
@@ -202,6 +204,7 @@ export function LessonEditorProvider({
         ai_task_instructions: formData.ai_task_instructions,
         ai_task_requirements: formData.ai_task_requirements,
         is_preview: formData.is_preview,
+        ...(initialData ? {} : { module_id: initialModuleId }),
       }
 
       const result = initialData

@@ -18,11 +18,11 @@ import { isTourCompleted, areToursEnabled } from '@/lib/ui-state-keys'
 
 interface PageProps {
   params: Promise<{ courseId: string }>
-  searchParams: Promise<{ from?: string }>
+  searchParams: Promise<{ from?: string; module_id?: string }>
 }
 
 export default async function NewLessonPage({ params, searchParams }: PageProps) {
-  const [{ courseId }, { from }] = await Promise.all([params, searchParams])
+  const [{ courseId }, { from, module_id: rawModuleId }] = await Promise.all([params, searchParams])
   // Arrived straight from creating the course (#675): show the one-line hint.
   const fromNewCourse = from === 'new-course'
   const supabase = await createClient()
@@ -60,6 +60,19 @@ export default async function NewLessonPage({ params, searchParams }: PageProps)
 
   const nextSequence = (lessons?.[0]?.sequence || 0) + 1
 
+  // Validate module_id if passed from CurriculumBuilder "+ Add lesson to module"
+  let initialModuleId: string | null = null
+  if (rawModuleId && /^[0-9a-f-]{36}$/i.test(rawModuleId)) {
+    const { data: modRow } = await supabase
+      .from('course_modules')
+      .select('id')
+      .eq('id', rawModuleId)
+      .eq('course_id', parseInt(courseId))
+      .eq('tenant_id', tenantId)
+      .maybeSingle()
+    if (modRow) initialModuleId = modRow.id
+  }
+
   return (
     <div className="flex flex-1 flex-col bg-background">
       <LessonEditorTour
@@ -72,6 +85,7 @@ export default async function NewLessonPage({ params, searchParams }: PageProps)
         courseId={parseInt(courseId)}
         courseTitle={course.title}
         initialSequence={nextSequence}
+        initialModuleId={initialModuleId}
       />
     </div>
   )

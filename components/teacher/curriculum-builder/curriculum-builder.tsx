@@ -18,6 +18,7 @@ import {
   IconEye,
   IconFolderPlus,
   IconArrowsTransferDown,
+  IconUpload,
 } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -50,6 +51,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ContentStatusBadge } from '@/components/teacher/content-status-badge'
+import { LessonPreviewToggle } from '@/components/teacher/lesson-preview-toggle'
+import { BulkImportModal } from './bulk-import-modal'
 import {
   createModule,
   updateModule,
@@ -96,10 +99,8 @@ const EMPTY_MODULE_FORM: ModuleFormData = {
 /* ------------------------------------------------------------------ */
 
 function getLessonTypeIcon(lesson: ModuleLessonSummary) {
-  // Heuristic based on what we know about the lesson
-  // The actual content type is determined by what fields are populated
-  if ('video_url' in lesson && (lesson as Record<string, unknown>).video_url) return <IconVideo className="h-3.5 w-3.5" />
-  if ('content' in lesson && (lesson as Record<string, unknown>).content) return <IconBook className="h-3.5 w-3.5" />
+  if (lesson.video_url) return <IconVideo className="h-3.5 w-3.5" />
+  if (lesson.content) return <IconBook className="h-3.5 w-3.5" />
   return <IconFileText className="h-3.5 w-3.5" />
 }
 
@@ -136,6 +137,7 @@ export function CurriculumBuilder({
   const [moveLessonDialogOpen, setMoveLessonDialogOpen] = useState(false)
   const [movingLesson, setMovingLesson] = useState<{ lesson: ModuleLessonSummary; fromModuleId: string | null } | null>(null)
   const [moveTargetModuleId, setMoveTargetModuleId] = useState<string>('__unassigned__')
+  const [bulkImportOpen, setBulkImportOpen] = useState(false)
 
   /* ---- Toggle module expansion ---- */
   const toggleModule = useCallback((moduleId: string) => {
@@ -397,6 +399,13 @@ export function CurriculumBuilder({
       return
     }
 
+    const prevModules = modules
+    const prevUnassigned = unassignedLessons
+    const targetSequence =
+      (targetId
+        ? modules.find((m) => m.id === targetId)?.lessons.length ?? 0
+        : unassignedLessons.length) + 1
+
     startTransition(async () => {
       try {
         // Remove from source
@@ -413,7 +422,7 @@ export function CurriculumBuilder({
         }
 
         // Add to target
-        const movedLesson = { ...lesson, module_id: targetId }
+        const movedLesson = { ...lesson, module_id: targetId, sequence: targetSequence }
         if (targetId) {
           setModules((prev) =>
             prev.map((m) =>
@@ -427,19 +436,50 @@ export function CurriculumBuilder({
         }
 
         const result = await reorderCurriculum(courseId, {
-          lessons: [{ id: lesson.id, moduleId: targetId, sequence: 999 }],
+          lessons: [{ id: lesson.id, moduleId: targetId, sequence: targetSequence }],
         })
         if (!result.success) throw new Error(result.error)
 
         setMoveLessonDialogOpen(false)
         toast.success(t('lessonMoved'))
       } catch (err) {
-        // Full rollback by restoring initial state — a rerender will fix it
-        setModules(initialModules)
-        setUnassignedLessons(initialUnassignedLessons)
+        setModules(prevModules)
+        setUnassignedLessons(prevUnassigned)
         toast.error(err instanceof Error ? err.message : t('actionFailed'))
       }
     })
+  }
+
+  const handleBulkImported = (created: ModuleLessonSummary[]) => {
+    if (created.length === 0) return
+    const byModule = new Map<string, ModuleLessonSummary[]>()
+    const loose: ModuleLessonSummary[] = []
+    for (const item of created) {
+      if (item.module_id) {
+        const list = byModule.get(item.module_id) ?? []
+        list.push(item)
+        byModule.set(item.module_id, list)
+      } else {
+        loose.push(item)
+      }
+    }
+    if (byModule.size > 0) {
+      setModules((prev) =>
+        prev.map((m) =>
+          byModule.has(m.id)
+            ? { ...m, lessons: [...m.lessons, ...(byModule.get(m.id) ?? [])] }
+            : m,
+        ),
+      )
+      setExpandedModules((prev) => {
+        const next = new Set(prev)
+        for (const id of byModule.keys()) next.add(id)
+        return next
+      })
+    }
+    if (loose.length > 0) {
+      setUnassignedLessons((prev) => [...prev, ...loose])
+    }
   }
 
   /* ---- Render ---- */
@@ -455,7 +495,11 @@ export function CurriculumBuilder({
             {t('summary', { modules: modules.length, lessons: totalLessons })}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" className="gap-2" onClick={() => setBulkImportOpen(true)}>
+            <IconUpload className="h-3.5 w-3.5" />
+            Bulk Upload
+          </Button>
           <Button size="sm" variant="outline" className="gap-2" onClick={openCreateModuleDialog}>
             <IconFolderPlus className="h-3.5 w-3.5" />
             {t('addModule')}
@@ -628,6 +672,10 @@ export function CurriculumBuilder({
             <h3 className="text-xl font-bold mb-1.5">{t('emptyTitle')}</h3>
             <p className="text-sm text-muted-foreground max-w-sm mb-6">{t('emptyDescription')}</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button variant="outline" className="gap-2" onClick={() => setBulkImportOpen(true)}>
+                <IconUpload className="h-4 w-4" />
+                Bulk Upload
+              </Button>
               <Button variant="outline" className="gap-2" onClick={openCreateModuleDialog}>
                 <IconFolderPlus className="h-4 w-4" />
                 {t('addModule')}
@@ -786,6 +834,15 @@ export function CurriculumBuilder({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <BulkImportModal
+        open={bulkImportOpen}
+        onOpenChange={setBulkImportOpen}
+        courseId={courseId}
+        modules={modules}
+        startingSequence={totalLessons + 1}
+        onImported={handleBulkImported}
+      />
     </div>
   )
 }
@@ -863,11 +920,12 @@ function LessonRow({
 
       {/* Badges */}
       <div className="flex items-center gap-1.5 shrink-0">
-        {lesson.is_preview && (
-          <Badge variant="outline" className="text-[10px] bg-green-50 text-green-700 border-green-200">
-            {t('freePreview')}
-          </Badge>
-        )}
+        <LessonPreviewToggle
+          courseId={courseId}
+          lessonId={lesson.id}
+          isPreview={Boolean(lesson.is_preview)}
+          lessonTitle={lesson.title}
+        />
         <ContentStatusBadge status={lesson.status} label={tStatus(lesson.status)} />
       </div>
 

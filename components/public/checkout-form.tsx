@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label';
 import { enrollFree, subscribeFree } from '@/app/[locale]/(public)/checkout/actions';
 import { StripePaymentForm } from '@/components/public/stripe-payment-form';
 import { createPaymentRequest } from '@/app/actions/payment-requests';
+import { redeemReferralCode } from '@/app/actions/referrals';
+import { trackMarketingEvent } from '@/lib/marketing/pixel-events';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
@@ -56,6 +58,8 @@ interface CheckoutFormProps {
     solanaCurrencies?: ('usdc' | 'sol')[];
     /** The price shown already includes the platform fee passed on to the buyer (#927). */
     feeIncluded?: boolean;
+    /** Optional affiliate/referral code pre-filled from `?ref=` cookie. */
+    initialReferralCode?: string;
 }
 
 export function CheckoutForm({
@@ -74,9 +78,15 @@ export function CheckoutForm({
     paymentProvider,
     solanaCurrencies,
     feeIncluded = false,
+    initialReferralCode,
 }: CheckoutFormProps) {
     const [isPending, startTransition] = useTransition();
     const [razorpayBusy, setRazorpayBusy] = useState(false);
+    const [referralCode, setReferralCode] = useState(initialReferralCode || '');
+    const [referralBusy, setReferralBusy] = useState(false);
+    const [referralApplied, setReferralApplied] = useState<string | null>(null);
+    const [referralError, setReferralError] = useState<string | null>(null);
+    const initPixelSentRef = useRef(false);
     const [offlineData, setOfflineData] = useState({
         name: userName || '',
         email: userEmail || '',
@@ -152,12 +162,17 @@ export function CheckoutForm({
         isSolanaSubs &&
         title.startsWith('Devnet Auto-Renew Test (');
 
-    // Clean up the Solana poll on unmount.
+    // Clean up the Solana poll on unmount & emit InitiateCheckout pixel once.
     useEffect(() => {
+        if (!initPixelSentRef.current) {
+            initPixelSentRef.current = true;
+            const numericPrice = typeof price === 'number' ? price : Number(price) || 0;
+            trackMarketingEvent('InitiateCheckout', { value: numericPrice, content_name: title });
+        }
         return () => {
             if (pollRef.current) clearInterval(pollRef.current);
         };
-    }, []);
+    }, [price, title]);
 
     const isFree = typeof price === 'number' ? price === 0 : price === t('free')
     const showOfflineTab = !paymentProvider || paymentProvider === 'manual';
@@ -553,6 +568,62 @@ export function CheckoutForm({
                             </li>
                         ))}
                     </ul>
+                </div>
+            )}
+
+            {/* Referral / Affiliate code attribution */}
+            {!isFree && (
+                <div className="mt-4 border-t border-border pt-4">
+                    <Label htmlFor="checkout-referral-code" className="text-xs font-medium text-muted-foreground">
+                        Referral / Promo Code (optional)
+                    </Label>
+                    <div className="mt-1.5 flex gap-2">
+                        <Input
+                            id="checkout-referral-code"
+                            value={referralCode}
+                            onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                            placeholder="Enter referral code"
+                            disabled={referralBusy || Boolean(referralApplied)}
+                            className="h-9 text-xs uppercase"
+                        />
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={referralBusy || !referralCode.trim() || Boolean(referralApplied)}
+                            onClick={async () => {
+                                setReferralBusy(true);
+                                setReferralError(null);
+                                try {
+                                    const numericPrice = typeof price === 'number' ? price : Number(price) || 0;
+                                    const res = await redeemReferralCode({
+                                        code: referralCode.trim(),
+                                        scope: 'school',
+                                        orderAmountCents: Math.round(numericPrice * 100),
+                                        note: title,
+                                    });
+                                    if (!res.success) {
+                                        setReferralError(res.error);
+                                    } else {
+                                        setReferralApplied(referralCode.trim());
+                                        toast.success('Referral code applied!');
+                                    }
+                                } finally {
+                                    setReferralBusy(false);
+                                }
+                            }}
+                        >
+                            {referralApplied ? 'Applied' : referralBusy ? 'Applying…' : 'Apply'}
+                        </Button>
+                    </div>
+                    {referralApplied && (
+                        <p className="mt-1 text-xs text-primary">
+                            Referral code <strong>{referralApplied}</strong> linked to this order.
+                        </p>
+                    )}
+                    {referralError && (
+                        <p className="mt-1 text-xs text-destructive">{referralError}</p>
+                    )}
                 </div>
             )}
         </div>

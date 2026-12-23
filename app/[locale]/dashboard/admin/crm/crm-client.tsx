@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Plus, Trash2, Calendar, Mail, Phone, BookOpen, Download, UserCheck, Clock } from 'lucide-react'
+import { Plus, Trash2, Calendar, Mail, Phone, BookOpen, Download, UserCheck, Clock, Webhook, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -525,6 +526,37 @@ export function CrmClient({
           )}
         </DialogContent>
       </Dialog>
+
+      <Card className="border-border">
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-base">
+                Telecalling &amp; WhatsApp Automation (Planle CRM &amp; Webhooks)
+              </CardTitle>
+              <CardDescription className="mt-1">
+                Stream real-time events (<code className="text-xs">enrollment.created</code>,{' '}
+                <code className="text-xs">payment.succeeded</code>,{' '}
+                <code className="text-xs">payment.failed</code>) to Planle CRM or automation tools for instant admissions calls and WhatsApp follow-ups.
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href="/dashboard/admin/settings/webhooks">
+                <Button size="sm" variant="outline">
+                  <Webhook className="h-3.5 w-3.5 mr-1.5" />
+                  Configure Webhooks
+                </Button>
+              </Link>
+              <a href="https://crm.planle.com/" target="_blank" rel="noopener noreferrer">
+                <Button size="sm" variant="secondary">
+                  <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
+                  Open Planle CRM
+                </Button>
+              </a>
+            </div>
+          </div>
+        </CardHeader>
+      </Card>
     </div>
   )
 }

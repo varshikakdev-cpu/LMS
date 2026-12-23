@@ -138,7 +138,13 @@ export async function POST(request: NextRequest) {
     const url = await saveLocalFileStream(bucket, relativePath, file.stream())
 
     // Record in tenant_assets when applicable so the Asset Library shows it
-    if (bucket === 'course-images' || bucket === 'lesson-videos') {
+    if (bucket === 'course-images' || bucket === 'lesson-videos' || bucket === 'tenant-assets') {
+      const source =
+        bucket === 'course-images'
+          ? 'course'
+          : bucket === 'tenant-assets'
+            ? 'library'
+            : 'other'
       try {
         await admin.from('tenant_assets').insert({
           tenant_id: tenantId,
@@ -148,7 +154,7 @@ export async function POST(request: NextRequest) {
           mime_type: file.type || (isVideo ? 'video/mp4' : 'image/png'),
           size_bytes: file.size,
           kind: isVideo ? 'video' : 'image',
-          source: bucket === 'course-images' ? 'course' : 'other',
+          source,
           uploaded_by: user.id,
         })
       } catch (err) {

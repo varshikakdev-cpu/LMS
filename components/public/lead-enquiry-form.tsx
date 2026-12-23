@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { trackMarketingEvent } from '@/lib/marketing/pixel-events'
 
 export function LeadEnquiryForm({
   schoolName,
@@ -54,6 +55,7 @@ export function LeadEnquiryForm({
       setCourseId('')
       setNotes('')
       setMarketingOptIn(false)
+      trackMarketingEvent('Lead', { content_name: schoolName })
       toast.success('Enquiry submitted! Our admissions team will reach out soon.')
     } catch {
       toast.error('Failed to submit enquiry')

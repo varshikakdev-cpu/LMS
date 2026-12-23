@@ -4,8 +4,15 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
   IconPaperclip,
   IconDownload,
+  IconEye,
   IconFile,
   IconFileTypePdf,
   IconFileSpreadsheet,
@@ -42,12 +49,49 @@ function formatFileSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
+function canInlinePreview(mimeType: string) {
+  return mimeType === 'application/pdf' || mimeType.startsWith('image/')
+}
+
+interface PreviewState {
+  title: string
+  url: string
+  mimeType: string
+}
+
 export function LessonResources({ resources }: LessonResourcesProps) {
   const t = useTranslations('components.lessons')
   const [downloadingId, setDownloadingId] = useState<number | null>(null)
+  const [previewingId, setPreviewingId] = useState<number | null>(null)
+  const [previewResource, setPreviewResource] = useState<PreviewState | null>(null)
   const [downloadError, setDownloadError] = useState<string | null>(null)
 
   if (!resources.length) return null
+
+  async function handlePreview(resource: Resource) {
+    setPreviewingId(resource.id)
+    setDownloadError(null)
+    try {
+      const result = await getResourceDownloadUrl(resource.id)
+      if (result.success && result.data) {
+        const rawUrl = result.data.url
+        const inlineUrl = rawUrl.startsWith('/')
+          ? `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}disposition=inline`
+          : rawUrl
+        setPreviewResource({
+          title: resource.file_name,
+          url: inlineUrl,
+          mimeType: resource.mime_type,
+        })
+      } else {
+        setDownloadError(result.success ? 'Failed to load preview' : result.error)
+      }
+    } catch {
+      setDownloadError('Failed to load preview')
+    } finally {
+      setPreviewingId(null)
+    }
+  }
 
   async function handleDownload(resourceId: number) {
     setDownloadingId(resourceId)
@@ -95,23 +139,68 @@ export function LessonResources({ resources }: LessonResourcesProps) {
               <p className="text-xs text-muted-foreground">{formatFileSize(resource.file_size)}</p>
             </div>
 
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 gap-1.5 text-muted-foreground hover:text-brand-text shrink-0"
-              onClick={() => handleDownload(resource.id)}
-              disabled={downloadingId === resource.id}
-            >
-              {downloadingId === resource.id ? (
-                <IconLoader2 className="h-4 w-4 motion-safe:animate-spin" />
-              ) : (
-                <IconDownload className="h-4 w-4" />
+            <div className="flex items-center gap-1 shrink-0">
+              {canInlinePreview(resource.mime_type) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 gap-1.5 text-muted-foreground hover:text-brand-text"
+                  onClick={() => handlePreview(resource)}
+                  disabled={previewingId === resource.id}
+                  data-testid={`preview-resource-${resource.id}`}
+                >
+                  {previewingId === resource.id ? (
+                    <IconLoader2 className="h-4 w-4 motion-safe:animate-spin" />
+                  ) : (
+                    <IconEye className="h-4 w-4" />
+                  )}
+                  <span className="hidden sm:inline text-xs">Preview</span>
+                </Button>
               )}
-              <span className="hidden sm:inline text-xs">{t('downloadFile')}</span>
-            </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 gap-1.5 text-muted-foreground hover:text-brand-text"
+                onClick={() => handleDownload(resource.id)}
+                disabled={downloadingId === resource.id}
+              >
+                {downloadingId === resource.id ? (
+                  <IconLoader2 className="h-4 w-4 motion-safe:animate-spin" />
+                ) : (
+                  <IconDownload className="h-4 w-4" />
+                )}
+                <span className="hidden sm:inline text-xs">{t('downloadFile')}</span>
+              </Button>
+            </div>
           </div>
         ))}
       </div>
+
+      <Dialog open={Boolean(previewResource)} onOpenChange={(open) => !open && setPreviewResource(null)}>
+        <DialogContent className="sm:max-w-4xl">
+          <DialogHeader>
+            <DialogTitle className="truncate">{previewResource?.title}</DialogTitle>
+          </DialogHeader>
+          {previewResource && (
+            <div className="mt-2 max-h-[75vh] w-full overflow-auto rounded-lg border bg-muted/20">
+              {previewResource.mimeType === 'application/pdf' ? (
+                <iframe
+                  src={previewResource.url}
+                  title={previewResource.title}
+                  className="h-[70vh] w-full border-0"
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={previewResource.url}
+                  alt={previewResource.title}
+                  className="mx-auto max-h-[70vh] w-auto object-contain"
+                />
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

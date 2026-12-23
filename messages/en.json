@@ -9695,7 +9695,7 @@
       },
       "build": {
         "title": "Add your courses",
-        "body": "Write lessons, add exercises, set a price."
+        "body": "Write interactive lessons, upload up to 500MB videos and 50MB documents, add exercises, and set a price."
       },
       "share": {
         "title": "Share your link",
@@ -9712,14 +9712,14 @@
           "price": "₹0",
           "f1": "5 courses",
           "f2": "50 students",
-          "f3": "Manual payments"
+          "f3": "Manual payments (10% tx fee)"
         },
         "starter": {
           "name": "Starter",
           "price": "₹799",
           "f1": "15 courses",
           "f2": "200 students",
-          "f3": "Card & UPI payments"
+          "f3": "Card & UPI payments (5% tx fee)"
         },
         "pro": {
           "name": "Pro",

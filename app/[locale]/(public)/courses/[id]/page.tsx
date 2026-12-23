@@ -110,6 +110,14 @@ interface Lesson {
     image: string | null;
     video_url: string | null;
     is_preview: boolean;
+    module_id: string | null;
+}
+
+interface CourseModuleRow {
+    id: string;
+    title: string;
+    description: string | null;
+    sequence: number;
 }
 
 export default async function CourseDetailsPage(props: {
@@ -168,9 +176,18 @@ export default async function CourseDetailsPage(props: {
     // Curriculum via admin client: the anon role can only read preview lessons
     // (RLS), but the public page lists every published lesson's title. Metadata
     // only — never select content here.
-    const lessonsPromise = Promise.resolve(createAdminClient()
+    const admin = createAdminClient();
+    const lessonsPromise = Promise.resolve(admin
         .from('lessons')
-        .select('id, title, sequence, description, summary, image, video_url, is_preview')
+        .select('id, title, sequence, description, summary, image, video_url, is_preview, module_id')
+        .eq('course_id', courseId)
+        .eq('tenant_id', tenantId)
+        .eq('status', 'published')
+        .order('sequence', { ascending: true }));
+
+    const modulesPromise = Promise.resolve(admin
+        .from('course_modules')
+        .select('id, title, description, sequence')
         .eq('course_id', courseId)
         .eq('tenant_id', tenantId)
         .eq('status', 'published')
@@ -178,7 +195,6 @@ export default async function CourseDetailsPage(props: {
 
     // Per-lesson exercises / resources and the course's exams, only to count and
     // label them on the curriculum. Same admin-client rationale as the lessons.
-    const admin = createAdminClient();
     const exercisesPromise = admin
         .from('exercises')
         .select('id, lesson_id, title')
@@ -245,13 +261,14 @@ export default async function CourseDetailsPage(props: {
         })()
         : Promise.resolve(false);
 
-    const [{ data: author }, hasAccess, { data: productCourses }, planCoversCourse, socialProof, { data: lessonRows }, seo, freePreviewEnabled, { data: exerciseRows }, { data: examRows }, { data: resourceRows }] = await Promise.all([
+    const [{ data: author }, hasAccess, { data: productCourses }, planCoversCourse, socialProof, { data: lessonRows }, { data: moduleRows }, seo, freePreviewEnabled, { data: exerciseRows }, { data: examRows }, { data: resourceRows }] = await Promise.all([
         authorPromise,
         accessPromise,
         productCoursesPromise,
         planCoveragePromise,
         getCourseSocialProof(course.course_id, tenantId),
         lessonsPromise,
+        modulesPromise,
         getSeoContext(),
         isFreePreviewEnabled(tenantId),
         exercisesPromise,
@@ -262,6 +279,19 @@ export default async function CourseDetailsPage(props: {
     const { averageRating, reviewCount, studentCount, recentReviews } = socialProof;
 
     const lessons: Lesson[] = lessonRows ?? [];
+    const publishedModules: CourseModuleRow[] = moduleRows ?? [];
+    const publishedModuleIds = new Set(publishedModules.map((m) => m.id));
+    const lessonsByModule = new Map<string, Lesson[]>();
+    const ungroupedLessons: Lesson[] = [];
+    for (const lesson of lessons) {
+        if (lesson.module_id && publishedModuleIds.has(lesson.module_id)) {
+            const list = lessonsByModule.get(lesson.module_id) ?? [];
+            list.push(lesson);
+            lessonsByModule.set(lesson.module_id, list);
+        } else {
+            ungroupedLessons.push(lesson);
+        }
+    }
     const totalLessons = lessons.length;
     const lessonTitleById = new Map<number, string>(lessons.map((l) => [l.id, l.title]));
 
@@ -629,112 +659,170 @@ export default async function CourseDetailsPage(props: {
                             </p>
                         )}
 
-                        {lessons.length > 0 ? (
-                            <ol className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
-                                {lessons.map((lesson: Lesson, index: number) => {
-                                    // The school-level switch (#799) wins over the per-lesson
-                                    // flag: this page is read via the admin client (bypasses
-                                    // RLS), so it must not keep badging/linking to a preview
-                                    // lesson the school just turned off tenant-wide.
-                                    const isPreview = lesson.is_preview && freePreviewEnabled;
-                                    const isVideo = !!lesson.video_url;
-                                    const thumb = lessonThumbnail(lesson);
-                                    const blurb = lesson.summary?.trim() || lesson.description?.trim() || null;
-                                    const meta = [
-                                        isVideo ? t('sections.content.kind.video') : t('sections.content.kind.reading'),
-                                        exercisesByLesson.get(lesson.id) ? t('sections.content.lessonExercises', { count: exercisesByLesson.get(lesson.id)! }) : null,
-                                        resourcesByLesson.get(lesson.id) ? t('sections.content.lessonResources', { count: resourcesByLesson.get(lesson.id)! }) : null,
-                                    ].filter(Boolean).join(' · ');
-                                    const row = (
-                                        <>
-                                            <div className={`relative aspect-video w-24 sm:w-28 shrink-0 overflow-hidden rounded-lg ${thumb ? 'bg-muted' : 'bg-gradient-to-br from-primary/15 to-primary/5'}`}>
-                                                {thumb && <img src={thumb} alt="" width={224} height={126} loading="lazy" className="h-full w-full object-cover" />}
-                                                <div className="absolute inset-0 flex items-center justify-center text-brand-text">
-                                                    {isVideo ? (
-                                                        <span className={thumb ? 'rounded-full bg-background/85 p-1' : ''}>
-                                                            <PlayCircle className="h-6 w-6" aria-hidden="true" />
-                                                        </span>
-                                                    ) : (
-                                                        <BookOpen className="h-5 w-5 opacity-60" aria-hidden="true" />
-                                                    )}
+                        {lessons.length > 0 ? (() => {
+                            let runningIndex = 0;
+                            const renderLessonItem = (lesson: Lesson) => {
+                                const index = runningIndex++;
+                                // The school-level switch (#799) wins over the per-lesson
+                                // flag: this page is read via the admin client (bypasses
+                                // RLS), so it must not keep badging/linking to a preview
+                                // lesson the school just turned off tenant-wide.
+                                const isPreview = lesson.is_preview && freePreviewEnabled;
+                                const isVideo = !!lesson.video_url;
+                                const thumb = lessonThumbnail(lesson);
+                                const blurb = lesson.summary?.trim() || lesson.description?.trim() || null;
+                                const meta = [
+                                    isVideo ? t('sections.content.kind.video') : t('sections.content.kind.reading'),
+                                    exercisesByLesson.get(lesson.id) ? t('sections.content.lessonExercises', { count: exercisesByLesson.get(lesson.id)! }) : null,
+                                    resourcesByLesson.get(lesson.id) ? t('sections.content.lessonResources', { count: resourcesByLesson.get(lesson.id)! }) : null,
+                                ].filter(Boolean).join(' · ');
+                                const row = (
+                                    <>
+                                        <div className={`relative aspect-video w-24 sm:w-28 shrink-0 overflow-hidden rounded-lg ${thumb ? 'bg-muted' : 'bg-gradient-to-br from-primary/15 to-primary/5'}`}>
+                                            {thumb && <img src={thumb} alt="" width={224} height={126} loading="lazy" className="h-full w-full object-cover" />}
+                                            <div className="absolute inset-0 flex items-center justify-center text-brand-text">
+                                                {isVideo ? (
+                                                    <span className={thumb ? 'rounded-full bg-background/85 p-1' : ''}>
+                                                        <PlayCircle className="h-6 w-6" aria-hidden="true" />
+                                                    </span>
+                                                ) : (
+                                                    <BookOpen className="h-5 w-5 opacity-60" aria-hidden="true" />
+                                                )}
+                                            </div>
+                                            <span className="absolute left-1 top-1 rounded bg-background/85 px-1.5 py-[3px] text-[10px] font-bold leading-none tabular-nums text-foreground">
+                                                {index + 1}
+                                            </span>
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div className={`text-sm font-semibold leading-snug text-foreground ${isPreview ? 'group-hover:text-brand-text transition-colors duration-150' : ''}`}>
+                                                    {lesson.title}
                                                 </div>
-                                                <span className="absolute left-1 top-1 rounded bg-background/85 px-1.5 py-[3px] text-[10px] font-bold leading-none tabular-nums text-foreground">
-                                                    {index + 1}
+                                                {isPreview && (
+                                                    <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-brand-text border border-primary/25 bg-brand-tint rounded-full px-2 py-0.5">
+                                                        {t('sections.content.previewBadge')}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {blurb && <p className="mt-1 text-[13px] leading-snug text-muted-foreground line-clamp-2">{blurb}</p>}
+                                            <div className="mt-1.5 text-xs font-medium text-muted-foreground">{meta}</div>
+                                        </div>
+                                    </>
+                                );
+                                return (
+                                    <li key={lesson.id}>
+                                        {isPreview ? (
+                                            <Link
+                                                href={`/courses/${courseSlug}/lessons/${withSlug(lesson.id, lesson.title)}`}
+                                                className="group flex items-start gap-4 px-4 py-3.5 hover:bg-muted/50 transition-colors duration-150"
+                                            >
+                                                {row}
+                                            </Link>
+                                        ) : (
+                                            <div className="flex items-start gap-4 px-4 py-3.5">{row}</div>
+                                        )}
+                                    </li>
+                                );
+                            };
+
+                            const assessmentItems = (
+                                <>
+                                    {(exerciseRows ?? []).map((exercise) => (
+                                        <li key={`exercise-${exercise.id}`} className="flex items-start gap-4 px-4 py-3.5">
+                                            <div className="relative flex aspect-video w-24 sm:w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-primary/15 to-primary/5 text-brand-text">
+                                                <Code2 className="h-6 w-6 opacity-70" aria-hidden="true" />
+                                                <span className="absolute left-1 top-1 rounded bg-background/85 px-1.5 py-[3px] text-[10px] font-bold leading-none text-foreground">
+                                                    {t('sections.content.kind.exercise')}
                                                 </span>
                                             </div>
                                             <div className="min-w-0 flex-1">
-                                                <div className="flex items-start justify-between gap-2">
-                                                    <div className={`text-sm font-semibold leading-snug text-foreground ${isPreview ? 'group-hover:text-brand-text transition-colors duration-150' : ''}`}>
-                                                        {lesson.title}
+                                                <div className="text-sm font-semibold leading-snug text-foreground">{exercise.title}</div>
+                                                {exercise.lesson_id != null && lessonTitleById.get(exercise.lesson_id) ? (
+                                                    <div className="mt-1.5 text-xs font-medium text-muted-foreground">
+                                                        {lessonTitleById.get(exercise.lesson_id)}
                                                     </div>
-                                                    {isPreview && (
-                                                        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-brand-text border border-primary/25 bg-brand-tint rounded-full px-2 py-0.5">
-                                                            {t('sections.content.previewBadge')}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                {blurb && <p className="mt-1 text-[13px] leading-snug text-muted-foreground line-clamp-2">{blurb}</p>}
-                                                <div className="mt-1.5 text-xs font-medium text-muted-foreground">{meta}</div>
+                                                ) : null}
                                             </div>
-                                        </>
-                                    );
-                                    return (
-                                        <li key={lesson.id}>
-                                            {isPreview ? (
-                                                <Link
-                                                    href={`/courses/${courseSlug}/lessons/${withSlug(lesson.id, lesson.title)}`}
-                                                    className="group flex items-start gap-4 px-4 py-3.5 hover:bg-muted/50 transition-colors duration-150"
-                                                >
-                                                    {row}
-                                                </Link>
-                                            ) : (
-                                                <div className="flex items-start gap-4 px-4 py-3.5">{row}</div>
-                                            )}
                                         </li>
-                                    );
-                                })}
-                                {(exerciseRows ?? []).map((exercise) => (
-                                    <li key={`exercise-${exercise.id}`} className="flex items-start gap-4 px-4 py-3.5">
-                                        <div className="relative flex aspect-video w-24 sm:w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-primary/15 to-primary/5 text-brand-text">
-                                            <Code2 className="h-6 w-6 opacity-70" aria-hidden="true" />
-                                            <span className="absolute left-1 top-1 rounded bg-background/85 px-1.5 py-[3px] text-[10px] font-bold leading-none text-foreground">
-                                                {t('sections.content.kind.exercise')}
-                                            </span>
-                                        </div>
-                                        <div className="min-w-0 flex-1">
-                                            <div className="text-sm font-semibold leading-snug text-foreground">{exercise.title}</div>
-                                            {exercise.lesson_id != null && lessonTitleById.get(exercise.lesson_id) ? (
-                                                <div className="mt-1.5 text-xs font-medium text-muted-foreground">
-                                                    {lessonTitleById.get(exercise.lesson_id)}
-                                                </div>
-                                            ) : null}
-                                        </div>
-                                    </li>
-                                ))}
-                                {exams.map((exam) => (
-                                    <li key={`exam-${exam.exam_id}`} className="flex items-start gap-4 px-4 py-3.5">
-                                        <div className="relative flex aspect-video w-24 sm:w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-tint text-brand-text">
-                                            {exam.image ? (
-                                                <img src={exam.image} alt="" width={224} height={126} loading="lazy" className="h-full w-full object-cover" />
-                                            ) : (
-                                                <Award className="h-6 w-6 opacity-70" aria-hidden="true" />
+                                    ))}
+                                    {exams.map((exam) => (
+                                        <li key={`exam-${exam.exam_id}`} className="flex items-start gap-4 px-4 py-3.5">
+                                            <div className="relative flex aspect-video w-24 sm:w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-tint text-brand-text">
+                                                {exam.image ? (
+                                                    <img src={exam.image} alt="" width={224} height={126} loading="lazy" className="h-full w-full object-cover" />
+                                                ) : (
+                                                    <Award className="h-6 w-6 opacity-70" aria-hidden="true" />
+                                                )}
+                                                <span className="absolute left-1 top-1 rounded bg-background/85 px-1.5 py-[3px] text-[10px] font-bold leading-none text-foreground">
+                                                    {t('sections.content.kind.exam')}
+                                                </span>
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="text-sm font-semibold leading-snug text-foreground">{exam.title}</div>
+                                                {exam.duration ? (
+                                                    <div className="mt-1.5 text-xs font-medium text-muted-foreground">
+                                                        {t('sections.content.kind.exam')} &middot; {t('sections.content.examMinutes', { count: exam.duration })}
+                                                    </div>
+                                                ) : null}
+                                            </div>
+                                        </li>
+                                    ))}
+                                </>
+                            );
+
+                            if (publishedModules.length > 0) {
+                                const populatedModules = publishedModules.filter(
+                                    (mod) => (lessonsByModule.get(mod.id)?.length ?? 0) > 0,
+                                );
+                                if (populatedModules.length > 0) {
+                                    const hasAssessments = (exerciseRows?.length ?? 0) > 0 || exams.length > 0;
+                                    return (
+                                        <div className="space-y-4">
+                                            {populatedModules.map((mod, modIdx) => {
+                                                const modLessons = lessonsByModule.get(mod.id) ?? [];
+                                                return (
+                                                    <div key={mod.id} className="rounded-xl border border-border bg-card overflow-hidden">
+                                                        <div className="border-b border-border bg-muted/40 px-4 py-3 flex items-baseline justify-between gap-3">
+                                                            <div className="min-w-0">
+                                                                <h3 className="text-sm font-bold text-foreground">
+                                                                    {modIdx + 1}. {mod.title}
+                                                                </h3>
+                                                                {mod.description && (
+                                                                    <p className="mt-0.5 text-xs text-muted-foreground">{mod.description}</p>
+                                                                )}
+                                                            </div>
+                                                            <span className="shrink-0 text-xs font-medium text-muted-foreground">
+                                                                {t('sections.content.lectures', { count: modLessons.length })}
+                                                            </span>
+                                                        </div>
+                                                        <ol className="divide-y divide-border">
+                                                            {modLessons.map((lesson) => renderLessonItem(lesson))}
+                                                        </ol>
+                                                    </div>
+                                                );
+                                            })}
+                                            {ungroupedLessons.length > 0 && (
+                                                <ol className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
+                                                    {ungroupedLessons.map((lesson) => renderLessonItem(lesson))}
+                                                </ol>
                                             )}
-                                            <span className="absolute left-1 top-1 rounded bg-background/85 px-1.5 py-[3px] text-[10px] font-bold leading-none text-foreground">
-                                                {t('sections.content.kind.exam')}
-                                            </span>
+                                            {hasAssessments && (
+                                                <ol className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
+                                                    {assessmentItems}
+                                                </ol>
+                                            )}
                                         </div>
-                                        <div className="min-w-0 flex-1">
-                                            <div className="text-sm font-semibold leading-snug text-foreground">{exam.title}</div>
-                                            {exam.duration ? (
-                                                <div className="mt-1.5 text-xs font-medium text-muted-foreground">
-                                                    {t('sections.content.kind.exam')} &middot; {t('sections.content.examMinutes', { count: exam.duration })}
-                                                </div>
-                                            ) : null}
-                                        </div>
-                                    </li>
-                                ))}
-                            </ol>
-                        ) : (
+                                    );
+                                }
+                            }
+
+                            return (
+                                <ol className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
+                                    {lessons.map((lesson) => renderLessonItem(lesson))}
+                                    {assessmentItems}
+                                </ol>
+                            );
+                        })() : (
                             <div className="text-center py-8 text-muted-foreground rounded-xl border border-dashed border-border">
                                 {t('sections.content.noLessons')}
                             </div>

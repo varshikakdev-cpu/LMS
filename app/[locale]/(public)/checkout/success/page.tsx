@@ -10,6 +10,7 @@ import 'dayjs/locale/es'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { CheckoutProcessing } from '@/components/public/checkout-processing'
+import { CheckoutConversionTracker } from '@/components/public/checkout-conversion-tracker'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentTenantId } from '@/lib/supabase/tenant'
 import type { Metadata } from 'next'
@@ -142,6 +143,11 @@ export default async function CheckoutSuccessPage({ searchParams }: CheckoutSucc
 
   return (
     <div className="mx-auto flex min-h-[60vh] w-full max-w-xl items-center px-4 py-16">
+      <CheckoutConversionTracker
+        value={Number(transaction.amount)}
+        currency={(transaction.currency ?? 'USD').toUpperCase()}
+        contentName={purchaseName}
+      />
       <Card className="w-full border-border shadow-sm">
         <CardContent className="flex flex-col items-center gap-6 px-6 py-8 text-center sm:px-8 sm:py-10">
           <SuccessIcon />

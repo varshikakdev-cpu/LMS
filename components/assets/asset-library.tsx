@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ConfirmDialog } from '@/components/admin/confirm-dialog'
 import { cn } from '@/lib/utils'
-import { createClient } from '@/lib/supabase/client'
 import {
   deleteTenantAsset,
   listTenantAssets,
@@ -18,7 +17,7 @@ import {
   type TenantAsset,
 } from '@/app/actions/assets'
 import { AssetDetailDialog, formatSize } from './asset-detail-dialog'
-import { AssetUploader, LIBRARY_BUCKET } from './asset-uploader'
+import { AssetUploader } from './asset-uploader'
 
 const SOURCES: AssetSource[] = [
   'course',
@@ -87,12 +86,11 @@ export function AssetLibrary({ mode = 'manage', kind, onSelect, className }: Ass
   }, [kind, source, unusedOnly, debounced, page, key])
 
   const handleUploaded = useCallback(
-    (paths: string[]) => {
+    (urls: string[]) => {
       setPage(0)
       setReloadKey((k) => k + 1)
-      if (mode === 'pick' && paths.length === 1 && onSelect) {
-        const supabase = createClient()
-        onSelect(supabase.storage.from(LIBRARY_BUCKET).getPublicUrl(paths[0]).data.publicUrl)
+      if (mode === 'pick' && urls.length === 1 && onSelect) {
+        onSelect(urls[0])
       }
     },
     [mode, onSelect]

@@ -50,6 +50,8 @@ export interface ModuleLessonSummary {
   sequence: number
   status: string
   is_preview: boolean
+  video_url?: string | null
+  content?: string | null
   duration?: number | null
 }
 
