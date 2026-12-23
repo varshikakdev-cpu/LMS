@@ -41,6 +41,7 @@ import {
   IconBuildingStore,
 } from '@tabler/icons-react'
 import { ShareButton } from '@/components/teacher/share-button'
+import { CourseStatusButton } from '@/components/teacher/course-status-button'
 import { AiSetupGate } from '@/components/ai/ai-setup-gate'
 import { AiEditSheet } from '@/components/teacher/course-architect/ai-edit-sheet'
 import { CourseStudentsTable } from '@/components/teacher/course-students-table'
@@ -332,6 +333,7 @@ export default async function CourseManagementPage({ params, searchParams }: Pag
             actions={
               <>
                 <AiSetupGate><AiEditSheet scope={{ type: 'course', courseId: course.course_id }} /></AiSetupGate>
+                <CourseStatusButton courseId={course.course_id} status={course.status as 'draft' | 'published' | 'archived'} />
                 {course.status === 'published' && (
                   <ShareButton path={`/courses/${course.course_id}`} title={course.title} />
                 )}

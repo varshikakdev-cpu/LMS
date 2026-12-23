@@ -1032,6 +1032,11 @@
         "dangerZoneDesc": "Deleting a course is permanent and cannot be undone. Students who are enrolled will lose access immediately.",
         "enrolledCount": "{count} {count, plural, one {student} other {students}} enrolled",
         "settings": "Settings",
+        "settingsDescription": "Manage course details, media, category, and publication status.",
+        "publishCourse": "Publish Course",
+        "unpublishCourse": "Move to Draft",
+        "publishSuccess": "Course is now live for students!",
+        "unpublishSuccess": "Course moved back to draft.",
         "sequentialCompletion": "Sequential lesson completion",
         "sequentialCompletionDescription": "When enabled, students must complete lessons in order. They cannot skip ahead to later lessons.",
         "min": "min",
@@ -1484,7 +1489,7 @@
         "trailerRemove": "Remove video",
         "trailerUploadError": "Failed to upload video",
         "trailerPlaceholder": "https://www.youtube.com/watch?v=... or upload an MP4/WebM video",
-        "trailerHint": "Upload an MP4/WebM/MOV video file (up to 50MB) or paste a YouTube/Vimeo/Loom link — visitors can watch it before enrolling"
+        "trailerHint": "Upload an MP4/WebM/MOV video file (up to 500MB) or paste a YouTube/Vimeo/Loom link — visitors can watch it before enrolling"
       },
       "courseDelete": {
         "triggerButton": "Delete Course",
@@ -1754,7 +1759,7 @@
         "videoRemove": "Remove video",
         "videoUploadError": "Failed to upload video",
         "videoUrlPlaceholder": "Or paste a video URL (YouTube, Vimeo, Loom, Cap, or MP4 link)",
-        "videoUrlHint": "Upload an MP4, WebM, MOV, or OGG video (up to 50MB), or paste a link from YouTube, Vimeo, Loom, Cap, or iframe embed code.",
+        "videoUrlHint": "Upload an MP4, WebM, MOV, or OGG video (up to 500MB), or paste a link from YouTube, Vimeo, Loom, Cap, or iframe embed code.",
         "videoUrlUnrecognized": "Link not recognized. Upload a video file or paste a supported video/iframe link.",
         "sequenceLabel": "Display Order",
         "sequenceHint": "Position of this lesson in the course curriculum.",
@@ -9733,6 +9738,7 @@
           "f4": "Priority support"
         }
       },
+      "cardCta": "Start Free",
       "seeAll": "Compare all plans"
     },
     "cta": {

@@ -158,51 +158,63 @@ export function CreateSchoolFlow({ user, plan, interval, initialCountry = null }
     setLoading(true)
     const supabase = createClient()
 
-    // Sign up. Email verification is async: if Supabase returns a session
-    // (auto-confirm or confirmation-optional config) we continue immediately
-    // and the dashboard shows a "verify your email" banner until confirmed.
-    const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/${locale}/auth/confirm?next=${encodeURIComponent(`/${locale}/create-school${planQuery}`)}`,
-        // handle_new_user() copies full_name into profiles; without it the owner
-        // shows up as "Unknown" in every people list.
-        data: { full_name: name },
-      },
-    })
-
-    if (signUpError) {
-      if (signUpError.message.includes('already registered') || signUpError.message.includes('already exists')) {
-        setError(t('errorEmailRegistered'))
-      } else {
-        setError(signUpError.message)
-      }
-      setLoading(false)
-      return
-    }
-
-    if (!signUpData.session) {
-      // Sign-up may not return a session when the email already exists
-      // (Supabase obfuscation) — a direct sign-in still works there.
-      const { error: signInError } = await supabase.auth.signInWithPassword({
+    try {
+      // Sign up. Email verification is async: if Supabase returns a session
+      // (auto-confirm or confirmation-optional config) we continue immediately
+      // and the dashboard shows a "verify your email" banner until confirmed.
+      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
         email: email.trim(),
         password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/${locale}/auth/confirm?next=${encodeURIComponent(`/${locale}/create-school${planQuery}`)}`,
+          // handle_new_user() copies full_name into profiles; without it the owner
+          // shows up as "Unknown" in every people list.
+          data: { full_name: name },
+        },
       })
 
-      if (signInError) {
-        // Supabase strictly requires email confirmation before any session
-        // exists — the check-your-email fallback is unavoidable here.
-        setEmailConfirmationNeeded(true)
+      if (signUpError) {
+        if (signUpError.message.includes('already registered') || signUpError.message.includes('already exists')) {
+          setError(t('errorEmailRegistered'))
+        } else if (/failed to fetch|network/i.test(signUpError.message)) {
+          setError('Unable to connect to authentication service. Please check your connection and try again.')
+        } else {
+          setError(signUpError.message)
+        }
         setLoading(false)
         return
       }
-    }
 
-    // Success — advance to school step
-    setSignedInEmail(email.trim())
-    setLoading(false)
-    setStep('school')
+      if (!signUpData.session) {
+        // Sign-up may not return a session when the email already exists
+        // (Supabase obfuscation) — a direct sign-in still works there.
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        })
+
+        if (signInError) {
+          // Supabase strictly requires email confirmation before any session
+          // exists — the check-your-email fallback is unavoidable here.
+          setEmailConfirmationNeeded(true)
+          setLoading(false)
+          return
+        }
+      }
+
+      // Success — advance to school step
+      setSignedInEmail(email.trim())
+      setLoading(false)
+      setStep('school')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : ''
+      setError(
+        /failed to fetch|network/i.test(msg)
+          ? 'Unable to connect to authentication service. Please check your connection and try again.'
+          : msg || 'Unable to create your account. Please try again.'
+      )
+      setLoading(false)
+    }
   }
 
   // Step 2: Create the school using client-side RPC (has fresh session cookies)
@@ -396,6 +408,7 @@ export function CreateSchoolFlow({ user, plan, interval, initialCountry = null }
                   <InputGroupInput
                     id="password"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={t('passwordPlaceholder')}

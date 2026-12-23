@@ -469,4 +469,46 @@ describe('V1.0.1–V1.0.3 Stabilization Regressions', () => {
 
     vi.unstubAllEnvs()
   })
+
+  it('guards creator UX, slugification, callout defaults, upload progress, and image preview validation', async () => {
+    const { isPreviewableImageUrl } = await import('@/lib/media/preview-url')
+    expect(isPreviewableImageUrl('')).toBe(false)
+    expect(isPreviewableImageUrl('h')).toBe(false)
+    expect(isPreviewableImageUrl('http://u')).toBe(false)
+    expect(isPreviewableImageUrl('http://ux-creator-academy.localhost:3010/brand/logo-mark.svg')).toBe(true)
+    expect(isPreviewableImageUrl('/api/storage/files/course-images/t1/thumb.png')).toBe(true)
+    expect(isPreviewableImageUrl('/brand/logo-mark.svg')).toBe(true)
+
+    const proxySrc = readFileSync(path.resolve(process.cwd(), 'proxy.ts'), 'utf8')
+    expect(proxySrc).toContain('absoluteRedirect(')
+    expect(proxySrc).toContain('if (!error) {')
+    expect(proxySrc).toContain('if (!directError) {')
+
+    const courseFormSrc = readFileSync(path.resolve(process.cwd(), 'components/teacher/course-form.tsx'), 'utf8')
+    expect(courseFormSrc).not.toContain('type="url"')
+    expect(courseFormSrc).toContain('useDebouncedImagePreview')
+
+    const videoUploadSrc = readFileSync(path.resolve(process.cwd(), 'lib/storage/lesson-video-upload.ts'), 'utf8')
+    expect(videoUploadSrc).toContain('new XMLHttpRequest()')
+    expect(videoUploadSrc).toContain('xhr.upload.onprogress')
+    expect(videoUploadSrc).toContain('xhr.status === 413')
+
+    const calloutSrc = readFileSync(path.resolve(process.cwd(), 'components/lesson/callout.tsx'), 'utf8')
+    expect(calloutSrc).not.toContain('Información')
+    expect(calloutSrc).toContain("defaultTitle: 'Information'")
+
+    const bannerSrc = readFileSync(path.resolve(process.cwd(), 'components/public/powered-by-banner.tsx'), 'utf8')
+    expect(bannerSrc).toContain('getLocale()')
+    expect(bannerSrc).toContain('/${locale}/create-school')
+
+    const coursesActionSrc = readFileSync(path.resolve(process.cwd(), 'app/actions/teacher/courses.ts'), 'utf8')
+    expect(coursesActionSrc).toContain('export async function setCourseStatus(')
+    expect(coursesActionSrc).toContain('published_at:')
+
+    const lessonCtxSrc = readFileSync(
+      path.resolve(process.cwd(), 'components/teacher/lesson-editor/lesson-editor-context.tsx'),
+      'utf8',
+    )
+    expect(lessonCtxSrc).toContain('stripStarterPlaceholders(formData.content).trim().length > 0')
+  })
 })

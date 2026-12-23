@@ -167,7 +167,10 @@ export function LoginForm({ className, tenantId, supportEmail = 'littlemelody000
         }
       }
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : tCommon('error')
+      const raw = error instanceof Error ? error.message : ''
+      const message = /failed to fetch|network/i.test(raw)
+        ? 'Unable to connect to authentication service. Please check your connection and try again.'
+        : raw || tCommon('error')
       setError(message)
       // The CODE, never `message`. GoTrue strings can interpolate the submitted
       // address, and the no-such-user/wrong-password split is account
@@ -199,7 +202,10 @@ export function LoginForm({ className, tenantId, supportEmail = 'littlemelody000
       // /api/auth/callback, so the browser never gets to fire one. The
       // redirect back is a fresh page load.
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : tCommon('error')
+      const raw = error instanceof Error ? error.message : ''
+      const message = /failed to fetch|network/i.test(raw)
+        ? 'Unable to connect to authentication service. Please check your connection and try again.'
+        : raw || tCommon('error')
       setError(message)
       analytics.track(ANALYTICS_EVENTS.LOGIN_FAILED, {
         method: 'google',
@@ -297,7 +303,7 @@ export function LoginForm({ className, tenantId, supportEmail = 'littlemelody000
                 <div className="flex items-center">
                   <Label htmlFor="password">{t('password')}</Label>
                   <Link
-                    href="/auth/forgot-password"
+                    href={`/${locale}/auth/forgot-password`}
                     data-testid="login-forgot-password-link"
                     className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
                   >
@@ -309,6 +315,7 @@ export function LoginForm({ className, tenantId, supportEmail = 'littlemelody000
                     id="password"
                     data-testid="login-password"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -373,7 +380,7 @@ export function LoginForm({ className, tenantId, supportEmail = 'littlemelody000
             <div className="mt-4 text-center text-sm">
               {t('noAccount')}{' '}
               <Link
-                href={nextPath ? `/auth/sign-up?next=${encodeURIComponent(nextPath)}` : '/auth/sign-up'}
+                href={nextPath ? `/${locale}/auth/sign-up?next=${encodeURIComponent(nextPath)}` : `/${locale}/auth/sign-up`}
                 data-testid="login-signup-link"
                 className="underline underline-offset-4"
               >

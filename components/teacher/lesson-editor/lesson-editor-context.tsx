@@ -249,7 +249,7 @@ export function LessonEditorProvider({
 
   // Completion checks for steps
   const isDetailsComplete = formData.title.trim().length > 0
-  const isContentComplete = (formData.content?.trim().length ?? 0) > 20
+  const isContentComplete = stripStarterPlaceholders(formData.content).trim().length > 0
   const hasAITask =
     formData.ai_task_description.trim().length > 0 ||
     formData.ai_task_instructions.trim().length > 0 ||

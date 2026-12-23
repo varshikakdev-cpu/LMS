@@ -5,6 +5,7 @@ describe('slugify', () => {
   it('strips accents and punctuation', () => {
     expect(slugify('Inglés Básico para Hispanohablantes')).toBe('ingles-basico-para-hispanohablantes')
     expect(slugify('  ¡IA para Todos! (2026)  ')).toBe('ia-para-todos-2026')
+    expect(slugify('Complete AI & Python Bootcamp')).toBe('complete-ai-and-python-bootcamp')
   })
 
   it('cuts long titles at a word boundary', () => {

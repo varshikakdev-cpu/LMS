@@ -160,6 +160,7 @@ export async function createCourse(courseData: CourseFormData) {
       author_id: user.id,
       tenant_id: tenantId,
       status: courseData.status || 'draft',
+      published_at: courseData.status === 'published' ? new Date().toISOString() : null,
       require_sequential_completion: true,
       learning_objectives: sanitizeObjectives(courseData.learning_objectives),
       estimated_duration_minutes: sanitizeDuration(courseData.estimated_duration_minutes),
@@ -238,7 +239,7 @@ export async function updateCourse(courseId: number, courseData: CourseFormData)
   // already happens, so detecting the transition costs no extra round trip.
   const { data: existingCourse } = await supabase
     .from('courses')
-    .select('author_id, tenant_id, status, created_at')
+    .select('author_id, tenant_id, status, created_at, published_at')
     .eq('course_id', courseId)
     .eq('tenant_id', tenantId)
     .single()
@@ -253,6 +254,7 @@ export async function updateCourse(courseId: number, courseData: CourseFormData)
 
   // Use admin client — auth and ownership validated above, JWT tenant_role may be stale
   const adminClient = createAdminClient()
+  const isFirstPublish = courseData.status === 'published' && !existingCourse.published_at
   const { error } = await adminClient
     .from('courses')
     .update({
@@ -262,6 +264,7 @@ export async function updateCourse(courseId: number, courseData: CourseFormData)
       trailer_url: courseData.trailer_url?.trim() || null,
       category_id: courseData.category_id || null,
       status: courseData.status || undefined,
+      ...(isFirstPublish ? { published_at: new Date().toISOString() } : {}),
       learning_objectives: sanitizeObjectives(courseData.learning_objectives),
       estimated_duration_minutes: sanitizeDuration(courseData.estimated_duration_minutes),
     })
@@ -316,6 +319,7 @@ export async function updateCourse(courseId: number, courseData: CourseFormData)
 
   revalidatePath('/dashboard/teacher/courses')
   revalidatePath(`/dashboard/teacher/courses/${courseId}`)
+  revalidatePath('/dashboard/admin/courses')
   return { success: true }
 }
 
@@ -472,4 +476,84 @@ export async function deleteCourse(courseId: number) {
 
   revalidatePath('/dashboard/teacher/courses')
   return { success: true, ...notification }
+}
+
+/**
+ * Publish or move a course back to draft from the course management header.
+ */
+export async function setCourseStatus(
+  courseId: number,
+  nextStatus: 'published' | 'draft'
+): Promise<{ success: true; status: 'published' | 'draft' }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  const role = await getUserRole()
+  const tenantId = await getCurrentTenantId()
+
+  if (!user) {
+    throw new Error('Not authenticated')
+  }
+  if (role !== 'teacher' && role !== 'admin') {
+    throw new Error('Unauthorized: Only teachers and admins can update courses')
+  }
+
+  const { data: existingCourse } = await supabase
+    .from('courses')
+    .select('author_id, tenant_id, status, created_at, published_at')
+    .eq('course_id', courseId)
+    .eq('tenant_id', tenantId)
+    .single()
+
+  if (!existingCourse) {
+    throw new Error('Course not found')
+  }
+  if (role !== 'admin' && existingCourse.author_id !== user.id) {
+    throw new Error('Unauthorized: You can only update your own courses')
+  }
+
+  const adminClient = createAdminClient()
+  const setPublishedAt = nextStatus === 'published' && !existingCourse.published_at
+  const { error } = await adminClient
+    .from('courses')
+    .update({
+      status: nextStatus,
+      ...(setPublishedAt ? { published_at: new Date().toISOString() } : {}),
+    })
+    .eq('course_id', courseId)
+    .eq('tenant_id', tenantId)
+
+  if (error) {
+    throw new Error(`Failed to update course status: ${error.message}`)
+  }
+
+  if (nextStatus === 'published' && existingCourse.status !== 'published') {
+    await safeAnalytics(async () => {
+      const { count: lessonCount } = await adminClient
+        .from('lessons')
+        .select('id', { count: 'exact', head: true })
+        .eq('course_id', courseId)
+        .eq('tenant_id', tenantId)
+      const createdAt = existingCourse.created_at ? new Date(existingCourse.created_at) : null
+      await track(
+        ANALYTICS_EVENTS.COURSE_PUBLISHED,
+        {
+          course_id: courseId,
+          lesson_count: lessonCount ?? 0,
+          days_since_course_created:
+            createdAt && !Number.isNaN(createdAt.getTime())
+              ? Math.max(0, Math.floor((Date.now() - createdAt.getTime()) / 86_400_000))
+              : null,
+          previous_status: existingCourse.status,
+        },
+        { userId: user.id, tenantId, role }
+      )
+      await evaluateSchoolActivation({ tenantId, userId: user.id, role })
+    }, 'course_published')
+  }
+
+  revalidatePath('/dashboard/teacher/courses')
+  revalidatePath(`/dashboard/teacher/courses/${courseId}`)
+  revalidatePath('/dashboard/admin/courses')
+  revalidatePath('/courses')
+  return { success: true, status: nextStatus }
 }

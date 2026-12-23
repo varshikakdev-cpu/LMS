@@ -21,7 +21,6 @@ export default async function CourseSettingsPage({ params }: PageProps) {
   const { courseId } = await params
   const supabase = await createClient()
   const t = await getTranslations('dashboard.teacher.manageCourse')
-  const tForm = await getTranslations('dashboard.teacher.courseForm')
   const tenantId = await getCurrentTenantId()
 
   const userId = await getCurrentUserId()
@@ -80,7 +79,7 @@ export default async function CourseSettingsPage({ params }: PageProps) {
       <PageHeader
         back={{ href: `/dashboard/teacher/courses/${courseId}`, label: course.title }}
         title={t('settings')}
-        description={tForm('descriptionPlaceholder')}
+        description={t('settingsDescription')}
       />
 
       <CourseForm

@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { uploadCourseImage } from '@/lib/storage/course-image-upload'
+import { useDebouncedImagePreview } from '@/lib/media/preview-url'
 import { isDirectVideoUrl, uploadCourseVideo } from '@/lib/storage/lesson-video-upload'
 import { useTenant } from '@/components/tenant/tenant-provider'
 import { Button } from '@/components/ui/button'
@@ -32,10 +33,13 @@ export function LessonDetailsStep() {
   const tenant = useTenant()
   const previewEmbedUrl = getEmbedUrl(formData.video_url)
   const isDirectVideo = !previewEmbedUrl && isDirectVideoUrl(formData.video_url)
+  const lessonImagePreview = useDebouncedImagePreview(formData.image)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const videoInputRef = useRef<HTMLInputElement>(null)
+  const videoAbortRef = useRef<AbortController | null>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadingVideo, setUploadingVideo] = useState(false)
+  const [videoProgress, setVideoProgress] = useState<number | null>(null)
   const [imageError, setImageError] = useState<string | null>(null)
   const [videoError, setVideoError] = useState<string | null>(null)
 
@@ -59,16 +63,24 @@ export function LessonDetailsStep() {
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file || !tenant?.id) return
+    const controller = new AbortController()
+    videoAbortRef.current = controller
     setUploadingVideo(true)
+    setVideoProgress(0)
     setVideoError(null)
     try {
-      const result = await uploadCourseVideo(file, tenant.id)
+      const result = await uploadCourseVideo(file, tenant.id, {
+        onProgress: (pct) => setVideoProgress(pct),
+        signal: controller.signal,
+      })
       if (result.success) updateField('video_url', result.url)
-      else setVideoError(result.error)
+      else if (result.error !== 'Upload cancelled') setVideoError(result.error)
     } catch (err) {
       setVideoError(err instanceof Error ? err.message : t('videoUploadError'))
     } finally {
+      videoAbortRef.current = null
       setUploadingVideo(false)
+      setVideoProgress(null)
       if (videoInputRef.current) videoInputRef.current.value = ''
     }
   }
@@ -113,10 +125,15 @@ export function LessonDetailsStep() {
           <IconPhoto className="h-3.5 w-3.5" />
           {t('imageLabel')}
         </Label>
-        {formData.image && (
+        {lessonImagePreview.previewUrl && (
           <div className="relative mb-3 overflow-hidden rounded-lg border">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={formData.image} alt="" className="aspect-video w-full object-cover" />
+            <img
+              src={lessonImagePreview.previewUrl}
+              alt=""
+              className="aspect-video w-full object-cover"
+              onError={lessonImagePreview.markFailed}
+            />
             <Button
               type="button"
               variant="destructive"
@@ -179,7 +196,7 @@ export function LessonDetailsStep() {
           data-testid="lesson-video-file-input"
           onChange={handleVideoUpload}
         />
-        <div className="mb-2 flex items-center gap-2">
+        <div className="mb-2 flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"
@@ -193,8 +210,21 @@ export function LessonDetailsStep() {
             ) : (
               <IconUpload className="mr-2 h-4 w-4" />
             )}
-            {uploadingVideo ? t('videoUploading') : t('videoUpload')}
+            {uploadingVideo
+              ? `${t('videoUploading')}${videoProgress !== null ? ` ${videoProgress}%` : ''}`
+              : t('videoUpload')}
           </Button>
+          {uploadingVideo && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => videoAbortRef.current?.abort()}
+            >
+              <IconX className="mr-1 h-4 w-4" />
+              Cancel
+            </Button>
+          )}
           {formData.video_url && (
             <Button
               type="button"
@@ -207,6 +237,14 @@ export function LessonDetailsStep() {
             </Button>
           )}
         </div>
+        {uploadingVideo && videoProgress !== null && (
+          <div className="mb-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full bg-primary transition-all duration-150"
+              style={{ width: `${videoProgress}%` }}
+            />
+          </div>
+        )}
         <Input
           id="video_url"
           value={formData.video_url}

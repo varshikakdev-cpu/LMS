@@ -1,13 +1,27 @@
 import { getCurrentTenant } from '@/lib/supabase/tenant'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { APP_NAME } from '@/lib/app-name'
 import { hasPlanFeature } from '@/lib/plans/server'
 
 const DEFAULT_TENANT_ID = '00000000-0000-0000-0000-000000000001'
 
+function resolvePlatformOrigin(): string {
+  const platformDomain = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || 'lmsplatform.com'
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim()
+  if ((platformDomain.includes('localhost') || platformDomain.includes('lvh.me')) && !platformDomain.includes(':') && appUrl) {
+    return appUrl.replace(/\/+$/, '')
+  }
+  return platformDomain.includes('localhost') || platformDomain.includes('lvh.me')
+    ? `http://${platformDomain}`
+    : `https://${platformDomain}`
+}
+
 export async function PoweredByBanner() {
-  const tenant = await getCurrentTenant()
-  const t = await getTranslations('landingPageBuilder.poweredBy')
+  const [tenant, t, locale] = await Promise.all([
+    getCurrentTenant(),
+    getTranslations('landingPageBuilder.poweredBy'),
+    getLocale(),
+  ])
 
   // Don't show on main platform or if no tenant
   if (!tenant || tenant.id === DEFAULT_TENANT_ID) return null
@@ -16,10 +30,7 @@ export async function PoweredByBanner() {
   // platform_plans like every other gate, not from a hardcoded plan list.
   if (await hasPlanFeature(tenant.id, 'remove_branding')) return null
 
-  const platformDomain = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || 'lmsplatform.com'
-  const platformUrl = platformDomain.includes('localhost') || platformDomain.includes('lvh.me')
-    ? `http://${platformDomain}`
-    : `https://${platformDomain}`
+  const platformUrl = resolvePlatformOrigin()
   // The real product name (#730), never the hardcoded "LMS V2" version label.
   const platformName = APP_NAME
 
@@ -29,7 +40,7 @@ export async function PoweredByBanner() {
         <p className="text-xs text-muted-foreground">
           {t('text')}{' '}
           <a
-            href={platformUrl}
+            href={`${platformUrl}/${locale}`}
             target="_blank"
             rel="noopener noreferrer"
             className="text-muted-foreground hover:text-foreground transition-colors underline underline-offset-2"
@@ -38,7 +49,7 @@ export async function PoweredByBanner() {
           </a>
           {' '}&mdash;{' '}
           <a
-            href={`${platformUrl}/create-school`}
+            href={`${platformUrl}/${locale}/create-school`}
             target="_blank"
             rel="noopener noreferrer"
             className="text-muted-foreground hover:text-foreground transition-colors underline underline-offset-2"

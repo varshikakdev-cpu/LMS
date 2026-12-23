@@ -25,27 +25,27 @@ const calloutConfig: Record<
   info: {
     icon: IconInfoCircle,
     className: 'border-primary/25 bg-brand-tint text-brand-text',
-    defaultTitle: 'Información',
+    defaultTitle: 'Information',
   },
   warning: {
     icon: IconAlertTriangle,
     className: 'border-warning/30 bg-warning/10 text-warning',
-    defaultTitle: 'Advertencia',
+    defaultTitle: 'Warning',
   },
   tip: {
     icon: IconBulb,
     className: 'border-success/30 bg-success/10 text-success',
-    defaultTitle: 'Consejo',
+    defaultTitle: 'Tip',
   },
   success: {
     icon: IconCircleCheck,
     className: 'border-success/30 bg-success/10 text-success',
-    defaultTitle: 'Correcto',
+    defaultTitle: 'Success',
   },
   danger: {
     icon: IconAlertCircle,
     className: 'border-destructive/30 bg-destructive/10 text-destructive',
-    defaultTitle: 'Importante',
+    defaultTitle: 'Important',
   },
 }
 

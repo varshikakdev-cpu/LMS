@@ -241,7 +241,7 @@ export async function PlatformLanding({ locale }: { locale?: string } = {}) {
                     : "border border-border bg-background text-foreground hover:bg-muted",
                 )}
               >
-                {plan.key === 'free' ? t("hero.cta") : t("pricing.seeAll")}
+                {t("pricing.cardCta")}
                 <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>
             </article>

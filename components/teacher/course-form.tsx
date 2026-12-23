@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
+import { useDebouncedImagePreview } from '@/lib/media/preview-url'
 import { createCourse, updateCourse, checkCourseLimit } from '@/app/actions/teacher/courses'
 import { ImagePicker } from '@/components/teacher/image-picker'
 import { useTenant } from '@/components/tenant/tenant-provider'
@@ -50,8 +51,10 @@ export function CourseForm({ categories, initialData }: CourseFormProps) {
   const t = useTranslations('dashboard.teacher.courseForm')
   const tenant = useTenant()
   const trailerInputRef = useRef<HTMLInputElement>(null)
+  const trailerAbortRef = useRef<AbortController | null>(null)
   const [loading, setLoading] = useState(false)
   const [uploadingTrailer, setUploadingTrailer] = useState(false)
+  const [trailerProgress, setTrailerProgress] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [limitInfo, setLimitInfo] = useState<{
     canCreate: boolean
@@ -70,6 +73,7 @@ export function CourseForm({ categories, initialData }: CourseFormProps) {
     learning_objectives: (initialData?.learning_objectives ?? []).join('\n'),
     estimated_duration_minutes: initialData?.estimated_duration_minutes?.toString() || '',
   })
+  const thumbnailPreview = useDebouncedImagePreview(formData.thumbnail_url)
 
   // Base UI's Select shows the raw value in the closed trigger unless it is
   // given an items map to look the label up in, which is why the status field
@@ -248,13 +252,14 @@ export function CourseForm({ categories, initialData }: CourseFormProps) {
 
           <div className="space-y-2">
             <Label htmlFor="thumbnail_url">{t('thumbnailLabel')}</Label>
-            {formData.thumbnail_url && (
+            {thumbnailPreview.previewUrl && (
               <div className="relative w-full max-w-sm overflow-hidden rounded-lg border">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={formData.thumbnail_url}
+                  src={thumbnailPreview.previewUrl}
                   alt={t('thumbnailLabel')}
                   className="aspect-video w-full object-cover"
+                  onError={thumbnailPreview.markFailed}
                 />
                 <Button
                   type="button"
@@ -282,7 +287,7 @@ export function CourseForm({ categories, initialData }: CourseFormProps) {
             </div>
             <Input
               id="thumbnail_url"
-              type="url"
+              type="text"
               value={formData.thumbnail_url}
               onChange={(e) =>
                 setFormData({ ...formData, thumbnail_url: e.target.value })
@@ -347,23 +352,31 @@ export function CourseForm({ categories, initialData }: CourseFormProps) {
               onChange={async (e) => {
                 const file = e.target.files?.[0]
                 if (!file || !tenant?.id) return
+                const controller = new AbortController()
+                trailerAbortRef.current = controller
                 setUploadingTrailer(true)
+                setTrailerProgress(0)
                 try {
-                  const res = await uploadCourseVideo(file, tenant.id)
+                  const res = await uploadCourseVideo(file, tenant.id, {
+                    onProgress: (pct) => setTrailerProgress(pct),
+                    signal: controller.signal,
+                  })
                   if (res.success) {
                     setFormData((prev) => ({ ...prev, trailer_url: res.url }))
-                  } else {
+                  } else if (res.error !== 'Upload cancelled') {
                     toast.error(res.error)
                   }
                 } catch (err) {
                   toast.error(err instanceof Error ? err.message : t('trailerUploadError'))
                 } finally {
+                  trailerAbortRef.current = null
                   setUploadingTrailer(false)
+                  setTrailerProgress(null)
                   if (trailerInputRef.current) trailerInputRef.current.value = ''
                 }
               }}
             />
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <Button
                 type="button"
                 variant="outline"
@@ -376,13 +389,36 @@ export function CourseForm({ categories, initialData }: CourseFormProps) {
                 ) : (
                   <IconUpload className="mr-2 h-4 w-4" />
                 )}
-                {uploadingTrailer ? t('trailerUploading') : t('trailerUpload')}
+                {uploadingTrailer
+                  ? `${t('trailerUploading')}${trailerProgress !== null ? ` ${trailerProgress}%` : ''}`
+                  : t('trailerUpload')}
               </Button>
+              {uploadingTrailer && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => trailerAbortRef.current?.abort()}
+                >
+                  <IconX className="mr-1 h-4 w-4" />
+                  Cancel
+                </Button>
+              )}
               <span className="text-xs text-muted-foreground">{t('orPasteUrl')}</span>
             </div>
+            {uploadingTrailer && trailerProgress !== null && (
+              <div className="w-full max-w-sm">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full bg-primary transition-all duration-150"
+                    style={{ width: `${trailerProgress}%` }}
+                  />
+                </div>
+              </div>
+            )}
             <Input
               id="trailer_url"
-              type="url"
+              type="text"
               value={formData.trailer_url}
               onChange={(e) =>
                 setFormData({ ...formData, trailer_url: e.target.value })

@@ -1032,6 +1032,11 @@
         "dangerZoneDesc": "Eliminar un curso es permanente y no se puede deshacer. Los estudiantes inscritos perderán el acceso inmediatamente.",
         "enrolledCount": "{count} {count, plural, one {estudiante inscrito} other {estudiantes inscritos}}",
         "settings": "Configuración",
+        "settingsDescription": "Administra los detalles, multimedia, categoría y estado de publicación del curso.",
+        "publishCourse": "Publicar curso",
+        "unpublishCourse": "Pasar a borrador",
+        "publishSuccess": "¡El curso ya está publicado!",
+        "unpublishSuccess": "El curso volvió a borrador.",
         "sequentialCompletion": "Completar lecciones en orden",
         "sequentialCompletionDescription": "Cuando está activado, los estudiantes deben completar las lecciones en orden. No pueden avanzar a lecciones posteriores.",
         "min": "min",
@@ -1484,7 +1489,7 @@
         "trailerRemove": "Quitar video",
         "trailerUploadError": "Error al subir el video",
         "trailerPlaceholder": "https://www.youtube.com/watch?v=... o sube un video MP4/WebM",
-        "trailerHint": "Sube un archivo MP4/WebM/MOV (hasta 50MB) o pega un enlace de YouTube, Vimeo o Loom"
+        "trailerHint": "Sube un archivo MP4/WebM/MOV (hasta 500MB) o pega un enlace de YouTube, Vimeo o Loom"
       },
       "courseDelete": {
         "triggerButton": "Eliminar Curso",
@@ -1754,7 +1759,7 @@
         "videoRemove": "Quitar video",
         "videoUploadError": "Error al subir el video",
         "videoUrlPlaceholder": "O pega la URL del video (YouTube, Vimeo, Loom, Cap o enlace MP4)",
-        "videoUrlHint": "Sube un video MP4, WebM, MOV u OGG (hasta 50MB), o pega un enlace de YouTube, Vimeo, Loom, Cap o código embed.",
+        "videoUrlHint": "Sube un video MP4, WebM, MOV u OGG (hasta 500MB), o pega un enlace de YouTube, Vimeo, Loom, Cap o código embed.",
         "videoUrlUnrecognized": "Enlace no reconocido. Sube un archivo de video o pega un enlace/iframe compatible.",
         "sequenceLabel": "Orden de Aparición",
         "sequenceHint": "Posición de esta lección en el plan de estudios.",
@@ -9733,6 +9738,7 @@
           "f4": "Soporte prioritario"
         }
       },
+      "cardCta": "Empieza Gratis",
       "seeAll": "Comparar todos los planes"
     },
     "cta": {

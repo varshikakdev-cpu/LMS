@@ -71,7 +71,7 @@ export function ImagePicker({ onSelect, trigger }: ImagePickerProps) {
                     handleGenerate()
                   }
                 }}
-                placeholder="Describe an image to generate with AI (e.g. Modern ATM franchise course cover)..."
+                placeholder="Describe an image to generate with AI (e.g. Modern Python & AI bootcamp course cover)..."
                 disabled={isGenerating}
                 className="bg-background"
                 data-testid="ai-image-prompt-input"

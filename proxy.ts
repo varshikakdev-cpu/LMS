@@ -168,6 +168,13 @@ function requestAuthority(request: NextRequest): string {
   return request.headers.get('x-forwarded-host') || request.headers.get('host') || ''
 }
 
+function absoluteRedirect(url: URL): NextResponse {
+  return new NextResponse(null, {
+    status: 307,
+    headers: { Location: url.toString() },
+  })
+}
+
 function publicRedirectUrl(request: NextRequest, path: string): URL {
   const url = new URL(path, request.url)
   const forwardedProto = request.headers.get('x-forwarded-proto')
@@ -308,7 +315,7 @@ export default async function proxy(request: NextRequest) {
           tenant = t.status === 'active' ? { id: t.id, status: 'active' } : null
         } else if (!domainError) {
           // Fallback check against tenants.domain
-          const { data: directData } = await supabaseLookup
+          const { data: directData, error: directError } = await supabaseLookup
             .from('tenants')
             .select('id, slug, status')
             .ilike('domain', customDomain)
@@ -316,7 +323,7 @@ export default async function proxy(request: NextRequest) {
           if (directData?.status === 'suspended') {
             suspendedSlug = directData.slug
             tenant = null
-          } else {
+          } else if (!directError) {
             tenant = directData?.status === 'active' ? { id: directData.id, status: 'active' } : null
           }
         }
@@ -329,7 +336,7 @@ export default async function proxy(request: NextRequest) {
         if (data?.status === 'suspended') {
           suspendedSlug = tenantSlug!
           tenant = null
-        } else {
+        } else if (!error) {
           tenant = data?.status === 'active' ? { id: data.id, status: 'active' } : null
         }
       }
@@ -352,7 +359,7 @@ export default async function proxy(request: NextRequest) {
         suspendedUrl.hostname = currentHostname.endsWith('.localhost')
           ? 'localhost'
           : (process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || request.headers.get('host') || 'localhost:3000').split(':')[0]
-        return NextResponse.redirect(suspendedUrl)
+        return absoluteRedirect(suspendedUrl)
       }
     }
 
@@ -369,7 +376,7 @@ export default async function proxy(request: NextRequest) {
       platformUrl.hostname = currentHostname.endsWith('.localhost')
         ? 'localhost'
         : (process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || request.headers.get('host') || 'localhost:3000').split(':')[0]
-      return NextResponse.redirect(platformUrl)
+      return absoluteRedirect(platformUrl)
     }
     tenantId = tenant.id
   }
