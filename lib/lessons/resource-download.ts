@@ -12,9 +12,11 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { hasCourseAccess } from '@/lib/services/course-access'
+import { signLocalResourceToken } from '@/lib/lessons/resource-token'
 
 /** Seconds a signed URL stays valid. Callers open it right away. */
 export const RESOURCE_URL_TTL_SECONDS = 300
+export const LOCAL_RESOURCE_PREFIX = 'local:'
 
 export type ResourceDownloadResult =
   | { ok: true; url: string; expiresIn: number; fileName: string; mimeType: string | null }
@@ -60,6 +62,23 @@ export async function signLessonResourceDownload(
 
   if (!(await canDownload(admin, { tenantId, userId, courseId, authorId: resource.lessons?.courses?.author_id }))) {
     return { ok: false, code: 'access_denied' }
+  }
+
+  if (resource.file_path.startsWith(LOCAL_RESOURCE_PREFIX)) {
+    const token = signLocalResourceToken({
+      tenantId,
+      lessonId: resource.lesson_id,
+      resourceId: resource.id,
+      userId,
+      ttlSeconds: RESOURCE_URL_TTL_SECONDS,
+    })
+    return {
+      ok: true,
+      url: `/api/lessons/${resource.lesson_id}/resources/${resource.id}/download?token=${encodeURIComponent(token)}`,
+      expiresIn: RESOURCE_URL_TTL_SECONDS,
+      fileName: resource.file_name,
+      mimeType: resource.mime_type,
+    }
   }
 
   const { data: signed, error: signError } = await admin.storage

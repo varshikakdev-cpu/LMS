@@ -1815,7 +1815,7 @@
         "resourcesDescription": "Upload downloadable files for students (PDFs, worksheets, etc.)",
         "uploadFiles": "Upload files",
         "dropFilesHere": "or drag and drop",
-        "maxFileSize": "Max 10MB per file",
+        "maxFileSize": "Max 50MB per file",
         "noResources": "No resources uploaded yet",
         "deleteResource": "Delete resource",
         "uploading": "Uploading...",

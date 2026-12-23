@@ -190,4 +190,38 @@ describe('GET /api/lessons/:lessonId/resources/:resourceId/url', () => {
     state.signError = { message: 'Object not found' }
     expect((await get(2001, 7)).status).toBe(500)
   })
+
+  it('signs local VPS lesson-resources without calling Supabase storage and enforces private path isolation', async () => {
+    const { verifyLocalResourceToken, signLocalResourceToken } = await import('@/lib/lessons/resource-token')
+    const { resolveLocalStoragePath, resolvePrivateResourcePath } = await import('@/lib/storage/local-storage')
+
+    expect(resolveLocalStoragePath('lesson-resources', `${TENANT}/2001/doc.pdf`)).toBeNull()
+    expect(resolvePrivateResourcePath('../../etc/passwd')).toBeNull()
+    expect(resolvePrivateResourcePath(`${TENANT}/2001/doc.pdf`)).toContain('lesson-resources')
+
+    state.resources = [{ ...RESOURCE, file_path: `local:${TENANT}/2001/doc.pdf` }]
+    state.access = false
+    expect((await get(2001, 7)).status).toBe(403)
+
+    state.access = true
+    const res = await get(2001, 7)
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(body.url).toMatch(/^\/api\/lessons\/2001\/resources\/7\/download\?token=/)
+    expect(state.signed).toEqual([])
+
+    const token = decodeURIComponent(body.url.split('token=')[1])
+    const verified = verifyLocalResourceToken(token)
+    expect(verified).toEqual({ tenantId: TENANT, lessonId: 2001, resourceId: 7, userId: 'student-1' })
+    expect(verifyLocalResourceToken(`${token}x`)).toBeNull()
+
+    const expiredToken = signLocalResourceToken({
+      tenantId: TENANT,
+      lessonId: 2001,
+      resourceId: 7,
+      userId: 'student-1',
+      ttlSeconds: -1,
+    })
+    expect(verifyLocalResourceToken(expiredToken)).toBeNull()
+  })
 })

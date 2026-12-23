@@ -76,12 +76,7 @@ export function getMimeTypeForPath(filePath: string): string {
   return MIME_BY_EXT[ext] || 'application/octet-stream'
 }
 
-/**
- * Safely resolves `<bucket>/<relativePath>` inside the storage root,
- * rejecting any path traversal attempts.
- */
-export function resolveLocalStoragePath(bucket: string, relativePath: string): string | null {
-  if (!ALLOWED_LOCAL_BUCKETS.has(bucket)) return null
+function resolvePathInBucket(bucket: string, relativePath: string): string | null {
   const root = getLocalStorageRoot()
   const cleanRel = relativePath.replace(/^\/+/, '')
   const resolved = path.resolve(root, bucket, cleanRel)
@@ -90,6 +85,39 @@ export function resolveLocalStoragePath(bucket: string, relativePath: string): s
     return null
   }
   return resolved
+}
+
+/**
+ * Safely resolves `<bucket>/<relativePath>` inside an allowlisted public local bucket,
+ * rejecting any path traversal attempts.
+ */
+export function resolveLocalStoragePath(bucket: string, relativePath: string): string | null {
+  if (!ALLOWED_LOCAL_BUCKETS.has(bucket)) return null
+  return resolvePathInBucket(bucket, relativePath)
+}
+
+/**
+ * Resolves a private lesson resource path safely inside `<root>/lesson-resources`.
+ * Intentionally outside `ALLOWED_LOCAL_BUCKETS` so public `/api/storage/files/*`
+ * never exposes paid lesson documents without signed entitlement tokens.
+ */
+export function resolvePrivateResourcePath(relativePath: string): string | null {
+  return resolvePathInBucket('lesson-resources', relativePath)
+}
+
+async function writeWebStreamToFile(
+  target: string,
+  webStream: ReadableStream<Uint8Array>,
+): Promise<void> {
+  await fsp.mkdir(path.dirname(target), { recursive: true })
+  const nodeStream = Readable.fromWeb(webStream as unknown as WebReadableStream)
+  const writeStream = fs.createWriteStream(target)
+  try {
+    await pipeline(nodeStream, writeStream)
+  } catch (err) {
+    await fsp.unlink(target).catch(() => {})
+    throw err
+  }
 }
 
 export function getLocalPublicUrl(bucket: string, relativePath: string): string {
@@ -124,16 +152,31 @@ export async function saveLocalFileStream(
   if (!target) {
     throw new Error(`Invalid storage target: ${bucket}/${relativePath}`)
   }
-  await fsp.mkdir(path.dirname(target), { recursive: true })
-  const nodeStream = Readable.fromWeb(webStream as unknown as WebReadableStream)
-  const writeStream = fs.createWriteStream(target)
+  await writeWebStreamToFile(target, webStream)
+  return getLocalPublicUrl(bucket, relativePath)
+}
+
+export async function savePrivateResourceFileStream(
+  relativePath: string,
+  webStream: ReadableStream<Uint8Array>,
+): Promise<void> {
+  const target = resolvePrivateResourcePath(relativePath)
+  if (!target) {
+    throw new Error(`Invalid private resource target: ${relativePath}`)
+  }
+  await writeWebStreamToFile(target, webStream)
+}
+
+export async function deletePrivateResourceFile(relativePath: string): Promise<boolean> {
+  const target = resolvePrivateResourcePath(relativePath)
+  if (!target) return false
   try {
-    await pipeline(nodeStream, writeStream)
+    await fsp.unlink(target)
+    return true
   } catch (err) {
-    await fsp.unlink(target).catch(() => {})
+    if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') return false
     throw err
   }
-  return getLocalPublicUrl(bucket, relativePath)
 }
 
 export function hasLocalFile(bucket: string, relativePath: string): boolean {

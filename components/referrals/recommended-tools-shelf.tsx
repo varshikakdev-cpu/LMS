@@ -19,6 +19,7 @@ export async function RecommendedToolsShelf({
       .eq('status', 'active')
       .eq('featured_in_lms', true)
       .neq('slug', 'lms-platform')
+      .not('app_url', 'ilike', '%example.com%')
       .or(`tenant_id.eq.${tenantId},tenant_id.is.null`)
       .order('tenant_id', { ascending: false, nullsFirst: false })
       .order('created_at', { ascending: true })

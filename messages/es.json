@@ -1815,7 +1815,7 @@
         "resourcesDescription": "Sube archivos descargables para los estudiantes (PDFs, hojas de cálculo, etc.)",
         "uploadFiles": "Subir archivos",
         "dropFilesHere": "o arrastra y suelta",
-        "maxFileSize": "Máximo 10MB por archivo",
+        "maxFileSize": "Máximo 50MB por archivo",
         "noResources": "Aún no se han subido recursos",
         "deleteResource": "Eliminar recurso",
         "uploading": "Subiendo...",

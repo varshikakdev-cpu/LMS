@@ -55,6 +55,9 @@ const nextConfig: NextConfig = {
   typescript: { ignoreBuildErrors: true },
   experimental: {
     agentUpgrade: 'security',
+    serverActions: {
+      bodySizeLimit: '55mb',
+    },
     // Both are used repo-wide via barrel named imports (672 files each);
     // this lets Next.js rewrite them to per-icon imports at build time.
     optimizePackageImports: ['@tabler/icons-react', 'lucide-react', 'recharts', 'motion'],

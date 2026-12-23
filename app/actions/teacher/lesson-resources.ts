@@ -4,22 +4,27 @@ import { createAdminClient, type ActionResult } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import {getCurrentTenantId, getCurrentUserId } from '@/lib/supabase/tenant'
 import { getUserRole } from '@/lib/supabase/get-user-role'
-import { signLessonResourceDownload } from '@/lib/lessons/resource-download'
+import { signLessonResourceDownload, LOCAL_RESOURCE_PREFIX } from '@/lib/lessons/resource-download'
+import {
+  deletePrivateResourceFile,
+  getTenantStorageQuotaBytes,
+  savePrivateResourceFileStream,
+} from '@/lib/storage/local-storage'
 import { nanoid } from 'nanoid'
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
-const ALLOWED_TYPES = [
-  'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.ms-excel',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'text/csv',
-  'image/jpeg',
-  'image/png',
-  'image/gif',
-  'image/webp',
-]
+const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50MB
+const MIME_TO_EXT: Record<string, string> = {
+  'application/pdf': 'pdf',
+  'application/msword': 'doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.ms-excel': 'xls',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  'text/csv': 'csv',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+}
 
 async function verifyLessonOwnership(lessonId: number) {
   const supabase = await createClient()
@@ -62,26 +67,48 @@ export async function uploadLessonResource(
     }
 
     if (file.size > MAX_FILE_SIZE) {
-      return { success: false, error: 'File size must be under 10MB' }
+      return { success: false, error: 'File size must be under 50MB' }
     }
 
-    if (!ALLOWED_TYPES.includes(file.type)) {
+    const ext = MIME_TO_EXT[file.type]
+    if (!ext) {
       return { success: false, error: 'File type not allowed' }
     }
 
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'bin'
     const storagePath = `${tenantId}/${lessonId}/${nanoid()}.${ext}`
-
     const adminClient = createAdminClient()
 
-    const { error: uploadError } = await adminClient.storage
-      .from('lesson-resources')
-      .upload(storagePath, file, {
-        contentType: file.type,
-        upsert: false,
-      })
+    const { data: tenantRow } = await adminClient
+      .from('tenants')
+      .select('plan, billing_mode')
+      .eq('id', tenantId)
+      .maybeSingle()
 
-    if (uploadError) throw uploadError
+    const quotaBytes = tenantRow
+      ? getTenantStorageQuotaBytes(tenantRow.plan, tenantRow.billing_mode)
+      : null
+    if (quotaBytes !== null) {
+      const [{ data: assetRows }, { data: resourceRows }] = await Promise.all([
+        adminClient.from('tenant_assets').select('size_bytes').eq('tenant_id', tenantId).limit(10000),
+        adminClient
+          .from('lesson_resources')
+          .select('file_size')
+          .eq('tenant_id', tenantId)
+          .like('file_path', `${LOCAL_RESOURCE_PREFIX}%`)
+          .limit(10000),
+      ])
+      const usedBytes =
+        (assetRows ?? []).reduce((s, r) => s + (typeof r.size_bytes === 'number' ? r.size_bytes : 0), 0) +
+        (resourceRows ?? []).reduce((s, r) => s + (typeof r.file_size === 'number' ? r.file_size : 0), 0)
+      if (usedBytes + file.size > quotaBytes) {
+        return {
+          success: false,
+          error: 'Storage quota exceeded for your current plan. Upgrade to upload more files.',
+        }
+      }
+    }
+
+    await savePrivateResourceFileStream(storagePath, file.stream())
 
     // Get current max display_order
     const { data: existing } = await adminClient
@@ -100,7 +127,7 @@ export async function uploadLessonResource(
         lesson_id: lessonId,
         tenant_id: tenantId,
         file_name: file.name,
-        file_path: storagePath,
+        file_path: `${LOCAL_RESOURCE_PREFIX}${storagePath}`,
         file_size: file.size,
         mime_type: file.type,
         uploaded_by: userId,
@@ -109,7 +136,10 @@ export async function uploadLessonResource(
       .select('id, file_name, file_size, mime_type')
       .single()
 
-    if (insertError) throw insertError
+    if (insertError) {
+      await deletePrivateResourceFile(storagePath).catch(() => {})
+      throw insertError
+    }
 
     return { success: true, data: resource }
   } catch (err) {
@@ -151,10 +181,14 @@ export async function deleteLessonResource(
       return { success: false, error: 'Access denied' }
     }
 
-    // Remove from storage
-    await adminClient.storage
-      .from('lesson-resources')
-      .remove([resource.file_path])
+    // Remove from storage (VPS local disk for new files, Supabase fallback for legacy)
+    if (resource.file_path.startsWith(LOCAL_RESOURCE_PREFIX)) {
+      await deletePrivateResourceFile(resource.file_path.slice(LOCAL_RESOURCE_PREFIX.length))
+    } else {
+      await adminClient.storage
+        .from('lesson-resources')
+        .remove([resource.file_path])
+    }
 
     // Remove from DB
     const { error } = await adminClient
