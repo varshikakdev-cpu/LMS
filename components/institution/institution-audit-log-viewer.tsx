@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useState, useSyncExternalStore } from 'react'
 import { Shield, Clock, User, FileText, ChevronRight, Filter } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -11,17 +11,15 @@ interface InstitutionAuditLogViewerProps {
   className?: string
 }
 
+const emptySubscribe = () => () => {}
+
 export function InstitutionAuditLogViewer({
   initialLogs,
   className,
 }: InstitutionAuditLogViewerProps) {
   const [selectedLog, setSelectedLog] = useState<InstitutionAuditLog | null>(null)
   const [filterAction, setFilterAction] = useState<string>('all')
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false)
 
   const filteredLogs = filterAction === 'all'
     ? initialLogs
