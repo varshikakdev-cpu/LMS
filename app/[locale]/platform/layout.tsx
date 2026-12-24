@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-async function PlatformSidebarWithCount({ userId }: { userId: string }) {
+async function getPlatformSidebarCounts(userId: string) {
   const adminClient = createAdminClient()
   const [{ count: pendingCount }, { count: atRiskCount }, { count: openTicketsCount }, { count: orgCount }] = await Promise.all([
     adminClient
@@ -43,14 +43,12 @@ async function PlatformSidebarWithCount({ userId }: { userId: string }) {
       .eq('status', 'active'),
   ])
 
-  return (
-    <PlatformSidebar
-      pendingBillingCount={pendingCount ?? 0}
-      atRiskCount={atRiskCount ?? 0}
-      openTicketsCount={openTicketsCount ?? 0}
-      hasOrganization={(orgCount ?? 0) > 0}
-    />
-  )
+  return {
+    pendingBillingCount: pendingCount ?? 0,
+    atRiskCount: atRiskCount ?? 0,
+    openTicketsCount: openTicketsCount ?? 0,
+    hasOrganization: (orgCount ?? 0) > 0,
+  }
 }
 
 async function PlatformHeaderBell({ userId }: { userId: string }) {
@@ -136,12 +134,12 @@ export default async function PlatformLayout({
     redirect(`/${locale}/auth/login`)
   }
 
+  const sidebarCounts = await getPlatformSidebarCounts(user.id)
+
   return (
     <NextIntlClientProvider messages={allMessages}>
     <SidebarProvider>
-      <Suspense fallback={<PlatformSidebar pendingBillingCount={0} />}>
-        <PlatformSidebarWithCount userId={user.id} />
-      </Suspense>
+      <PlatformSidebar {...sidebarCounts} />
       <SidebarInset className="min-w-0 overflow-x-clip">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
           <SidebarTrigger className="-ml-1" />

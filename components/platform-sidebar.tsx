@@ -125,7 +125,7 @@ export function PlatformSidebar({
   ]
 
   // Determine locale prefix from pathname
-  const localeMatch = pathname.match(/^\/(en|es)/)
+  const localeMatch = pathname.match(/^\/(en|es|ta)/)
   const localePrefix = localeMatch ? localeMatch[0] : '/en'
 
   return (

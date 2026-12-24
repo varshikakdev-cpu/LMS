@@ -672,5 +672,12 @@ describe('V1.0.1–V1.0.3 Stabilization Regressions', () => {
     )
     expect(tenantsSrc).toContain('min-w-0 w-full max-w-full flex-1')
     expect(tenantsSrc).toContain('matching')
+
+    const platformLayoutSrc = readFileSync(
+      path.resolve(process.cwd(), 'app/[locale]/platform/layout.tsx'),
+      'utf8',
+    )
+    expect(platformLayoutSrc).toContain('<PlatformSidebar {...sidebarCounts} />')
+    expect(platformLayoutSrc).not.toContain('<Suspense fallback={<PlatformSidebar')
   })
 })
