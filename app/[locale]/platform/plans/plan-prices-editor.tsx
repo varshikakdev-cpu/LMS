@@ -56,7 +56,7 @@ const EMPTY_FORM = {
   paymentProvider: PLATFORM_BILLING_UI_PROVIDERS[0] as string,
   interval: "monthly" as string,
   providerPriceId: "",
-  currency: "usd" as string,
+  currency: "inr" as string,
   amount: "",
   isActive: true,
 }
@@ -318,7 +318,7 @@ export function PlanPricesEditor({
                     onValueChange={(v) => v && setForm((p) => ({ ...p, paymentProvider: v }))}
                   >
                     <SelectTrigger id={`provider-${planId}`} className="w-full" data-testid="plan-price-provider-select">
-                      <SelectValue />
+                      <SelectValue>{providerLabel(form.paymentProvider)}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {PLATFORM_BILLING_UI_PROVIDERS.map((provider) => (
@@ -337,7 +337,9 @@ export function PlanPricesEditor({
                     onValueChange={(v) => v && setForm((p) => ({ ...p, interval: v }))}
                   >
                     <SelectTrigger id={`interval-${planId}`} className="w-full" data-testid="plan-price-interval-select">
-                      <SelectValue />
+                      <SelectValue>
+                        <span className="capitalize">{form.interval}</span>
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {PLAN_PRICE_INTERVALS.map((interval) => (
@@ -388,7 +390,7 @@ export function PlanPricesEditor({
                     onValueChange={(v) => v && setForm((p) => ({ ...p, currency: v }))}
                   >
                     <SelectTrigger id={`currency-${planId}`} className="w-full">
-                      <SelectValue />
+                      <SelectValue>{form.currency.toUpperCase()}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {PLAN_PRICE_CURRENCIES.map((currency) => (

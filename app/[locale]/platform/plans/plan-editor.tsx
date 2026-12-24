@@ -112,15 +112,19 @@ export function PlanEditor({ plan }: Props) {
           <div className="space-y-4 py-2">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label>Name</Label>
+                <Label htmlFor={`plan-name-${plan.plan_id}`}>Name</Label>
                 <Input
+                  id={`plan-name-${plan.plan_id}`}
+                  name="name"
                   value={formData.name}
                   onChange={(e) => setFormData(p => ({ ...p, name: e.target.value }))}
                 />
               </div>
               <div>
-                <Label>Sort Order</Label>
+                <Label htmlFor={`plan-sort-${plan.plan_id}`}>Sort Order</Label>
                 <Input
+                  id={`plan-sort-${plan.plan_id}`}
+                  name="sort_order"
                   type="number"
                   value={formData.sort_order}
                   onChange={(e) => setFormData(p => ({ ...p, sort_order: Number(e.target.value) }))}
@@ -129,8 +133,10 @@ export function PlanEditor({ plan }: Props) {
             </div>
             <div className="grid grid-cols-3 gap-4">
               <div>
-                <Label>Monthly Price (USD)</Label>
+                <Label htmlFor={`plan-monthly-${plan.plan_id}`}>Monthly Price (INR ₹)</Label>
                 <Input
+                  id={`plan-monthly-${plan.plan_id}`}
+                  name="price_monthly"
                   type="number"
                   step="0.01"
                   value={formData.price_monthly}
@@ -139,8 +145,10 @@ export function PlanEditor({ plan }: Props) {
                 />
               </div>
               <div>
-                <Label>Yearly Price (USD)</Label>
+                <Label htmlFor={`plan-yearly-${plan.plan_id}`}>Yearly Price (INR ₹)</Label>
                 <Input
+                  id={`plan-yearly-${plan.plan_id}`}
+                  name="price_yearly"
                   type="number"
                   step="0.01"
                   value={formData.price_yearly}
@@ -148,8 +156,10 @@ export function PlanEditor({ plan }: Props) {
                 />
               </div>
               <div>
-                <Label>Txn Fee %</Label>
+                <Label htmlFor={`plan-fee-${plan.plan_id}`}>Txn Fee %</Label>
                 <Input
+                  id={`plan-fee-${plan.plan_id}`}
+                  name="transaction_fee_percent"
                   type="number"
                   step="0.1"
                   min="0"
@@ -160,8 +170,10 @@ export function PlanEditor({ plan }: Props) {
               </div>
             </div>
             <div>
-              <Label>Limits (JSON)</Label>
+              <Label htmlFor={`plan-limits-${plan.plan_id}`}>Limits (JSON)</Label>
               <textarea
+                id={`plan-limits-${plan.plan_id}`}
+                name="limits_json"
                 className="w-full border rounded-md p-2 text-xs font-mono bg-muted mt-1"
                 rows={6}
                 value={formData.limits_json}

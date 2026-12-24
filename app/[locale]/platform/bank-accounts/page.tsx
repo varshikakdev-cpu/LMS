@@ -29,7 +29,7 @@ export default async function PlatformBankAccountsPage({ params }: { params: Pro
   const noneActive = accounts !== null && accounts.length > 0 && !accounts.some((a) => a.isActive)
 
   return (
-    <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-bank-accounts-page">
+    <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-bank-accounts-page">
       <PlatformPageHeader title={t('title')} description={t('description')} actions={<AddBankAccountDialog />} />
 
       {noneActive ? (

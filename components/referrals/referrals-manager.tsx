@@ -206,6 +206,7 @@ export function ReferralsManager({
                     id="ref-max"
                     type="number"
                     min={1}
+                    max={1000000}
                     value={maxUses}
                     onChange={(e) => setMaxUses(e.target.value)}
                     placeholder="Unlimited"

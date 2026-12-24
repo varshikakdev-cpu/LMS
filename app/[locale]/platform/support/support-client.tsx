@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
 import { IconCheck, IconExternalLink, IconLifebuoy, IconSearch, IconSend } from '@tabler/icons-react'
 import {
@@ -50,6 +51,20 @@ const PRIORITY_RANK: Record<SupportTicketPriority, number> = {
   low: 3,
 }
 
+const PRIORITY_LABELS: Record<SupportTicketPriority, string> = {
+  urgent: 'Urgent',
+  high: 'High',
+  normal: 'Normal',
+  low: 'Low',
+}
+
+const STATUS_LABELS: Record<SupportTicketStatus, string> = {
+  open: 'Open',
+  in_progress: 'In Progress',
+  resolved: 'Resolved',
+  closed: 'Closed',
+}
+
 const STATUS_STYLES: Record<SupportTicketStatus, string> = {
   open: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
   in_progress: 'bg-blue-500/15 text-blue-700 dark:text-blue-400',
@@ -80,6 +95,7 @@ export function PlatformSupportClient({
   activeFilter: string
 }) {
   const router = useRouter()
+  const locale = useLocale()
   const [isPending, startTransition] = useTransition()
   const [selectedId, setSelectedId] = useState<string | null>(initialTickets[0]?.ticket_id ?? null)
   const [replyText, setReplyText] = useState('')
@@ -172,9 +188,9 @@ export function PlatformSupportClient({
               variant={activeFilter === tab ? 'default' : 'outline'}
               size="sm"
               nativeButton={false}
-              render={<Link href={tab === 'all' ? '/platform/support' : `/platform/support?status=${tab}`} />}
+              render={<Link href={tab === 'all' ? `/${locale}/platform/support` : `/${locale}/platform/support?status=${tab}`} />}
             >
-              {tab === 'all' ? 'All' : tab.replace('_', ' ')}
+              {tab === 'all' ? 'All' : STATUS_LABELS[tab]}
             </Button>
           ))}
         </div>
@@ -190,8 +206,12 @@ export function PlatformSupportClient({
             />
           </div>
           <Select value={priorityFilter} onValueChange={(v) => v && setPriorityFilter(v)}>
-            <SelectTrigger className="h-9 w-[140px]">
-              <SelectValue placeholder="Priority" />
+            <SelectTrigger className="h-9 w-[140px]" aria-label="Filter by priority">
+              <SelectValue placeholder="All Priorities">
+                {priorityFilter === 'all'
+                  ? 'All Priorities'
+                  : (PRIORITY_LABELS[priorityFilter as SupportTicketPriority] ?? priorityFilter)}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Priorities</SelectItem>
@@ -202,8 +222,12 @@ export function PlatformSupportClient({
             </SelectContent>
           </Select>
           <Select value={categoryFilter} onValueChange={(v) => v && setCategoryFilter(v)}>
-            <SelectTrigger className="h-9 w-[170px]">
-              <SelectValue placeholder="Category" />
+            <SelectTrigger className="h-9 w-[170px]" aria-label="Filter by category">
+              <SelectValue placeholder="All Categories">
+                {categoryFilter === 'all'
+                  ? 'All Categories'
+                  : (CATEGORY_LABELS[categoryFilter as SupportTicketCategory] ?? categoryFilter)}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Categories</SelectItem>
@@ -253,7 +277,7 @@ export function PlatformSupportClient({
                     <div className="flex items-start justify-between gap-2">
                       <p className="line-clamp-1 font-semibold text-sm">{ticket.subject}</p>
                       <Badge variant="secondary" className={`shrink-0 text-[10px] ${STATUS_STYLES[ticket.status]}`}>
-                        {ticket.status.replace('_', ' ')}
+                        {STATUS_LABELS[ticket.status]}
                       </Badge>
                     </div>
                     <p className="mt-1 text-xs font-medium text-muted-foreground">
@@ -263,7 +287,7 @@ export function PlatformSupportClient({
                       <span>{CATEGORY_LABELS[ticket.category]}</span>
                       <span>•</span>
                       <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${PRIORITY_STYLES[ticket.priority]}`}>
-                        {ticket.priority}
+                        {PRIORITY_LABELS[ticket.priority]}
                       </span>
                       <span className="ml-auto" suppressHydrationWarning>{new Date(ticket.updated_at).toLocaleDateString()}</span>
                     </div>
@@ -280,7 +304,8 @@ export function PlatformSupportClient({
                   <div>
                     <CardTitle className="text-lg">{selected.subject}</CardTitle>
                     <CardDescription className="mt-1">
-                      {selected.tenant_name} ({selected.tenant_slug}) · Plan: {selected.tenant_plan || 'free'} · Requested by{' '}
+                      {selected.tenant_name} ({selected.tenant_slug}) · Plan:{' '}
+                      <span className="capitalize">{selected.tenant_plan || 'free'}</span> · Requested by{' '}
                       {selected.creator_name || 'Admin'}
                     </CardDescription>
                   </div>
@@ -302,7 +327,7 @@ export function PlatformSupportClient({
                       size="sm"
                       variant="outline"
                       nativeButton={false}
-                      render={<Link href={`/platform/tenants/${selected.tenant_id}`} />}
+                      render={<Link href={`/${locale}/platform/tenants/${selected.tenant_id}`} />}
                       className="gap-1.5"
                     >
                       Manage Org
@@ -342,8 +367,10 @@ export function PlatformSupportClient({
                       value={nextStatus ?? selected.status}
                       onValueChange={(v) => setNextStatus(v as SupportTicketStatus)}
                     >
-                      <SelectTrigger className="w-[160px]">
-                        <SelectValue />
+                      <SelectTrigger className="w-[160px]" aria-label="Ticket status">
+                        <SelectValue>
+                          {STATUS_LABELS[nextStatus ?? selected.status]}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="open">Open</SelectItem>

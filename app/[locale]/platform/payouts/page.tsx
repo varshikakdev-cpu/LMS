@@ -179,7 +179,7 @@ export default async function PlatformPayoutsPage({
   ]
 
   return (
-    <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-payouts">
+    <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-payouts">
       <PlatformPageHeader title={t('title')} description={t('description')} />
 
       <StatStrip stats={metrics} className="mb-8" data-testid="payouts-metrics" />

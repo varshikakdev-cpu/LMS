@@ -7433,7 +7433,7 @@
     },
     "bankAccounts": {
       "title": "Payment accounts",
-      "description": "Where organizations pay platform fees: bank transfer, Zelle, Binance, PayPal, Zinli, cash or Pago Móvil. Organizations see the active accounts in their balance currency, or the active USD ones when there are none. One active account per method and currency. Every change is audited.",
+      "description": "Where organizations pay platform fees: bank transfer, UPI, Zelle, Binance, PayPal, Zinli, cash or Pago Móvil. Organizations see the active accounts in their balance currency, or the active USD ones when there are none. One active account per method and currency. Every change is audited.",
       "add": "Add account",
       "edit": "Edit",
       "activate": "Activate",
@@ -10911,7 +10911,7 @@
       "step1": "In n8n add a Webhook node (method POST) and copy its Production URL.",
       "step2": "Paste it here as a new endpoint and press Send test.",
       "step3": "Choose the events you want, then build your workflow after the Webhook node.",
-      "verify": "Every request carries X-Webhook-Id, X-Webhook-Event, X-Webhook-Timestamp and X-Webhook-Signature (v1=HMAC-SHA256 of \"timestamp.body\" with your secret). Failed deliveries retry for about 2 days. See docs/WEBHOOKS.md."
+      "verify": "Every request carries X-Webhook-Id, X-Webhook-Event, X-Webhook-Timestamp and X-Webhook-Signature (v1=HMAC-SHA256 of \"timestamp.body\" with your secret). Failed deliveries retry for about 2 days."
     },
     "errors": {
       "forbidden": "You don't have permission to manage webhooks.",

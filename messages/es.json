@@ -7433,7 +7433,7 @@
     },
     "bankAccounts": {
       "title": "Cuentas de pago",
-      "description": "Adónde pagan las organizaciones sus comisiones de plataforma: transferencia bancaria, Zelle, Binance, PayPal, Zinli, efectivo o Pago Móvil. Cada organización ve las cuentas activas en la moneda de su saldo, o las activas en USD si no hay ninguna. Una cuenta activa por método y moneda. Cada cambio queda auditado.",
+      "description": "Adónde pagan las organizaciones sus comisiones de plataforma: transferencia bancaria, UPI, Zelle, Binance, PayPal, Zinli, efectivo o Pago Móvil. Cada organización ve las cuentas activas en la moneda de su saldo, o las activas en USD si no hay ninguna. Una cuenta activa por método y moneda. Cada cambio queda auditado.",
       "add": "Agregar cuenta",
       "edit": "Editar",
       "activate": "Activar",
@@ -10911,7 +10911,7 @@
       "step1": "En n8n agrega un nodo Webhook (método POST) y copia su Production URL.",
       "step2": "Pégala aquí como un nuevo endpoint y pulsa Enviar prueba.",
       "step3": "Elige los eventos que quieres y construye tu flujo después del nodo Webhook.",
-      "verify": "Cada solicitud incluye X-Webhook-Id, X-Webhook-Event, X-Webhook-Timestamp y X-Webhook-Signature (v1=HMAC-SHA256 de \"timestamp.body\" con tu secreto). Las entregas fallidas se reintentan durante unos 2 días. Ver docs/WEBHOOKS.md."
+      "verify": "Cada solicitud incluye X-Webhook-Id, X-Webhook-Event, X-Webhook-Timestamp y X-Webhook-Signature (v1=HMAC-SHA256 de \"timestamp.body\" con tu secreto). Las entregas fallidas se reintentan durante unos 2 días."
     },
     "errors": {
       "forbidden": "No tienes permiso para gestionar webhooks.",

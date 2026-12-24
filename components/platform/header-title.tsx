@@ -8,8 +8,10 @@ const SECTION_KEYS: Record<string, string> = {
   '': 'overview',
   tenants: 'schools',
   marketplace: 'marketplace',
+  support: 'support',
   revenue: 'revenue',
   payouts: 'payouts',
+  referrals: 'referrals',
   billing: 'paymentRequests',
   'billing-health': 'billingHealth',
   plans: 'plans',
@@ -25,7 +27,7 @@ export function PlatformHeaderTitle() {
   const t = useTranslations('platform.sidebar')
   const tNav = useTranslations('userNav')
   const pathname = usePathname()
-  const afterPlatform = pathname.replace(/^\/(en|es)/, '').replace(/^\/platform\/?/, '')
+  const afterPlatform = pathname.replace(/^\/(en|es|ta)/, '').replace(/^\/platform\/?/, '')
   const section = afterPlatform.split('/')[0] ?? ''
   const label =
     section === 'profile'

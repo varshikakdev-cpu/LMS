@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { getLocale } from 'next-intl/server'
 import {
   IconArrowRight,
   IconBuildingStore,
@@ -36,11 +37,14 @@ interface PlatformStats {
 const PLAN_ORDER = ['free', 'starter', 'pro', 'business', 'enterprise']
 const OPEN_REQUEST_STATUSES = ['pending', 'instructions_sent', 'payment_received']
 
-const usd = (n: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n ?? 0)
+const inr = (n: number) =>
+  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n ?? 0)
 
 const money = (n: number, currency: string) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: currency || 'USD' }).format(n ?? 0)
+  new Intl.NumberFormat(currency?.toLowerCase() === 'inr' ? 'en-IN' : 'en-US', {
+    style: 'currency',
+    currency: currency || 'INR',
+  }).format(n ?? 0)
 
 // PostgREST types a to-one embed as an array when it can't see the FK cardinality.
 const embedded = <T,>(v: T | T[] | null | undefined): T | null =>
@@ -59,7 +63,7 @@ interface AttentionItem {
 }
 
 export default async function PlatformOverviewPage() {
-  const adminClient = createAdminClient()
+  const [adminClient, locale] = [createAdminClient(), await getLocale()]
 
   const [
     { data: statsRaw },
@@ -126,8 +130,8 @@ export default async function PlatformOverviewPage() {
       icon: IconReceipt,
       count: pendingCount,
       title: pendingCount === 1 ? 'manual payment awaiting review' : 'manual payments awaiting review',
-      description: 'A school stays on its old plan until you confirm the transfer.',
-      href: '/platform/billing',
+      description: 'An organization stays on its old plan until you confirm the transfer.',
+      href: `/${locale}/platform/billing`,
       cta: 'Review requests',
       rows: (
         <ul className="divide-y divide-border/60 text-xs">
@@ -164,7 +168,7 @@ export default async function PlatformOverviewPage() {
         urgent > 0
           ? `${urgent} downgrade${urgent === 1 ? 's' : ''} to free within 3 days unless payment lands.`
           : 'Grace periods are running — each downgrades to free when its grace ends.',
-      href: '/platform/billing-health',
+      href: `/${locale}/platform/billing-health`,
       cta: 'See countdowns',
     })
   }
@@ -176,7 +180,7 @@ export default async function PlatformOverviewPage() {
       count: cutoffs.length,
       title: cutoffs.length === 1 ? 'access cutoff scheduled' : 'access cutoffs scheduled',
       description: 'Over plan limits. Student access pauses on the cutoff date.',
-      href: '/platform/billing-health',
+      href: `/${locale}/platform/billing-health`,
       cta: 'See dates',
     })
   }
@@ -188,7 +192,7 @@ export default async function PlatformOverviewPage() {
       count: brokenPlans,
       title: brokenPlans === 1 ? 'plan cannot be purchased' : 'plans cannot be purchased',
       description: 'Advertised on the pricing page, but checkout has no working provider price.',
-      href: '/platform/plans',
+      href: `/${locale}/platform/plans`,
       cta: 'Fix prices',
     })
   }
@@ -207,33 +211,33 @@ export default async function PlatformOverviewPage() {
   const metrics: StatItem[] = [
     {
       label: 'Monthly recurring revenue',
-      value: usd(mrr),
+      value: inr(mrr),
       detail:
         (stats.mrr_waived ?? 0) > 0
-          ? `Paying organizations only · ${usd(stats.mrr_waived ?? 0)}/mo given free to comped & internal`
+          ? `Paying organizations only · ${inr(stats.mrr_waived ?? 0)}/mo given free to comped & internal`
           : 'Paying organizations only, normalised to monthly',
-      href: '/platform/revenue',
+      href: `/${locale}/platform/revenue`,
       testId: 'metric-monthly-recurring-revenue',
     },
     {
       label: 'Active organizations',
       value: totalTenants,
       detail: schoolMixDetail,
-      href: '/platform/tenants',
+      href: `/${locale}/platform/tenants`,
       testId: 'metric-active-tenants',
     },
     {
       label: 'Students',
       value: (stats.total_students ?? 0).toLocaleString('en-US'),
       detail: 'Distinct student accounts, all organizations',
-      href: '/platform/tenants',
+      href: `/${locale}/platform/tenants`,
       testId: 'metric-total-students',
     },
     {
       label: 'Pending payments',
       value: pendingCount,
       detail: pendingCount > 0 ? 'Manual transfers to confirm' : 'Nothing to confirm',
-      href: '/platform/billing',
+      href: `/${locale}/platform/billing`,
       tone: pendingCount > 0 ? 'warning' : 'default',
       testId: 'metric-pending-payments',
     },
@@ -246,7 +250,7 @@ export default async function PlatformOverviewPage() {
   const maxPlan = Math.max(...planRows.map(([, n]) => n), 1)
 
   return (
-    <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-overview">
+    <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-overview">
       <PlatformPageHeader
         title="Overview"
         description="What needs you first, then the numbers. Everything here is live across every organization."
@@ -327,7 +331,7 @@ export default async function PlatformOverviewPage() {
           title="Recent organizations"
           description="Newest sign-ups first."
           action={
-            <Link href="/platform/tenants" className="text-primary hover:underline underline-offset-4">
+            <Link href={`/${locale}/platform/tenants`} className="text-primary hover:underline underline-offset-4">
               All organizations
             </Link>
           }
@@ -341,7 +345,8 @@ export default async function PlatformOverviewPage() {
                 description="The first organization someone creates will show up here."
               />
             ) : (
-              <table className="w-full text-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
                 <thead className="border-b border-border">
                   <tr>
                     <th className={TH}>Organization</th>
@@ -357,7 +362,7 @@ export default async function PlatformOverviewPage() {
                       <td className={cn(TD, 'min-w-0')}>
                         <div className="flex min-w-0 items-center gap-2">
                           <Link
-                            href={`/platform/tenants/${t.id}`}
+                            href={`/${locale}/platform/tenants/${t.id}`}
                             className="truncate font-medium hover:text-primary hover:underline underline-offset-4"
                           >
                             {t.name}
@@ -389,6 +394,7 @@ export default async function PlatformOverviewPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </PlatformPanel>
         </PlatformSection>
@@ -401,7 +407,9 @@ export default async function PlatformOverviewPage() {
         >
           <PlatformPanel className="px-5 py-4">
             {planRows.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No active organizations yet.</p>
+              <p className="text-sm text-muted-foreground">
+                {totalTenants > 0 ? 'No paying subscriptions yet.' : 'No active organizations yet.'}
+              </p>
             ) : (
               <ol className="space-y-3">
                 {planRows.map(([plan, count]) => {

@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { useLocale } from "next-intl"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
@@ -41,6 +42,7 @@ export function TenantActionsMenu({
   feePercentOverride,
 }: TenantActionsMenuProps) {
   const router = useRouter()
+  const locale = useLocale()
   const [showBillingModal, setShowBillingModal] = useState(false)
   const [showImpersonate, setShowImpersonate] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
@@ -50,7 +52,7 @@ export function TenantActionsMenu({
     setLoading(true)
     try {
       await suspendTenant(tenantId, isActive)
-      toast.success(isActive ? 'Tenant suspended' : 'Tenant reactivated')
+      toast.success(isActive ? 'Organization suspended' : 'Organization reactivated')
       router.refresh()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Something went wrong')
@@ -84,7 +86,7 @@ export function TenantActionsMenu({
           </Button>
         } />
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => router.push(`/platform/tenants/${tenantId}`)}>
+          <DropdownMenuItem onClick={() => router.push(`/${locale}/platform/tenants/${tenantId}`)}>
             Manage Organization
           </DropdownMenuItem>
           {siteUrl && (
@@ -105,7 +107,7 @@ export function TenantActionsMenu({
             disabled={loading}
             className={isActive ? 'text-destructive' : 'text-green-600'}
           >
-            {isActive ? 'Suspend Tenant' : 'Reactivate Tenant'}
+            {isActive ? 'Suspend Organization' : 'Reactivate Organization'}
           </DropdownMenuItem>
           {canDelete && (
             <DropdownMenuItem

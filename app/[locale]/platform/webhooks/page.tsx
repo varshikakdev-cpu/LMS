@@ -24,7 +24,7 @@ export default async function PlatformWebhooksPage() {
   }
 
   return (
-    <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-webhooks-page">
+    <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-webhooks-page">
       <PlatformPageHeader title={t('title')} description={t('description.platform')} />
       {data ? (
         <WebhooksManager scope="platform" endpoints={data.endpoints} deliveries={data.deliveries} events={PLATFORM_WEBHOOK_EVENTS} />

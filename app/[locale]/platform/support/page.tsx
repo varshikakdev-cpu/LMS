@@ -13,12 +13,12 @@ export default async function PlatformSupportPage({
   const tickets = await getAllPlatformSupportTickets(status)
 
   return (
-    <div className="space-y-6">
+    <main className="min-w-0 flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-support-page">
       <PlatformPageHeader
         title="Organization Requests & Tickets"
         description="Review and respond to upgrade requests, comped offers, custom domain help, and support tickets from organizations."
       />
       <PlatformSupportClient initialTickets={tickets} activeFilter={status || 'all'} />
-    </div>
+    </main>
   )
 }

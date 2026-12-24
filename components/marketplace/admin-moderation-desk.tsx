@@ -146,7 +146,7 @@ export function AdminModerationDesk({
       <Card className="p-4 border-border shadow-xs space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* Status Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
+          <div className="flex flex-wrap items-center gap-1.5">
             {FILTER_TABS.map(tab => (
               <Button
                 key={tab.id}

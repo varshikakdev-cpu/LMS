@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { getLocale } from 'next-intl/server'
 import { format } from 'date-fns'
 import { IconCircleCheck } from '@tabler/icons-react'
 import {
@@ -29,11 +30,14 @@ function reasonLabel(reason: AtRiskReason, cutoffActive: boolean): string {
 }
 
 export default async function PlatformBillingHealthPage() {
-  const [atRisk, planHealth, sweep, feeHealth] = await Promise.all([
-    getAtRiskTenants(),
-    getPlanConfigurationHealth(),
-    getLastPlanLimitSweep(),
-    getPlatformFeeHealth(),
+  const [locale, [atRisk, planHealth, sweep, feeHealth]] = await Promise.all([
+    getLocale(),
+    Promise.all([
+      getAtRiskTenants(),
+      getPlanConfigurationHealth(),
+      getLastPlanLimitSweep(),
+      getPlatformFeeHealth(),
+    ]),
   ])
 
   // The metric cards deliberately keep counting past-due tenants only, so the
@@ -61,7 +65,7 @@ export default async function PlatformBillingHealthPage() {
     {
       label: 'Past due',
       value: counts.pastDue,
-      detail: 'Schools currently behind on payment',
+      detail: 'Organizations currently behind on payment',
       tone: counts.pastDue > 0 ? 'danger' : 'default',
     },
     {
@@ -90,7 +94,7 @@ export default async function PlatformBillingHealthPage() {
   const planProblems = planHealth.unpurchasable.length + planHealth.partiallyPriced.length
 
   return (
-    <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-billing-health">
+    <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-billing-health">
       <PlatformPageHeader
         title="Billing health"
         description="Organizations that are past due or over their plan limits, with the countdown to automatic downgrade or access cutoff — and whether the plans themselves can be bought."
@@ -194,8 +198,8 @@ export default async function PlatformBillingHealthPage() {
             )}
 
             <p className="text-sm">
-              <Link href="/platform/plans" className="text-primary underline underline-offset-4">
-                Configure provider prices on /platform/plans
+              <Link href={`/${locale}/platform/plans`} className="text-primary underline underline-offset-4">
+                Configure provider prices in Plans
               </Link>
             </p>
           </div>
@@ -353,7 +357,7 @@ export default async function PlatformBillingHealthPage() {
                     <tr key={t.tenantId} data-testid="at-risk-row" data-tenant-id={t.tenantId}>
                       <td className={cn(TD, 'font-medium')}>
                         <Link
-                          href={`/platform/tenants/${t.tenantId}`}
+                          href={`/${locale}/platform/tenants/${t.tenantId}`}
                           className="hover:text-primary hover:underline underline-offset-4"
                         >
                           {t.tenantName}

@@ -30,7 +30,7 @@ export default async function PlatformMarketplacePage({ params }: PlatformMarket
   const { listings, counts } = await getSuperAdminModerationQueue({ status: 'all' })
 
   return (
-    <div className="flex-1 space-y-4 p-8 pt-6">
+    <div className="min-w-0 flex-1 space-y-4 px-4 py-6 sm:px-6 lg:px-8">
       <AdminModerationDesk
         initialListings={listings}
         initialCounts={counts}

@@ -631,5 +631,46 @@ describe('V1.0.1–V1.0.3 Stabilization Regressions', () => {
       'utf8',
     )
     expect(lessonDetailsSrc).toContain('(isDirectVideo || previewEmbedUrl) && initialData?.id')
+
+    const headerTitleSrc = readFileSync(
+      path.resolve(process.cwd(), 'components/platform/header-title.tsx'),
+      'utf8',
+    )
+    expect(headerTitleSrc).toContain("support: 'support'")
+    expect(headerTitleSrc).toContain("referrals: 'referrals'")
+
+    const platformOverviewSrc = readFileSync(
+      path.resolve(process.cwd(), 'app/[locale]/platform/page.tsx'),
+      'utf8',
+    )
+    expect(platformOverviewSrc).toContain('inr(mrr)')
+    expect(platformOverviewSrc).toContain("currency: 'INR'")
+
+    const planEditorSrc = readFileSync(
+      path.resolve(process.cwd(), 'app/[locale]/platform/plans/plan-editor.tsx'),
+      'utf8',
+    )
+    expect(planEditorSrc).toContain('htmlFor={`plan-monthly-${plan.plan_id}`}')
+    expect(planEditorSrc).toContain('Monthly Price (INR')
+
+    const supportClientSrc = readFileSync(
+      path.resolve(process.cwd(), 'app/[locale]/platform/support/support-client.tsx'),
+      'utf8',
+    )
+    expect(supportClientSrc).toContain("'All Priorities'")
+    expect(supportClientSrc).toContain("'All Categories'")
+
+    const moderationSrc = readFileSync(
+      path.resolve(process.cwd(), 'components/marketplace/admin-moderation-desk.tsx'),
+      'utf8',
+    )
+    expect(moderationSrc).toContain('flex-wrap items-center gap-1.5')
+
+    const tenantsSrc = readFileSync(
+      path.resolve(process.cwd(), 'app/[locale]/platform/tenants/page.tsx'),
+      'utf8',
+    )
+    expect(tenantsSrc).toContain('min-w-0 flex-1')
+    expect(tenantsSrc).toContain('matching')
   })
 })

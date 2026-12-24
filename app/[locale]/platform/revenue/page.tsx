@@ -1,6 +1,7 @@
 import nextDynamic from 'next/dynamic'
 import { Skeleton } from '@/components/ui/skeleton'
 import Link from 'next/link'
+import { getLocale } from 'next-intl/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { PlatformPageHeader } from '@/components/platform/page-header'
 import { StatStrip, type StatItem } from '@/components/platform/stat-strip'
@@ -51,6 +52,9 @@ interface PlatformRevenue {
 const usd = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n ?? 0)
 
+const inr = (n: number) =>
+  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n ?? 0)
+
 const PROVIDER_LABEL: Record<string, string> = {
   stripe: 'Stripe',
   paypal: 'PayPal',
@@ -68,7 +72,7 @@ function monthLabel(ym: string) {
 }
 
 export default async function PlatformRevenuePage() {
-  const adminClient = createAdminClient()
+  const [adminClient, locale] = [createAdminClient(), await getLocale()]
 
   const { data: raw } = await adminClient.rpc('get_platform_revenue')
   const rev = (raw || {}) as PlatformRevenue
@@ -90,16 +94,16 @@ export default async function PlatformRevenuePage() {
       detail: 'Your cut of student sales, all time',
     },
     { label: 'Gross merchandise value', value: usd(gmv), detail: 'Total student purchase volume' },
-    { label: 'SaaS MRR', value: usd(saasMrr), detail:
+    { label: 'SaaS MRR', value: inr(saasMrr), detail:
         mrrWaived > 0
-          ? `Paying schools only · ${usd(mrrWaived)}/mo given free to comped & internal`
-          : 'Paying schools only, normalised to monthly',
+          ? `Paying organizations only · ${inr(mrrWaived)}/mo given free to comped & internal`
+          : 'Paying organizations only, normalised to monthly',
     },
     { label: 'Transactions', value: txCount.toLocaleString('en-US'), detail: 'Successful student payments' },
   ]
 
   return (
-    <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-revenue">
+    <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-revenue">
       <PlatformPageHeader
         title="Revenue"
         description="What the platform earns across all organizations — fees on student sales plus organization subscriptions."
@@ -200,7 +204,7 @@ export default async function PlatformRevenuePage() {
               <table className="w-full text-sm">
                 <thead className="border-b border-border">
                   <tr>
-                    <th className={TH}>School</th>
+                    <th className={TH}>Organization</th>
                     <th className={TH}>Plan</th>
                     <th className={TH}>Billing</th>
                     <th className={TH_RIGHT}>GMV</th>
@@ -213,7 +217,7 @@ export default async function PlatformRevenuePage() {
                     <tr key={t.tenant_id}>
                       <td className={cn(TD, 'font-medium')}>
                         <Link
-                          href={`/platform/tenants/${t.tenant_id}`}
+                          href={`/${locale}/platform/tenants/${t.tenant_id}`}
                           className="hover:text-primary hover:underline underline-offset-4"
                         >
                           {t.name}

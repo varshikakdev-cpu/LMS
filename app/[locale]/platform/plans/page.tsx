@@ -58,7 +58,7 @@ export default async function PlatformPlansPage() {
   ).length
 
   return (
-    <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-plans-page">
+    <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-plans-page">
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Platform Plans</h1>
@@ -138,7 +138,9 @@ export default async function PlatformPlansPage() {
                   <div className="space-y-2 text-xs">
                     {Object.entries(plan.limits as Record<string, unknown>).map(([k, v]) => (
                       <div key={k} className="flex items-center justify-between">
-                        <span className="capitalize text-muted-foreground">{k.replace(/_/g, ' ')}</span>
+                        <span className="capitalize text-muted-foreground">
+                          {k.replace(/_/g, ' ').replace(/\bai\b/gi, 'AI')}
+                        </span>
                         <span className="font-semibold tabular-nums">{String(v) === '-1' ? '∞' : String(v)}</span>
                       </div>
                     ))}

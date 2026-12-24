@@ -188,7 +188,7 @@ export function PlatformRevenueCharts({
         {/* 2. Payment Provider Breakdown Donut */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">By Payment Provider</CardTitle>
+            <CardTitle className="text-base">Revenue Share by Provider</CardTitle>
             <CardDescription>Share of gross volume across payment gateways.</CardDescription>
           </CardHeader>
           <CardContent>

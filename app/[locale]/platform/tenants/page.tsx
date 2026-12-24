@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { getLocale } from 'next-intl/server'
 import { IconExternalLink, IconSchool } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -21,7 +22,7 @@ export default async function TenantsPage({
 }: {
   searchParams: Promise<{ q?: string; plan?: string; status?: string; mode?: string }>
 }) {
-  const { q, plan, status, mode } = await searchParams
+  const [{ q, plan, status, mode }, locale] = await Promise.all([searchParams, getLocale()])
   const adminClient = createAdminClient()
 
   let query = adminClient
@@ -80,14 +81,16 @@ export default async function TenantsPage({
   const countCopy =
     total > rows.length
       ? `Showing the newest ${rows.length} of ${total} organizations`
-      : `${total} ${total === 1 ? 'organization' : 'organizations'}${hasFilters ? ' match' : ''}`
+      : hasFilters
+        ? `${total} matching ${total === 1 ? 'organization' : 'organizations'}`
+        : `${total} ${total === 1 ? 'organization' : 'organizations'}`
 
   return (
-    <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-tenants-page">
+    <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-tenants-page">
       <PlatformPageHeader
         title="Organizations"
         actions={
-          <Button nativeButton={false} render={<Link href="./tenants/new" />} data-testid="create-school-link">
+          <Button nativeButton={false} render={<Link href={`/${locale}/platform/tenants/new`} />} data-testid="create-school-link">
             Create organization
           </Button>
         }
@@ -125,7 +128,7 @@ export default async function TenantsPage({
                   <td className={cn(TD, 'min-w-0')}>
                     <div className="flex min-w-0 items-center gap-2">
                       <Link
-                        href={`./tenants/${tenant.id}`}
+                        href={`/${locale}/platform/tenants/${tenant.id}`}
                         className="truncate font-medium hover:text-primary hover:underline underline-offset-4"
                       >
                         {tenant.name}

@@ -84,7 +84,7 @@ export function TenantFilters({ q, plan, status, mode }: { q?: string; plan?: st
         data-testid="tenants-filter-form"
       >
         <label className="relative">
-          <span className="sr-only">Search schools by name</span>
+          <span className="sr-only">Search organizations by name</span>
           <IconSearch
             className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
@@ -92,7 +92,7 @@ export function TenantFilters({ q, plan, status, mode }: { q?: string; plan?: st
           <Input
             name="q"
             defaultValue={q}
-            placeholder="Search by name"
+            placeholder="Search organizations..."
             className="w-56 pl-7"
             data-testid="tenants-search"
           />
@@ -106,9 +106,11 @@ export function TenantFilters({ q, plan, status, mode }: { q?: string; plan?: st
           className={selectClass}
           data-testid="tenants-plan-filter"
         >
-          <option value="">All plans</option>
+          <option value="">All Plans</option>
           {PLANS.map((p) => (
-            <option key={p} value={p}>{p}</option>
+            <option key={p} value={p}>
+              {p.charAt(0).toUpperCase() + p.slice(1)}
+            </option>
           ))}
         </select>
         <label className="sr-only" htmlFor="tenants-status-filter">Status</label>
@@ -120,7 +122,7 @@ export function TenantFilters({ q, plan, status, mode }: { q?: string; plan?: st
           className={cn(selectClass, 'normal-case')}
           data-testid="tenants-status-filter"
         >
-          <option value="">All statuses</option>
+          <option value="">All Statuses</option>
           {STATUSES.map((s) => (
             <option key={s.value} value={s.value}>{s.label}</option>
           ))}
@@ -134,7 +136,7 @@ export function TenantFilters({ q, plan, status, mode }: { q?: string; plan?: st
           className={cn(selectClass, 'normal-case')}
           data-testid="tenants-mode-filter"
         >
-          <option value="">All billing modes</option>
+          <option value="">All Billing Modes</option>
           {MODES.map((m) => (
             <option key={m.value} value={m.value}>{m.label}</option>
           ))}

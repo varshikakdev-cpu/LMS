@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { getLocale } from 'next-intl/server'
 import { format } from 'date-fns'
 import { IconExternalLink, IconReceipt } from '@tabler/icons-react'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -35,11 +36,11 @@ const STATUS_LABEL: Record<string, string> = {
 const EMPTY_COPY: Record<TabValue, { title: string; description: string }> = {
   pending: {
     title: 'Nothing waiting on you',
-    description: 'Manual transfer requests from schools land here until you confirm or reject them.',
+    description: 'Manual transfer requests from organizations land here until you confirm or reject them.',
   },
   confirmed: { title: 'No confirmed requests yet', description: 'Requests you confirm move here.' },
   rejected: { title: 'No rejected requests', description: 'Requests you reject, with your reason, move here.' },
-  all: { title: 'No payment requests yet', description: 'Schools that pick "bank transfer" at checkout create one.' },
+  all: { title: 'No payment requests yet', description: 'Organizations that pick "bank transfer" at checkout create one.' },
 }
 
 export default async function PlatformBillingPage({
@@ -47,7 +48,7 @@ export default async function PlatformBillingPage({
 }: {
   searchParams: Promise<{ tab?: string }>
 }) {
-  const { tab } = await searchParams
+  const [{ tab }, locale] = await Promise.all([searchParams, getLocale()])
   const activeTab = (tab || 'pending') as TabValue
   const adminClient = createAdminClient()
 
@@ -82,10 +83,10 @@ export default async function PlatformBillingPage({
   ]
 
   return (
-    <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-billing-page">
+    <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-billing-page">
       <PlatformPageHeader
         title="Payment requests"
-        description="Bank transfers schools have asked to pay by. Confirming one upgrades the school; rejecting keeps it where it is."
+        description="Bank transfers organizations have asked to pay by. Confirming one upgrades the organization; rejecting keeps it where it is."
       />
 
       {/* Tabs */}
@@ -93,9 +94,9 @@ export default async function PlatformBillingPage({
         {tabs.map(t => {
           const isActive = activeTab === t.value
           return (
-            <a
+            <Link
               key={t.value}
-              href={`?tab=${t.value}`}
+              href={`/${locale}/platform/billing?tab=${t.value}`}
               data-testid={`billing-tab-${t.value}`}
               data-active={isActive}
               aria-current={isActive ? 'page' : undefined}
@@ -117,7 +118,7 @@ export default async function PlatformBillingPage({
                   {t.count}
                 </span>
               )}
-            </a>
+            </Link>
           )
         })}
       </nav>
@@ -127,7 +128,7 @@ export default async function PlatformBillingPage({
           <table className="w-full text-sm" data-testid="billing-requests-table">
             <thead className="border-b border-border">
               <tr>
-                <th className={TH}>School</th>
+                <th className={TH}>Organization</th>
                 <th className={TH}>Plan</th>
                 <th className={TH_RIGHT}>Amount</th>
                 <th className={TH}>Status</th>
