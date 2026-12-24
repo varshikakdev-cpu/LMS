@@ -670,7 +670,7 @@ describe('V1.0.1–V1.0.3 Stabilization Regressions', () => {
       path.resolve(process.cwd(), 'app/[locale]/platform/tenants/page.tsx'),
       'utf8',
     )
-    expect(tenantsSrc).toContain('min-w-0 flex-1')
+    expect(tenantsSrc).toContain('min-w-0 w-full max-w-full flex-1')
     expect(tenantsSrc).toContain('matching')
   })
 })

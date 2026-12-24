@@ -142,7 +142,7 @@ export default async function PlatformLayout({
       <Suspense fallback={<PlatformSidebar pendingBillingCount={0} />}>
         <PlatformSidebarWithCount userId={user.id} />
       </Suspense>
-      <SidebarInset>
+      <SidebarInset className="min-w-0 overflow-x-clip">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-2 h-4" />
@@ -160,7 +160,7 @@ export default async function PlatformLayout({
             />
           </div>
         </header>
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-clip">
           {children}
         </div>
       </SidebarInset>

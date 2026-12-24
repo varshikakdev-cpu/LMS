@@ -83,14 +83,14 @@ export default async function PlatformBillingPage({
   ]
 
   return (
-    <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-billing-page">
+    <main className="min-w-0 w-full max-w-full flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-billing-page">
       <PlatformPageHeader
         title="Payment requests"
         description="Bank transfers organizations have asked to pay by. Confirming one upgrades the organization; rejecting keeps it where it is."
       />
 
       {/* Tabs */}
-      <nav className="mb-4 flex gap-1 border-b border-border" data-testid="billing-tabs" aria-label="Request status">
+      <nav className="mb-4 flex flex-wrap gap-1 border-b border-border" data-testid="billing-tabs" aria-label="Request status">
         {tabs.map(t => {
           const isActive = activeTab === t.value
           return (
@@ -123,8 +123,8 @@ export default async function PlatformBillingPage({
         })}
       </nav>
 
-      <PlatformPanel>
-        <div className="overflow-x-auto">
+      <PlatformPanel className="w-full max-w-full">
+        <div className="w-full overflow-x-auto">
           <table className="w-full text-sm" data-testid="billing-requests-table">
             <thead className="border-b border-border">
               <tr>

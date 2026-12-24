@@ -116,6 +116,7 @@ export function PlanEditor({ plan }: Props) {
                 <Input
                   id={`plan-name-${plan.plan_id}`}
                   name="name"
+                  autoComplete="off"
                   value={formData.name}
                   onChange={(e) => setFormData(p => ({ ...p, name: e.target.value }))}
                 />

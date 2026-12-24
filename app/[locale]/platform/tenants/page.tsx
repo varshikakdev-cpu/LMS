@@ -86,7 +86,7 @@ export default async function TenantsPage({
         : `${total} ${total === 1 ? 'organization' : 'organizations'}`
 
   return (
-    <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-tenants-page">
+    <main className="min-w-0 w-full max-w-full flex-1 px-4 py-6 sm:px-6 lg:px-8" data-testid="platform-tenants-page">
       <PlatformPageHeader
         title="Organizations"
         actions={
@@ -99,8 +99,8 @@ export default async function TenantsPage({
 
       <TenantFilters q={q} plan={plan} status={status} mode={mode} />
 
-      <PlatformPanel>
-        <div className="overflow-x-auto">
+      <PlatformPanel className="w-full max-w-full">
+        <div className="w-full overflow-x-auto">
           <table className="w-full text-sm" data-testid="tenants-table">
             <thead className="border-b border-border">
               <tr>
