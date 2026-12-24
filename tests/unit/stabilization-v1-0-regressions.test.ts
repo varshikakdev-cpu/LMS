@@ -619,5 +619,17 @@ describe('V1.0.1–V1.0.3 Stabilization Regressions', () => {
       'utf8',
     )
     expect(auditViewerSrc).toContain("timeZone: 'UTC'")
+
+    const lessonHeaderSrc = readFileSync(
+      path.resolve(process.cwd(), 'components/teacher/lesson-editor/lesson-editor-header.tsx'),
+      'utf8',
+    )
+    expect(lessonHeaderSrc).toContain('hidden xl:flex')
+
+    const lessonDetailsSrc = readFileSync(
+      path.resolve(process.cwd(), 'components/teacher/lesson-editor/lesson-details-step.tsx'),
+      'utf8',
+    )
+    expect(lessonDetailsSrc).toContain('(isDirectVideo || previewEmbedUrl) && initialData?.id')
   })
 })

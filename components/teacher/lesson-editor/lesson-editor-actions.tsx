@@ -23,11 +23,11 @@ export function LessonEditorActions({ layout }: { layout: ActionsLayout }) {
   const t = useTranslations('dashboard.teacher.lessonEditor')
 
   return (
-    <div data-tour="lesson-save" className={layout === 'mobile' ? 'flex gap-2' : 'flex items-center gap-2'}>
+    <div data-tour="lesson-save" className={layout === 'mobile' ? 'flex gap-2' : 'flex items-center gap-1.5 shrink-0'}>
       <Button
         variant="outline"
         size="sm"
-        className={layout === 'mobile' ? 'flex-1 gap-1.5' : 'h-8 gap-1.5'}
+        className={layout === 'mobile' ? 'flex-1 gap-1.5 whitespace-nowrap' : 'h-8 gap-1.5 whitespace-nowrap shrink-0'}
         onClick={() => handleSave(false)}
         disabled={loading || !formData.title}
       >
@@ -44,7 +44,7 @@ export function LessonEditorActions({ layout }: { layout: ActionsLayout }) {
 
       <Button
         size="sm"
-        className={layout === 'mobile' ? 'flex-1 gap-1.5' : 'h-8 gap-1.5'}
+        className={layout === 'mobile' ? 'flex-1 gap-1.5 whitespace-nowrap' : 'h-8 gap-1.5 whitespace-nowrap shrink-0'}
         onClick={() => void publishGuard.guardPublish(() => void handleSave(true), { unsavedAiChanges })}
         disabled={loading || publishGuard.checking || !formData.title}
       >

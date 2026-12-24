@@ -288,7 +288,7 @@ export function LessonDetailsStep() {
           </div>
         )}
 
-        {formData.video_url && initialData?.id && (
+        {(isDirectVideo || previewEmbedUrl) && initialData?.id && (
           <VideoCheckpointMarkers courseId={courseId} lessonId={initialData.id} />
         )}
       </div>

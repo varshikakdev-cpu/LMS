@@ -95,6 +95,9 @@ export function VideoCheckpointMarkers({ courseId, lessonId }: VideoCheckpointMa
           setExercises(exercisesResult.data.exercises)
         }
       })
+      .catch(() => {
+        if (!cancelled) setError('Could not load checkpoints')
+      })
       .finally(() => {
         if (!cancelled) setLoading(false)
       })
@@ -178,7 +181,11 @@ export function VideoCheckpointMarkers({ courseId, lessonId }: VideoCheckpointMa
         </div>
       )}
 
-      {!loading && checkpoints.length === 0 && !showCreateForm && (
+      {!loading && error && !showCreateForm && (
+        <p className="mb-3 text-xs text-destructive">{error}</p>
+      )}
+
+      {!loading && !error && checkpoints.length === 0 && !showCreateForm && (
         <p className="mb-3 text-xs text-muted-foreground">{t('empty')}</p>
       )}
 
