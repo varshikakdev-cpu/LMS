@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Shield, Clock, User, FileText, ChevronRight, Filter } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -17,6 +17,11 @@ export function InstitutionAuditLogViewer({
 }: InstitutionAuditLogViewerProps) {
   const [selectedLog, setSelectedLog] = useState<InstitutionAuditLog | null>(null)
   const [filterAction, setFilterAction] = useState<string>('all')
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const filteredLogs = filterAction === 'all'
     ? initialLogs
@@ -32,6 +37,17 @@ export function InstitutionAuditLogViewer({
   function formatTimestamp(iso: string) {
     try {
       const d = new Date(iso)
+      if (!mounted) {
+        return d.toLocaleString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+          timeZone: 'UTC',
+        }) + ' UTC'
+      }
       return d.toLocaleString(undefined, {
         month: 'short',
         day: 'numeric',

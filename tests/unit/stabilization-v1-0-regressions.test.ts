@@ -613,5 +613,11 @@ describe('V1.0.1–V1.0.3 Stabilization Regressions', () => {
       'utf8',
     )
     expect(enterprisePageSrc).not.toContain('buttonVariants(')
+
+    const auditViewerSrc = readFileSync(
+      path.resolve(process.cwd(), 'components/institution/institution-audit-log-viewer.tsx'),
+      'utf8',
+    )
+    expect(auditViewerSrc).toContain("timeZone: 'UTC'")
   })
 })
